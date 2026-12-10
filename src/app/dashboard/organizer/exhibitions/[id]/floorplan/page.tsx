@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import OrganizerBoothManager from '@/components/OrganizerBoothManager';
 import { getExhibitionFloorplanData } from '@/app/actions/floorplan';
+import { isUserExhibitionManager } from '@/app/actions/bookings';
 import { ArrowRight } from 'lucide-react';
 
 export default async function OrganizerFloorplanPage({
@@ -15,7 +16,12 @@ export default async function OrganizerFloorplanPage({
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect('/login');
+    redirect(`/login?next=/dashboard/organizer/exhibitions/${id}/floorplan`);
+  }
+
+  // The data loader may use the service key, so check ownership here
+  if (!(await isUserExhibitionManager(user.id, user.email, id))) {
+    notFound();
   }
 
   const data = await getExhibitionFloorplanData(id);
