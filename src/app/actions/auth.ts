@@ -11,6 +11,8 @@ export type AuthActionResult = {
   error?: string
   redirectUrl?: string
   message?: string
+  /** Password accepted; a one-time code was emailed and must be entered to finish signing in */
+  needsCode?: boolean
 }
 
 export async function sendPhoneOtp(phone: string): Promise<AuthActionResult> {
@@ -358,32 +360,85 @@ export async function signIn(formData: FormData): Promise<AuthActionResult> {
     return { success: false, error: error.message || 'فشل تسجيل الدخول' }
   }
 
-  let redirectUrl = '/dashboard/exhibitor'
+  // Step 1 only checks the password. Drop that session on this device and email a code;
+  // the account opens after the code is verified (verifyLoginCode).
   if (data?.user) {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('account_type, suspended_at, suspended_reason')
+      .select('suspended_at, suspended_reason')
       .eq('id', data.user.id)
-      .single()
-
+      .maybeSingle()
+    await supabase.auth.signOut({ scope: 'local' })
     if (profile?.suspended_at) {
-      await supabase.auth.signOut()
       return {
         success: false,
         error: `حسابك موقوف من إدارة المنصة${profile.suspended_reason ? `: ${profile.suspended_reason}` : '.'}`,
       }
     }
+  }
 
-    const { data: isAdmin } = await supabase.rpc('is_platform_admin')
-    if (isAdmin === true) redirectUrl = '/admin'
+  return sendLoginCode(email)
+}
 
-    if (profile?.account_type === 'organizer' || data.user.user_metadata?.account_type === 'organizer') {
-      if (redirectUrl !== '/admin') redirectUrl = '/dashboard/organizer'
-      try {
-        await ensureOrganizerOrganization(supabase, data.user)
-      } catch (orgErr) {
-        console.warn('Notice ensuring organization during signIn:', orgErr)
-      }
+async function sendLoginCode(email: string): Promise<AuthActionResult> {
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+  if (error) {
+    console.error('Login code error:', error.message)
+    if (/rate limit|security purposes|seconds/i.test(error.message)) {
+      return { success: false, error: 'انتظر دقيقة قبل طلب رمز جديد.' }
+    }
+    return { success: false, error: 'تعذّر إرسال رمز التحقق. حاول مرة ثانية.' }
+  }
+  return { success: true, needsCode: true, message: `أرسلنا رمز التحقق إلى ${email}` }
+}
+
+/** Sends a fresh code. Only useful after the password step; Supabase limits it to one per minute. */
+export async function resendLoginCode(email: string): Promise<AuthActionResult> {
+  if (!email?.includes('@')) return { success: false, error: 'البريد غير صحيح' }
+  return sendLoginCode(email.trim())
+}
+
+export async function verifyLoginCode(formData: FormData): Promise<AuthActionResult> {
+  const email = String(formData.get('email') || '').trim()
+  const code = String(formData.get('code') || '').replace(/\D/g, '')
+  if (!email || code.length < 6) {
+    return { success: false, error: 'اكتب الرمز المكوّن من 6 أرقام كما وصلك.' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+  if (error || !data?.user) {
+    if (error && /expired/i.test(error.message)) {
+      return { success: false, error: 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.' }
+    }
+    return { success: false, error: 'الرمز غير صحيح. تأكد منه أو اطلب رمزاً جديداً.' }
+  }
+
+  let redirectUrl = '/dashboard/exhibitor'
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('account_type, suspended_at, suspended_reason')
+    .eq('id', data.user.id)
+    .single()
+
+  if (profile?.suspended_at) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return {
+      success: false,
+      error: `حسابك موقوف من إدارة المنصة${profile.suspended_reason ? `: ${profile.suspended_reason}` : '.'}`,
+    }
+  }
+
+  const { data: isAdmin } = await supabase.rpc('is_platform_admin')
+  if (isAdmin === true) redirectUrl = '/admin'
+
+  if (profile?.account_type === 'organizer' || data.user.user_metadata?.account_type === 'organizer') {
+    if (redirectUrl !== '/admin') redirectUrl = '/dashboard/organizer'
+    try {
+      await ensureOrganizerOrganization(supabase, data.user)
+    } catch (orgErr) {
+      console.warn('Notice ensuring organization during signIn:', orgErr)
     }
   }
 
@@ -393,10 +448,7 @@ export async function signIn(formData: FormData): Promise<AuthActionResult> {
     redirectUrl = next
   }
 
-  return {
-    success: true,
-    redirectUrl,
-  }
+  return { success: true, redirectUrl }
 }
 
 export async function signOut(): Promise<void> {

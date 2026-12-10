@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Mail, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { signIn, resendConfirmationEmail } from '@/app/actions/auth';
+import { signIn, resendConfirmationEmail, verifyLoginCode, resendLoginCode } from '@/app/actions/auth';
 
 export default function Login() {
   const router = useRouter();
@@ -17,6 +17,55 @@ export default function Login() {
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Second step: the emailed code
+  const [step, setStep] = useState<'password' | 'code'>('password');
+  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const goNext = (url: string) => {
+    router.push(url);
+    router.refresh();
+  };
+
+  const handleCodeSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setErrorMessage(null);
+    const formData = new FormData();
+    formData.set('email', emailValue);
+    formData.set('code', code);
+    const next = new URLSearchParams(window.location.search).get('next');
+    if (next) formData.set('next', next);
+    try {
+      const res = await verifyLoginCode(formData);
+      if (res.success && res.redirectUrl) goNext(res.redirectUrl);
+      else setErrorMessage(res.error || 'الرمز غير صحيح');
+    } catch {
+      setErrorMessage('حدث خطأ غير متوقع');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setIsResending(true);
+    setErrorMessage(null);
+    const res = await resendLoginCode(emailValue);
+    setIsResending(false);
+    if (res.success) {
+      setSuccessMessage('أرسلنا رمزاً جديداً. الرمز السابق ما عاد يشتغل.');
+      setCooldown(60);
+    } else {
+      setErrorMessage(res.error || 'تعذّر إرسال الرمز');
+    }
+  };
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -74,9 +123,13 @@ export default function Login() {
       const res = await signIn(formData);
       if (!res.success) {
         setErrorMessage(res.error || 'فشل تسجيل الدخول');
+      } else if (res.needsCode) {
+        setStep('code');
+        setCode('');
+        setCooldown(60);
+        setSuccessMessage(null);
       } else if (res.redirectUrl) {
-        router.push(res.redirectUrl);
-        router.refresh();
+        goNext(res.redirectUrl);
       }
     } catch (err: any) {
       setErrorMessage(err.message || 'حدث خطأ غير متوقع');
@@ -134,9 +187,11 @@ export default function Login() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold text-[#102E70] mb-2">تسجيل الدخول</h1>
+          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{step === 'code' ? 'رمز التحقق' : 'تسجيل الدخول'}</h1>
           <p className="text-[#65789A] text-sm mb-6">
-            أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى حسابك
+            {step === 'code'
+              ? <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#102E70]">{emailValue}</span>. إذا ما لقيته، شوف مجلد الرسائل غير المرغوبة.</>
+              : 'أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى حسابك'}
           </p>
 
           {/* Feedback Messages */}
@@ -170,8 +225,45 @@ export default function Login() {
             </div>
           )}
 
+          {step === 'code' && (
+            <form className="flex flex-col gap-4" onSubmit={handleCodeSubmit}>
+              <input
+                name="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                aria-label="رمز التحقق"
+                placeholder="••••••"
+                dir="ltr"
+                className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-4 text-center font-mono text-2xl tracking-[0.5em] text-[#102E70] focus:border-[#0868E9] focus:outline-none focus:ring-1 focus:ring-[#0868E9]"
+              />
+              <button
+                type="submit"
+                disabled={isLoading || code.length < 6}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0868E9] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#0868E9]/20 transition-colors hover:bg-[#0868E9]/90 disabled:opacity-60"
+              >
+                {isLoading && <Loader2 size={18} className="animate-spin" />}
+                <span>{isLoading ? 'جاري التحقق...' : 'تأكيد الدخول'}</span>
+              </button>
+              <div className="flex items-center justify-between text-sm">
+                <button type="button" onClick={() => { setStep('password'); setErrorMessage(null); setSuccessMessage(null); }}
+                  className="h-11 font-semibold text-[#65789A] hover:text-[#102E70]">
+                  رجوع
+                </button>
+                <button type="button" onClick={handleResendCode} disabled={isResending || cooldown > 0}
+                  className="inline-flex h-11 items-center gap-1.5 font-bold text-[#0868E9] disabled:text-slate-400">
+                  {isResending && <Loader2 size={14} className="animate-spin" />}
+                  {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ث` : 'أرسل رمزاً جديداً'}
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* EMAIL & PASSWORD LOGIN FORM */}
-          <form className="flex flex-col gap-5" onSubmit={handleEmailSubmit}>
+          <form className={`flex flex-col gap-5 ${step === 'code' ? 'hidden' : ''}`} onSubmit={handleEmailSubmit}>
             <div className="flex flex-col gap-1.5">
               <label className="text-xs font-bold text-[#102E70]">البريد الإلكتروني</label>
               <div className="relative">
@@ -225,7 +317,7 @@ export default function Login() {
               }`}
             >
               {isLoading && <Loader2 size={18} className="animate-spin" />}
-              <span>{isLoading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'}</span>
+              <span>{isLoading ? 'جاري التحقق...' : 'متابعة'}</span>
             </button>
           </form>
 
