@@ -17,7 +17,8 @@ import {
   Check
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createExhibition, toggleExhibitionVisibility } from '@/app/actions/exhibitions';
+import { createExhibition } from '@/app/actions/exhibitions';
+import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict } from '@/lib/categories';
@@ -105,14 +106,10 @@ export default function CreateExhibitionModal() {
     setNotice(null);
   };
 
-  // The exhibition was saved as a draft in step 1; publish it now that it has booths.
+  // The exhibition was saved as a draft in step 1 together with its documents.
   const handleSaved = async () => {
-    if (createdExhibitionId) {
-      const res = await toggleExhibitionVisibility(createdExhibitionId, 'published');
-      setNotice(res.success
-        ? { ok: true, text: 'نُشر المعرض وصار ظاهراً للعارضين.' }
-        : { ok: false, text: res.error || 'حُفظ المعرض كمسودة. تقدر تنشره من لوحتك.' });
-    }
+    // New exhibitions wait for the admin to review their documents; approval publishes them.
+    setNotice({ ok: true, text: 'وصلت وثائق المعرض لإدارة المنصة. يُنشر تلقائياً بعد الاعتماد، ويوصلك إشعار.' });
     setTimeout(() => {
       handleClose();
       window.location.reload();
@@ -300,6 +297,8 @@ export default function CreateExhibitionModal() {
 
                 {/* Cover Image Upload */}
                 <ImageUploadArea name="cover_image" />
+
+                <ExhibitionDocumentsFields />
 
                 <button 
                   type="submit"

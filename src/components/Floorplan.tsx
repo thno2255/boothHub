@@ -19,6 +19,7 @@ import {
   Move
 } from 'lucide-react';
 import Link from 'next/link';
+import DocumentField from '@/components/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
 import { createClient } from '@/lib/supabase/client';
 
@@ -63,6 +64,9 @@ export default function Floorplan({
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [orgName, setOrgName] = useState('');
+  const [docType, setDocType] = useState<'commercial_register' | 'freelance' | 'productive_family' | ''>('');
+  const [docFile, setDocFile] = useState('');
+  const [taxCertFile, setTaxCertFile] = useState('');
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   // Auto-fit floor plan within container
@@ -268,6 +272,9 @@ export default function Floorplan({
     }
     setBookingError(null);
     setBookingSuccess(null);
+    setDocType('');
+    setDocFile('');
+    setTaxCertFile('');
     setIsModalOpen(true);
   };
 
@@ -280,6 +287,11 @@ export default function Floorplan({
       return;
     }
 
+    if (!docType || !docFile) {
+      setBookingError('اختر نوع وثيقتك وارفع الملف قبل إرسال الطلب.');
+      return;
+    }
+
     setBookingLoading(true);
     setBookingError(null);
 
@@ -289,7 +301,10 @@ export default function Floorplan({
         exhibitionId,
         organizationName: orgName,
         contactName,
-        contactPhone
+        contactPhone,
+        docType,
+        docFile,
+        taxCertFile
       });
 
       if (!res.success) {
@@ -1177,12 +1192,38 @@ export default function Floorplan({
                     </div>
                   </div>
 
+                  <fieldset className="space-y-3 rounded-2xl border border-border p-4">
+                    <legend className="px-1 text-xs font-bold text-primary-dark">وثيقة النشاط *</legend>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {([
+                        ['commercial_register', 'سجل تجاري'],
+                        ['freelance', 'وثيقة عمل حر'],
+                        ['productive_family', 'شهادة أسر منتجة'],
+                      ] as const).map(([value, label]) => (
+                        <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition ${docType === value ? 'border-primary bg-light-blue-bg text-primary' : 'border-border text-primary-dark hover:border-primary/40'}`}>
+                          <input type="radio" name="docType" value={value} checked={docType === value}
+                            onChange={() => { setDocType(value); setDocFile(''); setTaxCertFile(''); }} className="accent-[#0868E9]" />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    {docType && (
+                      <DocumentField key={docType} name="exhibitorDoc" required
+                        label={docType === 'commercial_register' ? 'السجل التجاري ساري' : docType === 'freelance' ? 'وثيقة العمل الحر سارية' : 'شهادة الأسر المنتجة'}
+                        onChange={setDocFile} />
+                    )}
+                    {docType === 'commercial_register' && (
+                      <DocumentField key="tax" name="taxCert" label="الشهادة الضريبية (إن وجدت)" onChange={setTaxCertFile} />
+                    )}
+                    <p className="text-xs text-gray-500">تظهر الوثيقة للمنظم فقط ليراجع طلبك.</p>
+                  </fieldset>
+
                   <div className="p-4 bg-light-blue-bg/60 rounded-2xl border border-primary/10 text-xs space-y-1.5 text-primary-dark">
                     <div className="flex justify-between font-bold">
                       <span>قيمة البوث المستحقة:</span>
                       <span className="text-primary text-sm">{selectedBooth.price.toLocaleString()} ريال سعودي</span>
                     </div>
-                    <p className="text-gray-500">يشمل الحجز التجهيزات الأساسية والدعم الفني طيلة أيام المعرض.</p>
+                    <p className="text-gray-500">يتأكد الحجز بعد موافقة المنظم، ويوصلك إشعار بالقرار.</p>
                   </div>
 
                   <button 

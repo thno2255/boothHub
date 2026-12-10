@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, X } from 'lucide-react'
 import {
+  reviewExhibition,
   setExhibitionHidden,
   setOrganizationStatus,
   setUserSuspended,
@@ -175,5 +176,20 @@ export function UserActions({ id, name, suspended }: { id: string; name: string;
     <ActionButton label="إيقاف" variant="danger" title={`إيقاف ${name}`} needsReason reasonLabel="سبب الإيقاف"
       confirmText="ينقطع دخول المستخدم فوراً، ويظهر له السبب إذا حاول يسجل دخوله."
       run={r => setUserSuspended(id, true, r)} />
+  )
+}
+
+export function ExhibitionReviewActions({ id, title, status }: { id: string; title: string; status: string }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {status !== 'approved' && (
+        <ActionButton label="اعتماد المعرض" variant="primary" title={`اعتماد «${title}»`}
+          confirmText="يُنشر المعرض مباشرة إذا كان فيه بوثات، ويوصل المنظم إشعار. إذا كانت جهته بانتظار الاعتماد تنعتمد معه."
+          run={() => reviewExhibition(id, true)} />
+      )}
+      <ActionButton label={status === 'approved' ? 'سحب الاعتماد' : 'رفض'} variant="danger" title={`رفض «${title}»`} needsReason reasonLabel="سبب الرفض"
+        confirmText="يرجع المعرض مسودة، ويوصل السبب للمنظم ليعدّل الوثائق ويرسلها من جديد."
+        run={r => reviewExhibition(id, false, r)} />
+    </div>
   )
 }

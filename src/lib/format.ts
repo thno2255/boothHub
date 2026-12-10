@@ -80,3 +80,15 @@ export const AUDIT_ACTION: Record<string, string> = {
   'user.suspended': 'أوقف مستخدماً',
   'user.restored': 'ألغى إيقاف مستخدم',
 }
+
+export const REVIEW_STATUS: Record<string, { label: string; tone: Tone }> = {
+  pending: { label: 'بانتظار المراجعة', tone: 'blue' },
+  approved: { label: 'معتمد', tone: 'green' },
+  rejected: { label: 'لم يُعتمد', tone: 'red' },
+}
+
+export const EXHIBITOR_DOC_TYPE: Record<string, string> = {
+  commercial_register: 'سجل تجاري',
+  freelance: 'وثيقة عمل حر',
+  productive_family: 'شهادة أسر منتجة',
+}

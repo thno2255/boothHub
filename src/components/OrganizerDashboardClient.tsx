@@ -51,6 +51,8 @@ import { markAllNotificationsRead } from '@/app/actions/notifications';
 import { formatDateTime } from '@/lib/format';
 import { getExhibitionImage } from '@/lib/utils';
 import CreateExhibitionModal from '@/components/CreateExhibitionModal';
+import ResubmitDocumentsButton from '@/components/ResubmitDocumentsButton';
+import BookingDocumentLinks from '@/components/BookingDocumentLinks';
 import EditExhibitionModal from '@/components/EditExhibitionModal';
 import OrganizerAIAssistant from '@/components/OrganizerAIAssistant';
 
@@ -1053,13 +1055,15 @@ export default function OrganizerDashboardClient({
                           {/* Top Badges */}
                           <div className="absolute top-3 right-3 left-3 flex items-center justify-between pointer-events-none">
                             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-md shadow-xs ${
-                              ex.admin_hidden
+                              ex.admin_hidden || ex.review_status === 'rejected'
                                 ? 'bg-red-600/95 text-white'
+                                : ex.review_status === 'pending'
+                                ? 'bg-sky-600/95 text-white'
                                 : ex.status === 'published'
                                 ? 'bg-emerald-500/95 text-white'
                                 : 'bg-amber-500/95 text-white'
                             }`}>
-                              {ex.admin_hidden ? 'أخفته الإدارة' : ex.status === 'published' ? 'منشور' : ex.status === 'draft' ? 'مسودة' : 'مخفي'}
+                              {ex.admin_hidden ? 'أخفته الإدارة' : ex.review_status === 'rejected' ? 'لم يُعتمد' : ex.review_status === 'pending' ? 'بانتظار المراجعة' : ex.status === 'published' ? 'منشور' : ex.status === 'draft' ? 'مسودة' : 'مخفي'}
                             </span>
                             <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/90 text-slate-800 backdrop-blur-md shadow-xs">
                               {ex.category}
@@ -1069,6 +1073,16 @@ export default function OrganizerDashboardClient({
 
                         {/* Card Body */}
                         <div className="p-5 flex-1 flex flex-col">
+                          {ex.review_status && ex.review_status !== 'approved' && (
+                            <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed ${ex.review_status === 'rejected' ? 'bg-red-50 text-red-800' : 'bg-sky-50 text-sky-800'}`}>
+                              <span className="min-w-0 flex-1">
+                                {ex.review_status === 'rejected'
+                                  ? `سبب عدم الاعتماد: ${ex.review_note || '—'}`
+                                  : 'الإدارة تراجع وثائقه، ويُنشر بعد الاعتماد.'}
+                              </span>
+                              <ResubmitDocumentsButton exhibitionId={ex.id} title={ex.title} />
+                            </div>
+                          )}
                           
                           {/* Title & 3-dots Menu */}
                           <div className="flex items-start justify-between gap-2 mb-3 relative">
@@ -2009,6 +2023,10 @@ export default function OrganizerDashboardClient({
                 <div className="flex justify-between">
                   <span className="text-slate-500">رقم الجوال:</span>
                   <span className="font-bold text-slate-700" dir="ltr">{selectedBooking.contact_phone}</span>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  <span className="text-slate-500">وثيقة النشاط:</span>
+                  <BookingDocumentLinks bookingId={selectedBooking.id} docType={selectedBooking.exhibitor_doc_type} hasTaxCert={selectedBooking.has_tax_cert} />
                 </div>
                 {selectedBooking.contact_email && (
                   <div className="flex justify-between">

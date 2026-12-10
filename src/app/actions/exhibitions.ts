@@ -26,6 +26,8 @@ export type Exhibition = {
   status: 'draft' | 'published' | 'hidden' | 'cancelled' | 'completed'
   admin_hidden?: boolean
   admin_hidden_reason?: string | null
+  review_status?: 'pending' | 'approved' | 'rejected'
+  review_note?: string | null
   available_booths?: number
   total_booths?: number
   organization_name?: string
@@ -353,6 +355,9 @@ export async function createExhibition(formData: FormData) {
       return { success: false, error: 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، وتواريخ البداية والنهاية)' }
     }
 
+    const docs = readExhibitionDocuments(formData)
+    if ('error' in docs) return { success: false, error: docs.error }
+
     let coverImageUrl = (formData.get('cover_image_url') as string)?.trim() || ''
     const coverImageFile = formData.get('cover_image') as File | null
     if (coverImageFile && typeof coverImageFile === 'object' && coverImageFile.size > 0) {
@@ -390,6 +395,14 @@ export async function createExhibition(formData: FormData) {
       return { success: false, error: error.message || 'فشل حفظ المعرض في قاعدة البيانات' }
     }
 
+    // The documents are part of the submission: without them the exhibition is not kept
+    const { error: docErr } = await supabase
+      .from('exhibition_documents')
+      .insert({ exhibition_id: data.id, ...docs.row })
+    if (docErr) {
+      await supabase.from('exhibitions').delete().eq('id', data.id)
+      return { success: false, error: docErr.message || 'تعذّر حفظ وثائق المعرض' }
+    }
 
     refreshPublicExhibitions()
     revalidatePath('/explore')
@@ -855,4 +868,56 @@ export async function deleteExhibition(id: string): Promise<{ success: boolean; 
     console.error('Error deleting exhibition:', err)
     return { success: false, error: err.message || 'حدث خطأ أثناء حذف المعرض' }
   }
+}
+
+type ExhibitionDocumentsRow = {
+  cr_number: string
+  cr_file: string
+  license_number: string
+  license_file: string
+  license_expiry: string
+  venue_proof_file: string
+  municipal_permit_file: string
+}
+
+function readExhibitionDocuments(formData: FormData): { row: ExhibitionDocumentsRow } | { error: string } {
+  const get = (k: string) => ((formData.get(k) as string) || '').trim()
+  const row = {
+    cr_number: get('crNumber'),
+    cr_file: get('crFile'),
+    license_number: get('licenseNumber'),
+    license_file: get('licenseFile'),
+    license_expiry: get('licenseExpiry'),
+    venue_proof_file: get('venueProofFile'),
+    municipal_permit_file: get('municipalPermitFile'),
+  }
+  if (!row.cr_number || !row.license_number || !row.license_expiry) {
+    return { error: 'اكتب رقم السجل التجاري ورقم الترخيص وتاريخ انتهائه.' }
+  }
+  if (!row.cr_file || !row.license_file || !row.venue_proof_file || !row.municipal_permit_file) {
+    return { error: 'ارفع كل الوثائق: السجل التجاري، والترخيص، وإثبات حجز الموقع، والتصريح البلدي.' }
+  }
+  return { row }
+}
+
+/** Organizer resubmits documents (e.g. after a rejection). The database puts the exhibition back in review. */
+export async function resubmitExhibitionDocuments(
+  exhibitionId: string,
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'سجّل دخولك أولاً' }
+
+  const docs = readExhibitionDocuments(formData)
+  if ('error' in docs) return { success: false, error: docs.error }
+
+  const { error } = await supabase
+    .from('exhibition_documents')
+    .upsert({ exhibition_id: exhibitionId, ...docs.row }, { onConflict: 'exhibition_id' })
+  if (error) return { success: false, error: error.message }
+
+  refreshPublicExhibitions()
+  revalidatePath('/dashboard/organizer')
+  return { success: true }
 }

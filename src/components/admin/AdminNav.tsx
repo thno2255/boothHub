@@ -6,8 +6,8 @@ import { Building2, CalendarDays, Home, Mail, ScrollText, Ticket, Users } from '
 
 const ITEMS = [
   { href: '/admin', label: 'نظرة عامة', icon: Home },
-  { href: '/admin/organizations', label: 'الجهات المنظمة', icon: Building2, badgeKey: 'pending' as const },
-  { href: '/admin/exhibitions', label: 'المعارض', icon: CalendarDays },
+  { href: '/admin/organizations', label: 'الجهات المنظمة', icon: Building2, badgeKey: 'pending' as const } as { href: string; label: string; icon: typeof Home; badgeKey?: 'pending' | 'review' },
+  { href: '/admin/exhibitions', label: 'المعارض', icon: CalendarDays, badgeKey: 'review' as const },
   { href: '/admin/bookings', label: 'الحجوزات', icon: Ticket },
   { href: '/admin/users', label: 'المستخدمون', icon: Users },
   { href: '/admin/newsletter', label: 'النشرة البريدية', icon: Mail },
@@ -18,7 +18,7 @@ function isActive(pathname: string, href: string) {
   return href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
 }
 
-export function AdminSidebarNav({ pending }: { pending: number }) {
+export function AdminSidebarNav({ pending, review = 0 }: { pending: number; review?: number }) {
   const pathname = usePathname()
   return (
     <nav className="space-y-1" aria-label="أقسام لوحة الإدارة">
@@ -35,8 +35,8 @@ export function AdminSidebarNav({ pending }: { pending: number }) {
           >
             <Icon size={18} className={active ? '' : 'text-slate-400'} />
             <span className="flex-1">{label}</span>
-            {badgeKey === 'pending' && pending > 0 && (
-              <span className="rounded-full bg-[#FF6D5C] px-2 py-0.5 text-xs font-bold text-white">{pending}</span>
+            {badgeKey && (badgeKey === 'pending' ? pending : review) > 0 && (
+              <span className="rounded-full bg-[#FF6D5C] px-2 py-0.5 text-xs font-bold text-white">{badgeKey === 'pending' ? pending : review}</span>
             )}
           </Link>
         )
@@ -45,7 +45,7 @@ export function AdminSidebarNav({ pending }: { pending: number }) {
   )
 }
 
-export function AdminMobileNav({ pending }: { pending: number }) {
+export function AdminMobileNav({ pending, review = 0 }: { pending: number; review?: number }) {
   const pathname = usePathname()
   return (
     <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="أقسام لوحة الإدارة">
@@ -61,8 +61,8 @@ export function AdminMobileNav({ pending }: { pending: number }) {
             }`}
           >
             {label}
-            {badgeKey === 'pending' && pending > 0 && (
-              <span className={`rounded-full px-1.5 text-xs font-bold ${active ? 'bg-white/25' : 'bg-[#FF6D5C] text-white'}`}>{pending}</span>
+            {badgeKey && (badgeKey === 'pending' ? pending : review) > 0 && (
+              <span className={`rounded-full px-1.5 text-xs font-bold ${active ? 'bg-white/25' : 'bg-[#FF6D5C] text-white'}`}>{badgeKey === 'pending' ? pending : review}</span>
             )}
           </Link>
         )

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
 import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type ExhibitionRow } from '@/lib/admin'
-import { EXHIBITION_STATUS, formatDate } from '@/lib/format'
+import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate } from '@/lib/format'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import { ExhibitionActions } from '@/components/admin/AdminActions'
 
@@ -13,10 +13,11 @@ export default async function AdminExhibitions({ searchParams }: Props) {
 
   let query = supabase
     .from('exhibitions')
-    .select('id, title, city, venue, start_date, end_date, status, admin_hidden, admin_hidden_reason, organizer_name, booths(count), bookings(count)', { count: 'exact' })
+    .select('id, title, city, venue, start_date, end_date, status, review_status, admin_hidden, admin_hidden_reason, organizer_name, booths(count), bookings(count)', { count: 'exact' })
     .order('start_date', { ascending: false })
     .range(p.from, p.to)
-  if (p.status === 'admin_hidden') query = query.eq('admin_hidden', true)
+  if (p.status === 'review') query = query.eq('review_status', 'pending').neq('status', 'cancelled')
+  else if (p.status === 'admin_hidden') query = query.eq('admin_hidden', true)
   else if (p.status) query = query.eq('status', p.status)
   else query = query.neq('status', 'cancelled')
   if (p.q) query = query.or(`title.ilike.${ilikeTerm(p.q)},city.ilike.${ilikeTerm(p.q)},organizer_name.ilike.${ilikeTerm(p.q)}`)
@@ -31,6 +32,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
 
       <FilterTabs base="/admin/exhibitions" current={p.status} keep={{ q: p.q }} options={[
         { value: '', label: 'الكل' },
+        { value: 'review', label: 'بانتظار المراجعة' },
         { value: 'published', label: 'منشور' },
         { value: 'draft', label: 'مسودة' },
         { value: 'hidden', label: 'مخفي' },
@@ -51,7 +53,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                   return (
                     <tr key={e.id} className="align-top">
                       <td className={td}>
-                        <p className="font-bold text-[#102E70]">{e.title}</p>
+                        <Link href={`/admin/exhibitions/${e.id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{e.title}</Link>
                         <p className="text-xs text-slate-500">{e.city} · {e.venue}</p>
                       </td>
                       <td className={td}>{e.organizer_name || '—'}</td>
@@ -60,6 +62,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                       <td className={td}>
                         <div className="flex flex-col items-start gap-1">
                           <StatusBadge {...s} />
+                          {e.review_status && e.review_status !== 'approved' && <StatusBadge {...(REVIEW_STATUS[e.review_status] || REVIEW_STATUS.pending)} />}
                           {e.admin_hidden && <StatusBadge label="مخفي من الإدارة" tone="red" />}
                           {e.admin_hidden_reason && <span className="max-w-[220px] text-xs text-slate-500">{e.admin_hidden_reason}</span>}
                         </div>
@@ -70,6 +73,9 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                             <Link href={`/explore/${e.id}`} target="_blank" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50" aria-label="فتح صفحة المعرض">
                               <ExternalLink size={16} />
                             </Link>
+                          )}
+                          {e.review_status !== 'approved' && e.status !== 'cancelled' && (
+                            <Link href={`/admin/exhibitions/${e.id}`} className="inline-flex h-10 items-center rounded-xl bg-[#0868E9] px-3.5 text-sm font-bold text-white hover:bg-[#075ad0]">مراجعة</Link>
                           )}
                           {e.status !== 'cancelled' && <ExhibitionActions id={e.id} title={e.title} adminHidden={e.admin_hidden} />}
                         </div>

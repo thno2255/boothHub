@@ -34,8 +34,8 @@ export async function createClient() {
 export function createAdminClient() {
   const supabaseUrl = sanitizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
   const serviceRoleKey = sanitizeSupabaseKey(process.env.SUPABASE_SERVICE_ROLE_KEY)
-  // Service role key in Supabase must be a JWT token starting with "eyJ"
-  if (!serviceRoleKey || !supabaseUrl || !serviceRoleKey.startsWith('eyJ')) return null
+  // Accept the legacy service_role JWT ("eyJ...") and the newer secret key format ("sb_secret_...")
+  if (!serviceRoleKey || !supabaseUrl || !(serviceRoleKey.startsWith('eyJ') || serviceRoleKey.startsWith('sb_secret_'))) return null
 
   return createSupabaseClient(supabaseUrl, serviceRoleKey, {
     auth: {

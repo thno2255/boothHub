@@ -47,6 +47,8 @@ export type BookingRecord = {
   currency: string
   status: 'pending' | 'confirmed' | 'cancelled' | 'rejected' | 'expired'
   payment_status?: 'paid' | 'pending' | 'unpaid'
+  exhibitor_doc_type?: string | null
+  has_tax_cert?: boolean
   created_at: string
 }
 
@@ -229,6 +231,9 @@ export async function createBooking(data: {
   organizationName?: string
   contactName: string
   contactPhone: string
+  docType: 'commercial_register' | 'freelance' | 'productive_family' | ''
+  docFile: string
+  taxCertFile?: string
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -293,7 +298,10 @@ export async function createBooking(data: {
     p_exhibition_id: targetExhibitionId,
     p_organization_name: data.organizationName || user.user_metadata?.organization_name || '',
     p_contact_name: data.contactName,
-    p_contact_phone: data.contactPhone
+    p_contact_phone: data.contactPhone,
+    p_doc_type: data.docType || null,
+    p_doc_file: data.docFile || null,
+    p_tax_cert_file: data.docType === 'commercial_register' && data.taxCertFile ? data.taxCertFile : null
   })
 
   if (rpcError || !rpcData?.success) {
@@ -458,6 +466,8 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       status: b.status,
       // No payment is collected on the platform yet, so confirmed does not mean paid
       payment_status: 'unpaid',
+      exhibitor_doc_type: b.exhibitor_doc_type || null,
+      has_tax_cert: !!b.tax_cert_file,
       created_at: b.created_at
     }))
   } catch (e) {
@@ -684,4 +694,23 @@ export async function cancelMyBooking(bookingId: string): Promise<{ success: boo
   revalidatePath('/dashboard/organizer')
   revalidatePath(`/explore/${rows[0].exhibition_id}`)
   return { success: true }
+}
+
+/** Short-lived link to a booking document. Storage policies decide who may read it. */
+export async function getBookingDocumentUrl(
+  bookingId: string,
+  kind: 'doc' | 'tax'
+): Promise<{ url?: string; error?: string }> {
+  const supabase = await createClient()
+  const { data: booking } = await supabase
+    .from('bookings')
+    .select('exhibitor_doc_file, tax_cert_file')
+    .eq('id', bookingId)
+    .maybeSingle()
+  const path = kind === 'doc' ? booking?.exhibitor_doc_file : booking?.tax_cert_file
+  if (!path) return { error: 'ما فيه ملف مرفق' }
+
+  const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
+  if (error || !data?.signedUrl) return { error: 'ما تقدر تفتح هذا الملف' }
+  return { url: data.signedUrl }
 }

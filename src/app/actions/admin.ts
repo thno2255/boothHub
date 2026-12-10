@@ -76,3 +76,21 @@ export async function setUserSuspended(
   revalidatePath('/admin', 'layout')
   return { ok: true }
 }
+
+export async function reviewExhibition(
+  exhibitionId: string,
+  approve: boolean,
+  note?: string
+): Promise<AdminActionResult> {
+  const { supabase } = await requirePlatformAdmin()
+  const { error } = await supabase.rpc('admin_review_exhibition', {
+    p_exhibition: exhibitionId,
+    p_approve: approve,
+    p_note: note?.trim() || null,
+  })
+  if (error) return failure(error)
+
+  refreshPublicExhibitions()
+  revalidatePath('/admin', 'layout')
+  return { ok: true }
+}

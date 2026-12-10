@@ -15,9 +15,10 @@ export const dynamic = 'force-dynamic'
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user } = await requirePlatformAdmin()
 
-  const [{ count: pending }, { data: profile }] = await Promise.all([
+  const [{ count: pending }, { data: profile }, { count: review }] = await Promise.all([
     supabase.from('organizations').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending'),
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+    supabase.from('exhibitions').select('id', { count: 'exact', head: true }).eq('review_status', 'pending').neq('status', 'cancelled'),
   ])
   const pendingCount = pending || 0
   const name = profile?.full_name || user.email || ''
@@ -31,7 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <img src="/branding/logo.png?v=3" alt="بوث هب" className="h-9 w-auto" />
           </Link>
           <p className="mb-2 px-3.5 text-xs font-bold text-slate-400">لوحة الإدارة</p>
-          <AdminSidebarNav pending={pendingCount} />
+          <AdminSidebarNav pending={pendingCount} review={review || 0} />
           <div className="mt-auto space-y-1 border-t border-slate-100 pt-4">
             <p className="truncate px-3.5 pb-2 text-xs text-slate-500">{name}</p>
             <Link href="/" className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
@@ -61,7 +62,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </button>
               </form>
             </div>
-            <AdminMobileNav pending={pendingCount} />
+            <AdminMobileNav pending={pendingCount} review={review || 0} />
           </header>
           <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
         </div>

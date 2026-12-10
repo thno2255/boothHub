@@ -30,7 +30,7 @@ export default async function AdminOverview() {
 
   const cards = [
     { label: 'جهات بانتظار الاعتماد', value: o.organizations_pending, href: '/admin/organizations?status=pending', icon: Building2, alert: (o.organizations_pending || 0) > 0 },
-    { label: 'معارض منشورة', value: o.exhibitions_published, sub: `من ${o.exhibitions_total || 0}`, href: '/admin/exhibitions', icon: CalendarDays },
+    { label: 'معارض بانتظار المراجعة', value: o.exhibitions_pending_review, sub: `${o.exhibitions_published || 0} منشور من ${o.exhibitions_total || 0}`, href: '/admin/exhibitions?status=review', icon: CalendarDays, alert: (o.exhibitions_pending_review || 0) > 0 },
     { label: 'حجوزات قيد المراجعة', value: o.bookings_pending, sub: `${o.bookings_confirmed || 0} مؤكدة`, href: '/admin/bookings?status=pending', icon: Ticket },
     { label: 'المستخدمون', value: o.users, sub: `${o.new_users_7d || 0} جديد هذا الأسبوع`, href: '/admin/users', icon: Users },
   ]

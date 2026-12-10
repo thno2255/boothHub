@@ -62,6 +62,7 @@ export type OrganizationRow = {
 export type ExhibitionRow = {
   id: string; title: string; city: string; venue: string; start_date: string; end_date: string; status: string
   admin_hidden: boolean; admin_hidden_reason: string | null; organizer_name: string | null
+  review_status?: string
   booths: { count: number }[] | null; bookings: { count: number }[] | null
 }
 export type ProfileRow = {
