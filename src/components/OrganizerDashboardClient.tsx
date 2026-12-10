@@ -931,7 +931,7 @@ export default function OrganizerDashboardClient({
                               <Edit3 size={15} />
                             </button>
                             <Link
-                              href={`/explore/${ex.id}`}
+                              href={ex.status === 'published' ? `/explore/${ex.id}` : `/dashboard/organizer/exhibitions/${ex.id}/floorplan`}
                               className="p-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl text-xs transition-colors"
                               title="معاينة المعرض"
                             >
@@ -1109,7 +1109,7 @@ export default function OrganizerDashboardClient({
                                 >
                                   {/* 1. View Exhibition */}
                                   <Link
-                                    href={`/explore/${ex.id}`}
+                                    href={ex.status === 'published' ? `/explore/${ex.id}` : `/dashboard/organizer/exhibitions/${ex.id}/floorplan`}
                                     onClick={() => setOpenMenuExhId(null)}
                                     className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors"
                                   >
@@ -1275,7 +1275,7 @@ export default function OrganizerDashboardClient({
                                 الحجوزات
                               </button>
                               <Link
-                                href={`/explore/${ex.id}`}
+                                href={ex.status === 'published' ? `/explore/${ex.id}` : `/dashboard/organizer/exhibitions/${ex.id}/floorplan`}
                                 className="py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold rounded-xl text-center transition-colors flex items-center justify-center"
                               >
                                 معاينة
