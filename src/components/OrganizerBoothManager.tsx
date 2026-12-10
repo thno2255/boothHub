@@ -1,8 +1,17 @@
 "use client"
 
-import { useState } from 'react';
-import { Layers, LayoutList, ArrowRight, Store, Sparkles } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Layers, LayoutList, ArrowRight, Store, Sparkles, Box, X, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import type { BoothData } from '@/app/actions/bookings';
+
+// three.js loads only when the organizer opens the 3D preview
+const Booth3DView = dynamic(() => import('@/components/Booth3DView'), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-[#0868E9]" /></div>,
+});
 import FloorplanEditor from '@/components/FloorplanEditor';
 import BoothsListEditor from '@/components/BoothsListEditor';
 import { HallDimensions, BoothInput, SimpleBoothInput, registerExhibitionPlanMode } from '@/app/actions/floorplan';
@@ -25,6 +34,28 @@ export default function OrganizerBoothManager({
   initialHasFloorplan = true
 }: OrganizerBoothManagerProps) {
   const [hasFloorplan, setHasFloorplan] = useState<boolean>(initialHasFloorplan);
+  const [show3d, setShow3d] = useState(false);
+  const router = useRouter();
+
+  // Saved booths in the shape the 3D view expects (meters, status from bookings)
+  const booths3d: BoothData[] = useMemo(() => booths.map(b => ({
+    id: b.id || b.booth_number,
+    number: b.booth_number,
+    name: b.name,
+    size_sqm: b.size_sqm,
+    price: b.price,
+    x: b.x,
+    y: b.y,
+    width: b.width_m,
+    height: b.height_m,
+    rotation: b.rotation,
+    status: (b.id && bookingStatusMap[b.id] === 'confirmed') ? 'booked'
+      : (b.id && bookingStatusMap[b.id] === 'pending') ? 'pending'
+      : b.operational_status && b.operational_status !== 'operational' ? 'unavailable' : 'available',
+    hallWidth: hall.width_m,
+    hallHeight: hall.height_m,
+    hasFloorplan: true,
+  })), [booths, bookingStatusMap, hall]);
 
   // Convert BoothInput to SimpleBoothInput for the list editor
   const simpleBooths: SimpleBoothInput[] = booths.map(b => ({
@@ -77,6 +108,16 @@ export default function OrganizerBoothManager({
 
         {/* Header Action Controls */}
         <div className="flex items-center gap-2">
+          {hasFloorplan && (
+            <button
+              type="button"
+              onClick={() => { router.refresh(); setShow3d(true); }}
+              className="flex items-center gap-1.5 rounded-xl bg-[#FF6D5C] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#ff5a47]"
+            >
+              <Box size={13} />
+              <span>معاينة 3D</span>
+            </button>
+          )}
           {!hasFloorplan ? (
             <button
               onClick={handleSwitchToInteractive}
@@ -107,6 +148,21 @@ export default function OrganizerBoothManager({
 
       {/* Main View Area */}
       <div className="flex-1 min-h-0 relative">
+        {show3d && (
+          <div className="absolute inset-0 z-40 flex flex-col bg-white">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
+              <span className="text-xs text-slate-500 sm:text-sm">معاينة القاعة كما يراها العارض. تعرض آخر مخطط محفوظ، فاحفظ تعديلاتك قبل المعاينة.</span>
+              <button type="button" onClick={() => setShow3d(false)} className="inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
+                <X size={14} />رجوع للمحرر
+              </button>
+            </div>
+            {booths3d.length > 0 ? (
+              <Booth3DView className="min-h-0 flex-1" booths={booths3d} />
+            ) : (
+              <p className="flex flex-1 items-center justify-center text-sm text-slate-500">أضف بوثات واحفظ المخطط أولاً.</p>
+            )}
+          </div>
+        )}
         {hasFloorplan ? (
           /* Case A: Interactive Floorplan View */
           <FloorplanEditor
