@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { BOOKING_STATUS, formatDate, formatDateTime, formatSAR } from '@/lib/format';
 import { StatusBadge } from '@/components/admin/AdminUI';
 import CancelBookingButton from '@/components/ExhibitorBookingActions';
+import BoothLocatorButton from '@/components/BoothLocatorButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -115,7 +116,10 @@ export default async function ExhibitorDashboard() {
                       </p>
                     </div>
                     {(b.status === 'pending' || b.status === 'confirmed') && (
-                      <CancelBookingButton bookingId={b.id} reference={b.booking_reference} />
+                      <div className="flex flex-wrap gap-2">
+                        <BoothLocatorButton exhibitionId={b.exhibition_id} boothId={b.booth_id} title={b.exhibition_title || 'المعرض'} />
+                        <CancelBookingButton bookingId={b.id} reference={b.booking_reference} />
+                      </div>
                     )}
                   </li>
                 );

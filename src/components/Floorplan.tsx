@@ -19,9 +19,17 @@ import {
   Move
 } from 'lucide-react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { directionsTo } from '@/lib/booth-layout';
 import DocumentField from '@/components/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
 import { createClient } from '@/lib/supabase/client';
+
+// three.js only loads when the visitor opens the 3D view
+const Booth3DView = dynamic(() => import('@/components/Booth3DView'), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-primary" /></div>,
+});
 
 export default function Floorplan({ 
   exhibitionId, 
@@ -39,6 +47,8 @@ export default function Floorplan({
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [selectedBooth, setSelectedBooth] = useState<BoothData | null>(null);
+  const [view3d, setView3d] = useState(false);
+  const [myBoothIds, setMyBoothIds] = useState<string[]>([]);
   const [isOrganizer, setIsOrganizer] = useState(initialIsOrganizer);
 
   // Canvas DOM container & gesture tracking refs
@@ -99,6 +109,14 @@ export default function Floorplan({
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
           setCurrentUser(user);
+          // The visitor's own active bookings in this exhibition, to mark them on the plan
+          const { data: mine } = await supabase
+            .from('bookings')
+            .select('booth_id')
+            .eq('exhibition_id', exhibitionId)
+            .eq('exhibitor_id', user.id)
+            .in('status', ['pending', 'confirmed']);
+          setMyBoothIds((mine || []).map(m => m.booth_id));
           // Prefer the saved profile; fall back to what was entered at sign-up
           const { data: profile } = await supabase
             .from('profiles')
@@ -407,6 +425,32 @@ export default function Floorplan({
           <div className="flex-1 flex flex-col min-w-0">
             {/* Floorplan Viewer Card */}
             <div className="w-full bg-white border border-border rounded-2xl sm:rounded-3xl overflow-hidden relative shadow-sm flex flex-col h-[58vh] min-h-[460px] max-h-[620px] sm:h-[500px] lg:h-[560px]">
+              {view3d && (
+                <div className="absolute inset-0 z-20 flex flex-col bg-white">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-secondary-bg/90 px-3 py-2 sm:px-4">
+                    <span className="text-xs font-bold text-primary-dark sm:text-sm">القاعة ثلاثية الأبعاد</span>
+                    <button type="button" onClick={() => setView3d(false)}
+                      className="inline-flex h-9 items-center rounded-xl bg-white px-3 text-xs font-bold text-primary ring-1 ring-primary/30">
+                      المخطط العادي
+                    </button>
+                  </div>
+                  {myBoothIds.length > 0 && (() => {
+                    const mine = booths.find(b => myBoothIds.includes(b.id));
+                    return mine ? (
+                      <p className="shrink-0 bg-[#FFF1EF] px-3 py-2 text-xs font-semibold leading-relaxed text-[#B4382B] sm:px-4">
+                        بوثك {mine.number}: {directionsTo(mine, booths)}
+                      </p>
+                    ) : null;
+                  })()}
+                  <Booth3DView
+                    className="min-h-0 flex-1"
+                    booths={booths}
+                    highlightBoothIds={myBoothIds}
+                    selectedBoothId={selectedBooth?.id}
+                    onSelect={(b) => setSelectedBooth(b)}
+                  />
+                </div>
+              )}
               {/* Toolbar */}
               <div className="bg-secondary-bg/90 backdrop-blur-xs px-2.5 py-2 sm:px-4 sm:py-3 border-b border-border flex items-center justify-between z-10 shrink-0 gap-2">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -419,6 +463,13 @@ export default function Floorplan({
                   </span>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setView3d(true)}
+                    className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-[11px] font-bold text-white shadow-sm sm:h-9 sm:px-3 sm:text-xs"
+                  >
+                    عرض 3D
+                  </button>
                   <button 
                     onClick={handleZoomIn} 
                     className="p-1.5 sm:p-2 bg-white border border-border rounded-lg sm:rounded-xl hover:bg-gray-50 active:bg-gray-100 text-foreground transition-all shadow-2xs" 
