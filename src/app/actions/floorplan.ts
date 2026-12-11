@@ -4,6 +4,9 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
 import { setExhibitionPlanMode, resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
+import { normalizeLayout, parseSides, type HallLayout, type Side } from '@/lib/hall-layout'
+import { getExhibitionBooths } from '@/app/actions/bookings'
+import { getBoothLayout } from '@/lib/public-data'
 
 export type BoothInput = {
   id?: string
@@ -17,6 +20,7 @@ export type BoothInput = {
   y: number // in meters
   rotation?: number
   operational_status?: 'operational' | 'maintenance' | 'disabled'
+  open_sides?: Side[]
 }
 
 export type HallDimensions = {
@@ -29,6 +33,8 @@ export type SaveFloorplanInput = {
   exhibitionId: string
   hall: HallDimensions
   booths: BoothInput[]
+  layout?: HallLayout
+  background?: { url: string | null; opacity: number }
 }
 
 /**
@@ -142,37 +148,28 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       }
     }
 
-    // 6. Save or update exhibition plan record
-    let planId: string | null = null
-    const { data: existingPlan } = await supabase
-      .from('exhibition_plans')
-      .select('id')
-      .eq('exhibition_id', exhibitionId)
-      .maybeSingle()
-
-    if (existingPlan?.id) {
-      planId = existingPlan.id
-      await supabase
-        .from('exhibition_plans')
-        .update({
-          title: `مخطط ${exhibition.title || 'المعرض'}`,
-          width: hall.width_m,
-          height: hall.height_m,
-        })
-        .eq('id', planId)
-    } else {
-      const { data: newPlan } = await supabase
-        .from('exhibition_plans')
-        .insert({
-          exhibition_id: exhibitionId,
-          title: `مخطط ${exhibition.title || 'المعرض'}`,
-          width: hall.width_m,
-          height: hall.height_m,
-        })
-        .select('id')
-        .maybeSingle()
-      planId = newPlan?.id || null
+    // 6. Save or update the exhibition plan (hall size, elements, background, mode)
+    const planFields: Record<string, unknown> = {
+      exhibition_id: exhibitionId,
+      title: `مخطط ${exhibition.title || 'المعرض'}`,
+      width: hall.width_m,
+      height: hall.height_m,
+      plan_mode: 'floorplan',
     }
+    if (input.layout) planFields.layout = normalizeLayout(input.layout, hall.width_m)
+    if (input.background) {
+      planFields.background_url = input.background.url
+      planFields.background_opacity = Math.min(1, Math.max(0.1, Number(input.background.opacity) || 0.55))
+    }
+    const { data: savedPlan, error: planErr } = await supabase
+      .from('exhibition_plans')
+      .upsert(planFields, { onConflict: 'exhibition_id' })
+      .select('id')
+      .maybeSingle()
+    if (planErr || !savedPlan) {
+      return { success: false, error: planErr?.message || 'تعذّر حفظ أبعاد القاعة وعناصرها' }
+    }
+    const planId: string = savedPlan.id
 
     // 7. Sync booths:
     // Determine which booths to delete (those in existingBooths not in new input and not booked)
@@ -206,18 +203,15 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         height: Number(b.height_m),
         rotation: Number(b.rotation || 0),
         operational_status: b.operational_status || 'operational',
-        amenities: b.name ? [b.name] : []
+        amenities: b.name ? [b.name] : [],
+        open_sides: parseSides(b.open_sides)
       }
 
-      if (b.id && existingBoothsMap.has(b.id)) {
-        await supabase
-          .from('booths')
-          .update(boothRow)
-          .eq('id', b.id)
-      } else {
-        await supabase
-          .from('booths')
-          .insert(boothRow)
+      const { error: boothErr } = b.id && existingBoothsMap.has(b.id)
+        ? await supabase.from('booths').update(boothRow).eq('id', b.id)
+        : await supabase.from('booths').insert(boothRow)
+      if (boothErr) {
+        return { success: false, error: `تعذّر حفظ البوث (${boothRow.booth_number}): ${boothErr.message}` }
       }
     }
 
@@ -245,6 +239,8 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
 export type FloorplanDataResponse = {
   exhibition: any
   hall: HallDimensions
+  layout: HallLayout
+  background: { url: string | null; opacity: number }
   booths: BoothInput[]
   bookedBoothIds: string[]
   bookingStatusMap?: Record<string, 'pending' | 'confirmed'>
@@ -494,20 +490,6 @@ export async function getExhibitionFloorplanData(exhibitionId: string): Promise<
       }
     })
 
-    // Fallback for demonstration / seeded booths if not yet recorded in bookings table
-    booths?.forEach(b => {
-      if (!bookingStatusMap[b.id]) {
-        const num = b.booth_number ? b.booth_number.trim().toUpperCase() : ''
-        if (b.operational_status === 'disabled') {
-          if (num === 'A-01' || num === 'A-02' || num === 'A1' || num === 'A2') {
-            bookingStatusMap[b.id] = 'confirmed'
-          } else if (num === 'A-04' || num === 'A4') {
-            bookingStatusMap[b.id] = 'pending'
-          }
-        }
-      }
-    })
-
     const hasFloorplan = await resolveExhibitionHasFloorplan(exhibitionId, plan, booths)
 
     const hall: HallDimensions = {
@@ -528,13 +510,16 @@ export async function getExhibitionFloorplanData(exhibitionId: string): Promise<
         x: Number(b.position_x) || 0,
         y: Number(b.position_y) || 0,
         rotation: Number(b.rotation) || 0,
-        operational_status: (b.operational_status as any) || 'operational'
+        operational_status: (b.operational_status as any) || 'operational',
+        open_sides: parseSides(b.open_sides)
       }
     })
 
     return {
       exhibition,
       hall,
+      layout: normalizeLayout(plan?.layout, hall.width_m),
+      background: { url: plan?.background_url || null, opacity: Number(plan?.background_opacity) || 0.55 },
       booths: mappedBooths,
       bookedBoothIds: Object.keys(bookingStatusMap),
       bookingStatusMap,
@@ -548,8 +533,55 @@ export async function getExhibitionFloorplanData(exhibitionId: string): Promise<
 
 export async function registerExhibitionPlanMode(exhibitionId: string, mode: 'floorplan' | 'list') {
   await setExhibitionPlanMode(exhibitionId, mode)
+  const supabase = await createClient()
+  const { data: existing } = await supabase.from('exhibition_plans').select('id').eq('exhibition_id', exhibitionId).maybeSingle()
+  if (existing) {
+    await supabase.from('exhibition_plans').update({ plan_mode: mode }).eq('id', existing.id)
+  } else {
+    await supabase.from('exhibition_plans').insert({ exhibition_id: exhibitionId, title: 'مخطط المعرض', plan_mode: mode })
+  }
   revalidatePath(`/dashboard/organizer/exhibitions/${exhibitionId}/floorplan`)
   refreshPublicExhibitions()
   revalidatePath(`/explore/${exhibitionId}`)
   return { success: true }
+}
+
+export type HallScene = {
+  hallW: number
+  hallH: number
+  layout: HallLayout
+  background: { url: string | null; opacity: number }
+  booths: import('@/lib/hall-layout').HallBooth[]
+  hasFloorplan: boolean
+}
+
+/** Everything the public 3D view and walk mode need, from the shared cache plus live booking states. */
+export async function getHallScene(exhibitionId: string): Promise<HallScene | null> {
+  const [booths, layoutRows] = await Promise.all([
+    getExhibitionBooths(exhibitionId),
+    getBoothLayout(exhibitionId).catch(() => null),
+  ])
+  if (!booths.length) return null
+  const plan = layoutRows?.plan
+  const hallW = Number(plan?.width) || Number(booths[0]?.hallWidth) || 40
+  const hallH = Number(plan?.height) || Number(booths[0]?.hallHeight) || 30
+  return {
+    hallW,
+    hallH,
+    layout: normalizeLayout(plan?.layout, hallW),
+    background: { url: plan?.background_url || null, opacity: Number(plan?.background_opacity) || 0.55 },
+    hasFloorplan: booths[0]?.hasFloorplan !== false,
+    booths: booths.map(b => ({
+      id: b.id,
+      number: b.number,
+      x: b.x,
+      y: b.y,
+      w: b.width,
+      h: b.height,
+      openSides: parseSides(b.openSides),
+      status: b.status,
+      price: b.price,
+      sizeSqm: b.size_sqm,
+    })),
+  }
 }

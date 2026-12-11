@@ -1,24 +1,26 @@
 "use client"
 
 import { useMemo, useState } from 'react';
-import { Layers, LayoutList, ArrowRight, Store, Sparkles, Box, X, Loader2 } from 'lucide-react';
+import { Layers, LayoutList, ArrowRight, Store, Sparkles, X, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import type { BoothData } from '@/app/actions/bookings';
 
 // three.js loads only when the organizer opens the 3D preview
-const Booth3DView = dynamic(() => import('@/components/Booth3DView'), {
+const Hall3D = dynamic(() => import('@/components/Hall3D'), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-[#0868E9]" /></div>,
 });
-import FloorplanEditor from '@/components/FloorplanEditor';
+import HallDesigner from '@/components/HallDesigner';
 import BoothsListEditor from '@/components/BoothsListEditor';
 import { HallDimensions, BoothInput, SimpleBoothInput, registerExhibitionPlanMode } from '@/app/actions/floorplan';
+import { parseSides, type HallLayout, type HallBooth } from '@/lib/hall-layout';
 
 interface OrganizerBoothManagerProps {
   exhibition: any;
   hall: HallDimensions;
+  layout: HallLayout;
+  background: { url: string | null; opacity: number };
   booths: BoothInput[];
   bookedBoothIds: string[];
   bookingStatusMap?: Record<string, 'pending' | 'confirmed'>;
@@ -28,6 +30,8 @@ interface OrganizerBoothManagerProps {
 export default function OrganizerBoothManager({
   exhibition,
   hall,
+  layout,
+  background,
   booths,
   bookedBoothIds,
   bookingStatusMap = {},
@@ -37,25 +41,27 @@ export default function OrganizerBoothManager({
   const [show3d, setShow3d] = useState(false);
   const router = useRouter();
 
-  // Saved booths in the shape the 3D view expects (meters, status from bookings)
-  const booths3d: BoothData[] = useMemo(() => booths.map(b => ({
-    id: b.id || b.booth_number,
-    number: b.booth_number,
-    name: b.name,
-    size_sqm: b.size_sqm,
-    price: b.price,
-    x: b.x,
-    y: b.y,
-    width: b.width_m,
-    height: b.height_m,
-    rotation: b.rotation,
-    status: (b.id && bookingStatusMap[b.id] === 'confirmed') ? 'booked'
-      : (b.id && bookingStatusMap[b.id] === 'pending') ? 'pending'
-      : b.operational_status && b.operational_status !== 'operational' ? 'unavailable' : 'available',
-    hallWidth: hall.width_m,
-    hallHeight: hall.height_m,
-    hasFloorplan: true,
-  })), [booths, bookingStatusMap, hall]);
+  // Saved hall in the shape the 3D view expects
+  const scene3d = useMemo(() => ({
+    hallW: hall.width_m || 40,
+    hallH: hall.height_m || 30,
+    layout,
+    background,
+    booths: booths.map((b, i): HallBooth => ({
+      id: b.id || `new-${i}`,
+      number: b.booth_number,
+      x: b.x,
+      y: b.y,
+      w: b.width_m,
+      h: b.height_m,
+      openSides: parseSides(b.open_sides),
+      status: (b.id && bookingStatusMap[b.id] === 'confirmed') ? 'booked'
+        : (b.id && bookingStatusMap[b.id] === 'pending') ? 'pending'
+        : b.operational_status && b.operational_status !== 'operational' ? 'unavailable' : 'available',
+      price: b.price,
+      sizeSqm: b.size_sqm,
+    })),
+  }), [booths, bookingStatusMap, hall, layout, background]);
 
   // Convert BoothInput to SimpleBoothInput for the list editor
   const simpleBooths: SimpleBoothInput[] = booths.map(b => ({
@@ -108,16 +114,6 @@ export default function OrganizerBoothManager({
 
         {/* Header Action Controls */}
         <div className="flex items-center gap-2">
-          {hasFloorplan && (
-            <button
-              type="button"
-              onClick={() => { router.refresh(); setShow3d(true); }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#FF6D5C] px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#ff5a47]"
-            >
-              <Box size={13} />
-              <span>معاينة 3D</span>
-            </button>
-          )}
           {!hasFloorplan ? (
             <button
               onClick={handleSwitchToInteractive}
@@ -156,8 +152,8 @@ export default function OrganizerBoothManager({
                 <X size={14} />رجوع للمحرر
               </button>
             </div>
-            {booths3d.length > 0 ? (
-              <Booth3DView className="min-h-0 flex-1" booths={booths3d} />
+            {scene3d.booths.length > 0 ? (
+              <Hall3D className="min-h-0 flex-1" scene={scene3d} />
             ) : (
               <p className="flex flex-1 items-center justify-center text-sm text-slate-500">أضف بوثات واحفظ المخطط أولاً.</p>
             )}
@@ -165,13 +161,14 @@ export default function OrganizerBoothManager({
         )}
         {hasFloorplan ? (
           /* Case A: Interactive Floorplan View */
-          <FloorplanEditor
+          <HallDesigner
             exhibitionId={exhibition.id}
-            exhibitionTitle={exhibition.title}
             initialHall={hall}
             initialBooths={booths}
-            bookedBoothIds={bookedBoothIds}
+            initialLayout={layout}
+            initialBackground={background}
             bookingStatusMap={bookingStatusMap}
+            onPreview3d={() => { router.refresh(); setShow3d(true); }}
           />
         ) : (
           /* Case B: List-Based Booths Editor (No drawing canvas, no 40x30 hall grid) */

@@ -22,7 +22,8 @@ import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict } from '@/lib/categories';
-import FloorplanEditor from '@/components/FloorplanEditor';
+import HallDesigner from '@/components/HallDesigner';
+import { normalizeLayout } from '@/lib/hall-layout';
 import BoothsListEditor from '@/components/BoothsListEditor';
 import ImageUploadArea from '@/components/ImageUploadArea';
 
@@ -473,10 +474,12 @@ export default function CreateExhibitionModal() {
           ) : step === 'interactive_floorplan' ? (
             /* STEP 3A: Interactive Floor Plan Designer (Embedded full modal view) */
             <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir="rtl">
-              <FloorplanEditor
+              <HallDesigner
                 exhibitionId={createdExhibitionId!}
-                exhibitionTitle={createdExhibitionTitle}
                 initialHall={{ width_m: 40, height_m: 30, total_area_sqm: 1200 }}
+                initialBooths={[]}
+                initialLayout={normalizeLayout({}, 40)}
+                initialBackground={{ url: null, opacity: 0.55 }}
                 onSaved={handleSaved}
                 onCancel={handleClose}
               />

@@ -64,10 +64,14 @@ export async function setExhibitionPlanMode(exhibitionId: string, mode: 'floorpl
  */
 export async function resolveExhibitionHasFloorplan(
   exhibitionId: string,
-  plan?: { plan_file_url?: string | null; width?: number | string | null; height?: number | string | null } | null,
+  plan?: { plan_file_url?: string | null; width?: number | string | null; height?: number | string | null; plan_mode?: string | null } | null,
   booths?: Array<{ position_x?: number | null; position_y?: number | null; plan_id?: string | null }> | null
 ): Promise<boolean> {
   if (!exhibitionId) return true
+
+  // 0. Saved in the database (migration 016); the file registry below does not survive deploys
+  if (plan?.plan_mode === 'list') return false
+  if (plan?.plan_mode === 'floorplan') return true
 
   // 1. Explicit registered choice
   const registeredMode = await getExhibitionPlanMode(exhibitionId)

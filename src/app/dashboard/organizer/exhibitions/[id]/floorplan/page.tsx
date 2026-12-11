@@ -34,6 +34,8 @@ export default async function OrganizerFloorplanPage({
     <OrganizerBoothManager
       exhibition={data.exhibition}
       hall={data.hall}
+      layout={data.layout}
+      background={data.background}
       booths={data.booths}
       bookedBoothIds={data.bookedBoothIds}
       bookingStatusMap={data.bookingStatusMap}

@@ -99,7 +99,7 @@ export const getBoothLayout = unstable_cache(
     const [plan, booths] = await Promise.all([
       client
         .from('exhibition_plans')
-        .select('width, height, plan_file_url, title')
+        .select('width, height, plan_file_url, title, layout, plan_mode, background_url, background_opacity')
         .eq('exhibition_id', exhibitionId)
         .maybeSingle(),
       client.from('booths').select('*').eq('exhibition_id', exhibitionId),

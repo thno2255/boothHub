@@ -20,13 +20,13 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { directionsTo } from '@/lib/booth-layout';
+import { getHallScene, type HallScene } from '@/app/actions/floorplan';
 import DocumentField from '@/components/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
 import { createClient } from '@/lib/supabase/client';
 
 // three.js only loads when the visitor opens the 3D view
-const Booth3DView = dynamic(() => import('@/components/Booth3DView'), {
+const Hall3D = dynamic(() => import('@/components/Hall3D'), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-primary" /></div>,
 });
@@ -48,6 +48,7 @@ export default function Floorplan({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [selectedBooth, setSelectedBooth] = useState<BoothData | null>(null);
   const [view3d, setView3d] = useState(false);
+  const [hallScene, setHallScene] = useState<HallScene | null>(null);
   const [myBoothIds, setMyBoothIds] = useState<string[]>([]);
   const [isOrganizer, setIsOrganizer] = useState(initialIsOrganizer);
 
@@ -434,21 +435,17 @@ export default function Floorplan({
                       المخطط العادي
                     </button>
                   </div>
-                  {myBoothIds.length > 0 && (() => {
-                    const mine = booths.find(b => myBoothIds.includes(b.id));
-                    return mine ? (
-                      <p className="shrink-0 bg-[#FFF1EF] px-3 py-2 text-xs font-semibold leading-relaxed text-[#B4382B] sm:px-4">
-                        بوثك {mine.number}: {directionsTo(mine, booths)}
-                      </p>
-                    ) : null;
-                  })()}
-                  <Booth3DView
-                    className="min-h-0 flex-1"
-                    booths={booths}
-                    highlightBoothIds={myBoothIds}
-                    selectedBoothId={selectedBooth?.id}
-                    onSelect={(b) => setSelectedBooth(b)}
-                  />
+                  {hallScene ? (
+                    <Hall3D
+                      className="min-h-0 flex-1"
+                      scene={hallScene}
+                      highlightBoothIds={myBoothIds}
+                      selectedBoothId={selectedBooth?.id}
+                      onSelect={(id) => setSelectedBooth(booths.find(b => b.id === id) || null)}
+                    />
+                  ) : (
+                    <div className="flex flex-1 items-center justify-center"><Loader2 size={28} className="animate-spin text-primary" /></div>
+                  )}
                 </div>
               )}
               {/* Toolbar */}
@@ -465,7 +462,10 @@ export default function Floorplan({
                 <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setView3d(true)}
+                    onClick={() => {
+                      setView3d(true);
+                      if (!hallScene) getHallScene(exhibitionId).then(setHallScene).catch(() => setView3d(false));
+                    }}
                     className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-[11px] font-bold text-white shadow-sm sm:h-9 sm:px-3 sm:text-xs"
                   >
                     عرض 3D

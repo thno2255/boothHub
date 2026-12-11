@@ -25,6 +25,7 @@ export type BoothData = {
   hallWidth?: number
   hallHeight?: number
   hasFloorplan?: boolean
+  openSides?: string[]
 }
 
 export type BookingRecord = {
@@ -116,21 +117,12 @@ export async function getExhibitionBooths(exhibitionId: string): Promise<BoothDa
     return booths.map(b => {
       let status: 'available' | 'pending' | 'booked' | 'unavailable' = 'available'
       const bookingStatus = bookingStatusByBoothId.get(b.id)
-      const num = b.booth_number ? b.booth_number.trim().toUpperCase() : ''
-
       if (bookingStatus) {
         status = bookingStatus === 'confirmed' ? 'booked' : 'pending'
       } else if (b.operational_status === 'maintenance') {
         status = 'unavailable'
       } else if (b.operational_status === 'disabled') {
-        // Fallback for demonstration / seeded exhibitions where booked/pending booths were stored as disabled
-        if (num === 'A-01' || num === 'A-02' || num === 'A1' || num === 'A2') {
-          status = 'booked'
-        } else if (num === 'A-04' || num === 'A4') {
-          status = 'pending'
-        } else {
-          status = 'unavailable'
-        }
+        status = 'unavailable'
       }
 
       const rawAmenities = Array.isArray(b.amenities) ? b.amenities : []
@@ -153,7 +145,8 @@ export async function getExhibitionBooths(exhibitionId: string): Promise<BoothDa
         amenities: rawAmenities,
         hallWidth,
         hallHeight,
-        hasFloorplan
+        hasFloorplan,
+        openSides: Array.isArray(b.open_sides) ? b.open_sides : undefined
       }
     })
   } catch (err) {
@@ -629,21 +622,10 @@ export async function getOrganizerBooths(): Promise<OrganizerBoothRecord[]> {
     return validBooths.map(b => {
       const activeBooking = bookingByBoothId.get(b.id)
       let status: 'available' | 'pending' | 'booked' | 'unavailable' = 'available'
-      const num = b.booth_number ? b.booth_number.trim().toUpperCase() : ''
-
       if (activeBooking) {
         status = activeBooking.status === 'confirmed' ? 'booked' : 'pending'
-      } else if (b.operational_status === 'maintenance') {
+      } else if (b.operational_status === 'maintenance' || b.operational_status === 'disabled') {
         status = 'unavailable'
-      } else if (b.operational_status === 'disabled') {
-        // Fallback for demonstration / seeded exhibitions where booked/pending booths were stored as disabled
-        if (num === 'A-01' || num === 'A-02' || num === 'A1' || num === 'A2') {
-          status = 'booked'
-        } else if (num === 'A-04' || num === 'A4') {
-          status = 'pending'
-        } else {
-          status = 'unavailable'
-        }
       }
 
       return {
