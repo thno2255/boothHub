@@ -35,11 +35,7 @@ export async function subscribeNewsletter(email: string): Promise<NewsletterResu
         }
       }
       console.error('Newsletter subscription error:', error.message)
-      // If table not migrated yet, still return a friendly response
-      return {
-        success: true,
-        message: 'تم تسجيل اشتراكك بنجاح! شكراً لانضمامك إلى بوث هب.'
-      }
+      return { success: false, message: 'ما قدرنا نسجّل اشتراكك الحين. حاول بعد شوي.' }
     }
 
     return {
@@ -48,9 +44,6 @@ export async function subscribeNewsletter(email: string): Promise<NewsletterResu
     }
   } catch (err) {
     console.error('Unexpected newsletter error:', err)
-    return {
-      success: true,
-      message: 'تم تسجيل اشتراكك بنجاح! شكراً لانضمامك إلى بوث هب.'
-    }
+    return { success: false, message: 'ما قدرنا نسجّل اشتراكك الحين. حاول بعد شوي.' }
   }
 }

@@ -17,7 +17,8 @@ import {
   Check
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createExhibition } from '@/app/actions/exhibitions';
+import { createExhibition, updateExhibition, resubmitExhibitionDocuments } from '@/app/actions/exhibitions';
+import { todayInRiyadh } from '@/lib/validation';
 import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
@@ -36,6 +37,7 @@ export default function CreateExhibitionModal() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [startDate, setStartDate] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -83,6 +85,14 @@ export default function CreateExhibitionModal() {
     }
 
     try {
+      if (createdExhibitionId) {
+        formData.set('id', createdExhibitionId);
+        const upd = await updateExhibition(formData);
+        const docs = upd.success ? await resubmitExhibitionDocuments(createdExhibitionId, formData) : upd;
+        if (!docs.success) setError(docs.error || 'تعذّر حفظ التعديلات');
+        else { setCreatedExhibitionTitle(titleVal); setStep('choose_method'); }
+        return;
+      }
       const res = await createExhibition(formData);
       if (!res.success) {
         setError(res.error || 'فشل حفظ بيانات المعرض الأساسية');
@@ -141,8 +151,9 @@ export default function CreateExhibitionModal() {
 
       {mounted && isOpen && createPortal(
         <div className={`fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex items-center justify-center ${isFullScreenStep ? 'p-2 sm:p-4 overflow-hidden' : 'p-3 sm:p-5 overflow-y-auto'}`}>
-          {step === 'basic' ? (
-            /* STEP 1: Basic Exhibition Information */
+          {/* Step 1 stays mounted (hidden) so going back keeps the typed values and uploaded files */}
+          <div className={step === 'basic' ? 'contents' : 'hidden'}>
+            {/* STEP 1: Basic Exhibition Information */}
             <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-right my-auto" dir="rtl">
               <button 
                 onClick={handleClose}
@@ -282,6 +293,8 @@ export default function CreateExhibitionModal() {
                       type="date" 
                       name="startDate" 
                       required
+                      min={todayInRiyadh()}
+                      onChange={e => setStartDate(e.target.value)}
                       className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9]"
                     />
                   </div>
@@ -291,6 +304,7 @@ export default function CreateExhibitionModal() {
                       type="date" 
                       name="endDate" 
                       required
+                      min={startDate || todayInRiyadh()}
                       className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9]"
                     />
                   </div>
@@ -320,7 +334,8 @@ export default function CreateExhibitionModal() {
                 </button>
               </form>
             </div>
-          ) : step === 'choose_method' ? (
+          </div>
+          {step === 'basic' ? null : step === 'choose_method' ? (
             /* STEP 2: Choose Floorplan Method */
             <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 text-right my-auto" dir="rtl">
               <button 

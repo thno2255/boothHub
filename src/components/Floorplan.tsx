@@ -712,9 +712,9 @@ export default function Floorplan({
                   </div>
 
                   <div className="mb-6">
-                    <h4 className="font-bold text-xs text-primary-dark mb-2 uppercase text-gray-400">التجهيزات المشمولة:</h4>
+                    <h4 className="font-bold text-xs text-primary-dark mb-2 uppercase text-gray-400">التجهيزات:</h4>
                     <ul className="text-xs text-foreground space-y-1.5">
-                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : ['طاقة كهربائية', 'طاولة وكراسي', 'اسم الشركة على الواجهة']).map((item, idx) => (
+                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : ['التجهيزات تتحدد مع المنظم']).map((item, idx) => (
                         <li key={idx} className="flex items-center gap-2">
                           <CheckCircle2 size={14} className="text-green-500 shrink-0" />
                           <span>{item}</span>
@@ -866,11 +866,11 @@ export default function Floorplan({
 
                 {/* Description / Amenities */}
                 <div className="mb-5">
-                  <h4 className="font-bold text-xs text-primary-dark mb-2">التجهيزات المشمولة:</h4>
+                  <h4 className="font-bold text-xs text-primary-dark mb-2">التجهيزات:</h4>
                   <div className="flex flex-wrap gap-2">
                     {(selectedBooth.amenities && selectedBooth.amenities.length > 0 
                       ? selectedBooth.amenities 
-                      : ['طاقة كهربائية', 'طاولة وكراسي', 'اسم الشركة على الواجهة']
+                      : ['التجهيزات تتحدد مع المنظم']
                     ).map((item, idx) => (
                       <span key={idx} className="inline-flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 text-gray-700 px-2.5 py-1 rounded-xl">
                         <CheckCircle2 size={13} className="text-green-500 shrink-0" />
@@ -1087,7 +1087,7 @@ export default function Floorplan({
                           </p>
                         )}
                         <ul className="space-y-1.5">
-                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : ['طاقة كهربائية', 'طاولة وكراسي']).map((item, idx) => (
+                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : ['التجهيزات تتحدد مع المنظم']).map((item, idx) => (
                             <li key={idx} className="flex items-center gap-2 text-xs">
                               <CheckCircle2 size={13} className="text-green-500 shrink-0" />
                               <span className="line-clamp-1">{item}</span>
@@ -1153,7 +1153,7 @@ export default function Floorplan({
                 <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3 className="text-2xl font-bold text-primary-dark mb-2">تم تأكيد طلب الحجز بنجاح!</h3>
+                <h3 className="text-2xl font-bold text-primary-dark mb-2">وصل طلبك للمنظم</h3>
                 <p className="text-foreground text-sm mb-6">
                   تم تسجيل طلب حجز البوث رقم <span className="font-bold text-primary font-mono">{bookingSuccess.boothNumber}</span>.
                 </p>

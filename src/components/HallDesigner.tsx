@@ -57,7 +57,7 @@ export default function HallDesigner({
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const drag = useRef<{ kind: Sel extends null ? never : NonNullable<Sel>['kind'] | 'draw'; id: string; dx: number; dy: number; start?: { x: number; y: number }; moved: boolean } | null>(null)
+  const drag = useRef<{ kind: NonNullable<Sel>['kind'] | 'draw' | 'pan'; id: string; dx: number; dy: number; start?: { x: number; y: number }; moved: boolean } | null>(null)
   const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [fit, setFit] = useState(16)
 
@@ -168,6 +168,12 @@ export default function HallDesigner({
     }
     if (tool !== 'select') return addAt(p)
     setSel(null)
+    // Dragging empty floor pans the view (the only way to move around on a phone after zooming in)
+    const wrap = wrapRef.current
+    if (wrap) {
+      drag.current = { kind: 'pan', id: '', dx: e.clientX, dy: e.clientY, start: { x: wrap.scrollLeft, y: wrap.scrollTop }, moved: false }
+      svgRef.current?.setPointerCapture(e.pointerId)
+    }
   }
 
   const moveItem = (kind: string, id: string, x: number, y: number) => {
@@ -183,6 +189,11 @@ export default function HallDesigner({
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current
     if (!d) return
+    if (d.kind === 'pan' && d.start && wrapRef.current) {
+      wrapRef.current.scrollLeft = d.start.x - (e.clientX - d.dx)
+      wrapRef.current.scrollTop = d.start.y - (e.clientY - d.dy)
+      return
+    }
     const p = toPlan(e)
     if (d.kind === 'draw' && d.start) {
       const x = Math.min(d.start.x, snap(p.x)), y = Math.min(d.start.y, snap(p.y))
@@ -198,7 +209,7 @@ export default function HallDesigner({
       const b = booths.find((x, i) => boothKey(x, i) === d.id)
       if (b && locked(b)) return
     }
-    moveItem(d.kind, d.id, p.x - d.dx, p.y - d.dy)
+    if (d.kind !== 'draw') moveItem(d.kind, d.id, p.x - d.dx, p.y - d.dy)
   }
 
   const onUp = () => {

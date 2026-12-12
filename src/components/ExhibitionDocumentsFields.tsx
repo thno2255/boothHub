@@ -16,7 +16,7 @@ export default function ExhibitionDocumentsFields() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-xs font-bold text-[#102E70]">رقم السجل التجاري للمنظم *</span>
-          <input name="crNumber" required inputMode="numeric" dir="ltr" className={input} placeholder="10xxxxxxxx" />
+          <input name="crNumber" required inputMode="numeric" lang="en" maxLength={10} pattern="[0-9٠-٩]{10}" title="10 أرقام" dir="ltr" className={input} placeholder="10xxxxxxxx" />
         </label>
         <DocumentField name="crFile" label="مرفق السجل التجاري" required />
 

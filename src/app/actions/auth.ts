@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { formatSaudiPhoneNumber } from '@/lib/utils'
+import { normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
 import { getAuthRedirectUrl } from '@/lib/site-url'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 
@@ -227,8 +228,8 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
     return { success: false, error: 'يرجى ملء جميع الحقول المطلوبة' }
   }
 
-  if (!phone || phone.trim().length < 8) {
-    return { success: false, error: 'يرجى إدخال رقم جوال صحيح (مثال: 05XXXXXXXX)' }
+  if (!normalizeSaudiMobile(phone || '')) {
+    return { success: false, error: 'اكتب رقم جوال سعودي صحيح، مثل 0551234567' }
   }
 
   if (password.length < 6) {
@@ -401,7 +402,7 @@ export async function resendLoginCode(email: string): Promise<AuthActionResult> 
 
 export async function verifyLoginCode(formData: FormData): Promise<AuthActionResult> {
   const email = String(formData.get('email') || '').trim()
-  const code = String(formData.get('code') || '').replace(/\D/g, '')
+  const code = normalizeDigits(String(formData.get('code') || '')).replace(/\D/g, '')
   if (!email || code.length < 6) {
     return { success: false, error: 'اكتب الرمز المكوّن من 6 أرقام كما وصلك.' }
   }
@@ -443,10 +444,8 @@ export async function verifyLoginCode(formData: FormData): Promise<AuthActionRes
   }
 
   // Return to the page that asked for login, if it is a page on this site
-  const next = String(formData.get('next') || '')
-  if (next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login')) {
-    redirectUrl = next
-  }
+  const next = safeNextPath(formData.get('next'))
+  if (next) redirectUrl = next
 
   return { success: true, redirectUrl }
 }

@@ -3,7 +3,8 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { isUserExhibitionManager } from '@/app/actions/bookings'
-import { getDeletedExhibitionIds, addDeletedExhibitionId, isExhibitionDeleted } from '@/lib/deleted-exhibitions'
+import { getDeletedExhibitionIds, isExhibitionDeleted } from '@/lib/deleted-exhibitions'
+import { normalizeCR, todayInRiyadh } from '@/lib/validation'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 import { getBoothLayout, getPublishedExhibitionRow, getPublishedExhibitionRows } from '@/lib/public-data'
@@ -35,62 +36,6 @@ export type Exhibition = {
 }
 
 // Fallback seed data in case database tables are not yet created in Supabase
-const FALLBACK_EXHIBITIONS: Exhibition[] = [
-  {
-    id: '11111111-1111-1111-1111-111111111111',
-    title: 'معرض التقنية السعودي 2026',
-    description: 'الحدث التقني الأكبر في المنطقة يجمع رواد التكنولوجيا والشركات الناشئة تحت سقف واحد لاستعراض أحدث ابتكارات الذكاء الاصطناعي والحوسبة السحابية.',
-    category: 'تقنية',
-    city: 'الرياض',
-    venue: 'واجهة الرياض للمعارض والمؤتمرات',
-    start_date: '2026-10-15',
-    end_date: '2026-10-18',
-    status: 'published',
-    available_booths: 15,
-    organization_name: 'شركة تنظيم المعارض الوطنية'
-  },
-  {
-    id: '22222222-2222-2222-2222-222222222222',
-    title: 'معرض الكتاب الدولي',
-    description: 'تظاهرة ثقافية كبرى تحتفي بالكلمة والأدب والإنتاج المعرفي العربي والعالمي بمشاركة مئات دور النشر.',
-    category: 'ثقافة',
-    city: 'جدة',
-    venue: 'سوبر دوم جدة',
-    start_date: '2026-11-01',
-    end_date: '2026-11-10',
-    status: 'published',
-    available_booths: 0,
-    organization_name: 'الهيئة الثقافية'
-  },
-  {
-    id: '33333333-3333-3333-3333-333333333333',
-    title: 'قمة العقار والابتكار المعماري',
-    description: 'ملتقى كبرى شركات التطوير العقاري والمستثمرين لاستعراض المشاريع العقارية الكبرى والحلول السكنية الذكية.',
-    category: 'عقارات',
-    city: 'الدمام',
-    venue: 'مركز الظهران إكسبو',
-    start_date: '2026-12-22',
-    end_date: '2026-12-25',
-    status: 'published',
-    available_booths: 42,
-    cover_image_url: '/images/exhibition-real-estate.jpg',
-    organization_name: 'المجلس العقاري'
-  },
-  {
-    id: '44444444-4444-4444-4444-444444444444',
-    title: 'معرض القهوة والشوكولاتة الدولي',
-    description: 'الحدث السنوي الأشهر لعشاق وصناع القهوة المختصة والحلويات الفاخرة وخبراء التحميص.',
-    category: 'أغذية',
-    city: 'الرياض',
-    venue: 'مركز الرياض الدولي للمؤتمرات',
-    start_date: '2027-01-05',
-    end_date: '2027-01-09',
-    status: 'published',
-    available_booths: 8,
-    cover_image_url: '/images/exhibition-coffee.jpg',
-    organization_name: 'رابطة القهوة'
-  }
-]
 
 export async function getExhibitions(filters?: {
   search?: string
@@ -113,30 +58,9 @@ export async function getExhibitions(filters?: {
     }
     const deletedIds = await getDeletedExhibitionIds()
 
-    if (error || !data || data.length === 0) {
-      // Return filtered fallback if table is empty or not yet migrated
-      return FALLBACK_EXHIBITIONS.filter(ex => {
-        if (deletedIds.has(ex.id) || hasExhibitionEnded(ex)) return false
-        if (filters?.city && filters.city !== 'الكل' && filters.city !== 'المدينة') {
-          const c = filters.city.trim()
-          const exCity = (ex.city || '').trim()
-          const exVenue = (ex.venue || '').trim()
-          const matches = exCity.includes(c) || c.includes(exCity) || exVenue.includes(c) ||
-            ((c === 'القصيم' || c === 'بريدة') && (exCity.includes('قصيم') || exCity.includes('بريدة') || exVenue.includes('قصيم') || exVenue.includes('بريدة')))
-          if (!matches) return false
-        }
-        if (filters?.category && filters.category !== 'الكل' && filters.category !== 'النوع') {
-          const fc = filters.category.trim()
-          const ec = ex.category.trim()
-          const catMatch = ec === fc || 
-            (fc === 'ثقافة وكتب' && ec === 'ثقافة') || 
-            (fc === 'قهوة ومشروبات' && (ec.includes('قهوة') || ec.includes('مشروبات')))
-          if (!catMatch) return false
-        }
-        if (filters?.search && !ex.title.includes(filters.search)) return false
-        return true
-      })
-    }
+    // No sample exhibitions on the live site: an empty or failed read shows the empty state
+    if (error) console.error('Error fetching exhibitions:', error)
+    if (error || !data || data.length === 0) return []
 
     // Hide ended exhibitions, and list the ones still open for booking first
     const activeData = data
@@ -165,8 +89,6 @@ export async function getExhibitions(filters?: {
 
       return {
         ...item,
-        city: isKleija ? 'القصيم' : item.city,
-        venue: isKleija ? 'بريدة' : item.venue,
         cover_image_url: coverImage,
         organization_name: item.organizer_name || item.organizations?.name,
         total_booths: item.booths?.length || 0,
@@ -175,7 +97,7 @@ export async function getExhibitions(filters?: {
     })
   } catch (err) {
     console.error('Error fetching exhibitions:', err)
-    return FALLBACK_EXHIBITIONS
+    return []
   }
 }
 
@@ -281,14 +203,7 @@ export async function getExhibitionById(
       data = ownRow
     }
 
-    if (!data || data.status === 'cancelled') {
-      // Check fallback by ID or numeric index for backwards compatibility
-      const found = FALLBACK_EXHIBITIONS.find(ex => ex.id === id || id === '1' && ex.id === FALLBACK_EXHIBITIONS[0].id)
-      if (found && !(await isExhibitionDeleted(found.id))) {
-        return found
-      }
-      return null
-    }
+    if (!data || data.status === 'cancelled') return null
 
     const isKleija = data.id === 'e0e920b6-b195-4e6d-ad6d-16dbf4d9af43' || data.title?.includes('كليجا')
     
@@ -355,8 +270,12 @@ export async function createExhibition(formData: FormData) {
       return { success: false, error: 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، وتواريخ البداية والنهاية)' }
     }
 
+    if (endDate < startDate) return { success: false, error: 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.' }
+    if (startDate < todayInRiyadh()) return { success: false, error: 'تاريخ البداية في الماضي. اختر تاريخاً قادماً.' }
+
     const docs = readExhibitionDocuments(formData)
     if ('error' in docs) return { success: false, error: docs.error }
+    if (docs.row.license_expiry < endDate) return { success: false, error: 'الترخيص ينتهي قبل آخر يوم في المعرض. ارفع ترخيصاً سارياً لين نهاية المعرض.' }
 
     let coverImageUrl = (formData.get('cover_image_url') as string)?.trim() || ''
     const coverImageFile = formData.get('cover_image') as File | null
@@ -620,6 +539,9 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
     if (!title || !category || !city || !venue || !startDate || !endDate) {
       return { success: false, error: 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، والتواريخ)' }
     }
+    if (endDate < startDate) {
+      return { success: false, error: 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.' }
+    }
 
     const updatePayload: Record<string, any> = {
       title,
@@ -745,129 +667,22 @@ export async function toggleExhibitionVisibility(
 
 // Secure and safe delete exhibition
 export async function deleteExhibition(id: string): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً' }
-    }
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'سجّل دخولك أولاً' }
 
-    // Check organizer authorization
-    let isManager = await isUserExhibitionManager(user.id, user.email, id)
-    if (!isManager) {
-      // Secondary check: verify if the user's role is organizer and exhibition belongs to their list
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle()
+  // One database call: checks the caller, cancels only active bookings (their exhibitors are
+  // notified by the booking trigger), marks the exhibition cancelled and writes the audit log.
+  const { error } = await supabase.rpc('cancel_exhibition', { p_exhibition: id })
+  if (error) return { success: false, error: error.message || 'تعذّر حذف المعرض' }
 
-      const userRole = (profile as any)?.account_type || (profile as any)?.role
-      if (userRole === 'organizer' || userRole === 'admin') {
-        const organizerExhibitions = await getOrganizerExhibitions()
-        if (organizerExhibitions.some(e => e.id === id)) {
-          isManager = true
-        }
-      }
-    }
-
-    if (!isManager) {
-      return { success: false, error: 'ليس لديك صلاحية لحذف هذا المعرض' }
-    }
-
-    // 1. Immediately register the exhibition ID into the persistent deletion registry
-    // This guarantees immediate removal across all platform pages (Explore, Home, Dashboard)
-    await addDeletedExhibitionId(id)
-
-    // 2. Fetch exhibition to resolve its organization_id
-    const { data: exhRecord } = await supabase
-      .from('exhibitions')
-      .select('id, organization_id')
-      .eq('id', id)
-      .maybeSingle()
-
-    // 3. Ensure user is in organization_members so Postgres RLS policies allow cascade/update
-    if (exhRecord?.organization_id) {
-      try {
-        await supabase
-          .from('organization_members')
-          .upsert({
-            organization_id: exhRecord.organization_id,
-            user_id: user.id,
-            role: 'owner'
-          }, { onConflict: 'organization_id,user_id' })
-      } catch (memErr) {
-        console.warn('Notice organization members upsert in deleteExhibition:', memErr)
-      }
-    }
-
-    // Use admin client if available to ensure cascading deletes succeed without RLS restriction
-    const adminSupabase = createAdminClient()
-    const dbClient = adminSupabase || supabase
-
-    // 4. Safely cancel active bookings to preserve data and financial integrity without hard deleting
-    try {
-      await dbClient
-        .from('bookings')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-        .eq('exhibition_id', id)
-    } catch (bookErr) {
-      console.warn('Notice cancelling bookings during exhibition deletion:', bookErr)
-    }
-
-    try {
-      await dbClient.from('booth_floor_plans').delete().eq('exhibition_id', id)
-    } catch (floorErr) {
-      console.warn('Notice cleaning up floor plans during exhibition deletion:', floorErr)
-    }
-
-    try {
-      await dbClient.from('booths').delete().eq('exhibition_id', id)
-    } catch (boothErr) {
-      console.warn('Notice cleaning up booths during exhibition deletion:', boothErr)
-    }
-
-    // 5. Try hard delete with .select('id') to accurately detect if row was deleted
-    let hardDeleteSucceeded = false
-    try {
-      const { data: deletedRows, error: deleteErr } = await dbClient
-        .from('exhibitions')
-        .delete()
-        .eq('id', id)
-        .select('id')
-
-      if (!deleteErr && deletedRows && deletedRows.length > 0) {
-        hardDeleteSucceeded = true
-      }
-    } catch (delErr) {
-      console.warn('Hard delete attempt error:', delErr)
-    }
-
-    // 6. If hard delete didn't delete the row, update status to 'cancelled' in database
-    if (!hardDeleteSucceeded) {
-      const { error: cancelErr } = await supabase
-        .from('exhibitions')
-        .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-        .eq('id', id)
-
-      if (cancelErr) {
-        console.warn('Status cancellation attempt error in Supabase:', cancelErr.message)
-      }
-    }
-
-    // 7. Revalidate all relevant pages across organizer and exhibitor views
-    refreshPublicExhibitions()
-    revalidatePath('/explore')
-    revalidatePath(`/explore/${id}`)
-    revalidatePath('/dashboard/organizer')
-    revalidatePath('/dashboard/exhibitor')
-    revalidatePath('/')
-
-    return { success: true }
-  } catch (err: any) {
-    console.error('Error deleting exhibition:', err)
-    return { success: false, error: err.message || 'حدث خطأ أثناء حذف المعرض' }
-  }
+  refreshPublicExhibitions()
+  revalidatePath('/explore')
+  revalidatePath(`/explore/${id}`)
+  revalidatePath('/dashboard/organizer')
+  revalidatePath('/dashboard/exhibitor')
+  revalidatePath('/')
+  return { success: true }
 }
 
 type ExhibitionDocumentsRow = {
@@ -882,8 +697,10 @@ type ExhibitionDocumentsRow = {
 
 function readExhibitionDocuments(formData: FormData): { row: ExhibitionDocumentsRow } | { error: string } {
   const get = (k: string) => ((formData.get(k) as string) || '').trim()
+  const cr = normalizeCR(get('crNumber'))
+  if (!cr) return { error: 'رقم السجل التجاري 10 أرقام.' }
   const row = {
-    cr_number: get('crNumber'),
+    cr_number: cr,
     cr_file: get('crFile'),
     license_number: get('licenseNumber'),
     license_file: get('licenseFile'),

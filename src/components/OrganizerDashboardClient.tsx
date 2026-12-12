@@ -216,11 +216,18 @@ export default function OrganizerDashboardClient({
 
   // Action: Accept / Confirm Booking
   const handleUpdateStatus = async (bookingId: string, status: 'confirmed' | 'rejected') => {
+    // A rejection reason is optional; it reaches the exhibitor in the notification
+    let note: string | undefined;
+    if (status === 'rejected') {
+      const r = window.prompt('سبب عدم القبول (اختياري، يوصل للعارض):', '');
+      if (r === null) return;
+      note = r.trim() || undefined;
+    }
     setActionLoading(bookingId);
     setActionMessage(null);
 
     try {
-      const res = await updateBookingStatus(bookingId, status);
+      const res = await updateBookingStatus(bookingId, status, note);
       if (res.success) {
         // Update local state smoothly
         setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status } : b));

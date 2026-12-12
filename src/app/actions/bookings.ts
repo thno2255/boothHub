@@ -474,7 +474,8 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
  */
 export async function updateBookingStatus(
   bookingId: string, 
-  newStatus: 'confirmed' | 'rejected'
+  newStatus: 'confirmed' | 'rejected',
+  note?: string
 ) {
   try {
     const supabase = await createClient()
@@ -521,7 +522,7 @@ export async function updateBookingStatus(
     // 4. Update booking status
     const { data: updatedRows, error: updateErr } = await supabase
       .from('bookings')
-      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .update({ status: newStatus, updated_at: new Date().toISOString(), decision_note: note?.trim().slice(0, 500) || null })
       .eq('id', bookingId)
       .select('id')
 

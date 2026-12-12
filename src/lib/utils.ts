@@ -1,12 +1,15 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
+import { normalizeDigits, normalizeSaudiMobile } from "@/lib/validation"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
 export function formatSaudiPhoneNumber(phone: string): string {
-  let cleaned = phone.replace(/\D/g, '')
+  const normalized = normalizeSaudiMobile(phone)
+  if (normalized) return normalized
+  let cleaned = normalizeDigits(phone).replace(/\D/g, '')
   if (cleaned.startsWith('00966')) {
     cleaned = cleaned.substring(2)
   } else if (cleaned.startsWith('966')) {

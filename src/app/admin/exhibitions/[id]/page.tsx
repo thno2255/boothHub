@@ -5,6 +5,7 @@ import { one, requirePlatformAdmin } from '@/lib/admin'
 import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, formatDateTime } from '@/lib/format'
 import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
+import HallPreviewButton from '@/components/HallPreviewButton'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -109,6 +110,7 @@ export default async function AdminExhibitionDetail({ params }: Props) {
               {org?.contact_email && <p className="text-slate-500">{org.contact_email}</p>}
               {/\d/.test(org?.phone || '') && <p dir="ltr" className="text-right text-slate-500">{org?.phone}</p>}
               <p className="pt-2 text-slate-500">البوثات المضافة: {booths}</p>
+              {booths > 0 && <div className="pt-2"><HallPreviewButton exhibitionId={ex.id as string} title={ex.title as string} /></div>}
               {ex.status === 'published' && (
                 <Link href={`/explore/${ex.id}`} target="_blank" className="inline-flex h-10 items-center gap-1.5 font-semibold text-[#0868E9]">صفحة المعرض<ExternalLink size={14} /></Link>
               )}

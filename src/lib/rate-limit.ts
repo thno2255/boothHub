@@ -14,10 +14,11 @@ const hits = new Map<string, { count: number; resetAt: number }>()
  */
 export function limitAiRequests(req: NextRequest): NextResponse | null {
   const now = Date.now()
-  // Netlify sets the first header itself, so a client cannot forge it
+  // Vercel sets x-real-ip / x-vercel-forwarded-for itself, so a client cannot forge them
   const client =
-    req.headers.get('x-nf-client-connection-ip') ||
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-real-ip') ||
+    req.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim() ||
+    req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ||
     'unknown'
 
   if (hits.size >= MAX_TRACKED_CLIENTS) {

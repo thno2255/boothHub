@@ -4,6 +4,7 @@ import { Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Mail, Lock, ShieldCheck,
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { signIn, resendConfirmationEmail, verifyLoginCode, resendLoginCode } from '@/app/actions/auth';
+import { normalizeDigits } from '@/lib/validation';
 
 export default function Login() {
   const router = useRouter();
@@ -201,7 +202,7 @@ export default function Login() {
                 <AlertCircle size={18} className="shrink-0 text-red-500 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
-              {(errorMessage.includes('تأكيد') || errorMessage.includes('رابط') || errorMessage.includes('رمز') || errorMessage.includes('صلاحية')) && (
+              {step === 'password' && (errorMessage.includes('تأكيد') || errorMessage.includes('رابط التحقق')) && (
                 <div className="pt-2 border-t border-red-200/60 flex items-center justify-between">
                   <span className="text-[11px] text-red-600">لم تصلك الرسالة أو انتهت صلاحيتها؟</span>
                   <button
@@ -230,7 +231,7 @@ export default function Login() {
               <input
                 name="code"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                onChange={(e) => setCode(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 autoFocus

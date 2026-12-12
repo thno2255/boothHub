@@ -1,14 +1,24 @@
 "use client"
 import Link from 'next/link';
 import { ArrowRight, Store, LayoutDashboard, Loader2, CheckCircle2, AlertCircle, Mail, Lock, Phone, User, Building2, Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { signUp } from '@/app/actions/auth';
 
 export default function Register() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+function RegisterForm() {
   const router = useRouter();
   
-  const [accountType, setAccountType] = useState<'exhibitor' | 'organizer'>('exhibitor');
+  // «أنشئ معرضك كمنظم» links here with ?type=organizer
+  const searchParams = useSearchParams();
+  const [accountType, setAccountType] = useState<'exhibitor' | 'organizer'>(searchParams.get('type') === 'organizer' ? 'organizer' : 'exhibitor');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
