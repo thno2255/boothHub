@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server';
 import { BOOKING_STATUS, formatDate, formatDateTime, formatSAR } from '@/lib/format';
 import { StatusBadge } from '@/components/admin/AdminUI';
 import CancelBookingButton from '@/components/ExhibitorBookingActions';
+import ThemeToggle from '@/components/ThemeToggle';
 import BoothLocatorButton from '@/components/BoothLocatorButton';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,8 @@ export default async function ExhibitorDashboard() {
               <p className="line-clamp-1 text-sm font-bold text-[#102E70]">{name}</p>
               <p className="text-xs text-slate-500">حساب عارض</p>
             </div>
+            <Link href="/dashboard/account" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">حسابي</Link>
+            <ThemeToggle />
             <form action={signOut}>
               <button type="submit" aria-label="تسجيل الخروج" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-red-600 hover:bg-red-50">
                 <LogOut size={18} />
@@ -97,7 +100,7 @@ export default async function ExhibitorDashboard() {
           <h2 className="border-b border-slate-100 px-5 py-4 text-sm font-bold text-[#102E70]">حجوزاتي</h2>
           {bookings.length === 0 ? (
             <div className="px-5 py-12 text-center">
-              <p className="text-sm text-slate-500">ما عندك طلبات حجز للحين.</p>
+              <p className="text-sm text-slate-500">ليس لديك طلبات حجز بعد.</p>
               <Link href="/dashboard/exhibitor/book" className="mt-4 inline-flex h-11 items-center rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white">احجز بوثك الأول</Link>
             </div>
           ) : (
@@ -138,7 +141,7 @@ export default async function ExhibitorDashboard() {
             )}
           </div>
           {notifications.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-slate-500">لا توجد إشعارات. توصلك هنا ردود المنظمين على طلباتك.</p>
+            <p className="px-5 py-10 text-center text-sm text-slate-500">لا توجد إشعارات. ستظهر هنا ردود المنظمين على طلباتك.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {notifications.map(n => (

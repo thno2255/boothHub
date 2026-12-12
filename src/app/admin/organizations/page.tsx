@@ -26,7 +26,7 @@ export default async function AdminOrganizations({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="الجهات المنظمة" description="الجهة ما تقدر تنشر معارضها لين تعتمدها.">
+      <PageHeader title="الجهات المنظمة" description="لا تستطيع الجهة نشر معارضها حتى تعتمدها.">
         <SearchBox placeholder="ابحث بالاسم أو البريد أو الجوال" q={p.q} hidden={{ status: p.status }} />
       </PageHeader>
 
@@ -66,7 +66,7 @@ export default async function AdminOrganizations({ searchParams }: Props) {
               )
             })}
           </ul>
-        ) : <EmptyState text={p.q ? 'ما فيه نتائج لبحثك.' : 'ما فيه جهات في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا توجد جهات في هذه القائمة.'} />}
         <Pagination base="/admin/organizations" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

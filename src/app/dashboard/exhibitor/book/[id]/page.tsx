@@ -43,7 +43,7 @@ export default async function BookBoothPage({ params, searchParams }: Props) {
             <span className="inline-flex items-center gap-1"><CalendarDays size={14} />{formatDate(exhibition.start_date)} إلى {formatDate(exhibition.end_date)}</span>
           </p>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-            {closed ? 'انتهى وقت الحجز لأن المعرض بدأ.' : 'اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب. يوصلك بريد بقرار المنظم.'}
+            {closed ? 'انتهى وقت الحجز لأن المعرض بدأ.' : 'اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب، وسيصلك بريد بقرار المنظم.'}
           </p>
         </div>
         <Floorplan exhibitionId={exhibition.id} bookingClosed={closed} hasFloorplan={exhibition.has_floorplan !== false} mode="book" initialBoothId={booth} />

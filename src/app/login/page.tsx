@@ -61,7 +61,7 @@ export default function Login() {
     const res = await resendLoginCode(emailValue);
     setIsResending(false);
     if (res.success) {
-      setSuccessMessage('أرسلنا رمزاً جديداً. الرمز السابق ما عاد يشتغل.');
+      setSuccessMessage('أرسلنا رمزاً جديداً، ولم يعد الرمز السابق صالحاً.');
       setCooldown(60);
     } else {
       setErrorMessage(res.error || 'تعذّر إرسال الرمز');
@@ -191,7 +191,7 @@ export default function Login() {
           <h1 className="text-2xl font-bold text-[#102E70] mb-2">{step === 'code' ? 'رمز التحقق' : 'تسجيل الدخول'}</h1>
           <p className="text-[#65789A] text-sm mb-6">
             {step === 'code'
-              ? <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#102E70]">{emailValue}</span>. إذا ما لقيته، شوف مجلد الرسائل غير المرغوبة.</>
+              ? <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#102E70]">{emailValue}</span>. إن لم تجده، فتحقق من مجلد الرسائل غير المرغوب فيها.</>
               : 'أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى حسابك'}
           </p>
 

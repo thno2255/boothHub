@@ -25,7 +25,7 @@ function render({ heading, lines, cta }: Mail) {
     <h1 style="margin:0 0 14px;font-size:20px;color:#102E70">${esc(heading)}</h1>
     ${body}${button}
   </div>
-  <p style="max-width:520px;margin:14px auto 0;color:#94A3B8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأن عندك حساب في بوث هب · <a href="${SITE}" style="color:#94A3B8">boothhub-sa.com</a></p>
+  <p style="max-width:520px;margin:14px auto 0;color:#94A3B8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأن لديك حساباً في بوث هب · <a href="${SITE}" style="color:#94A3B8">boothhub-sa.com</a></p>
 </div></body></html>`
 }
 
@@ -129,7 +129,7 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
     await Promise.all([
       exhibitor && sendEmail({
         to: exhibitor, subject: `وصل طلب حجزك ${b.ref}`, heading: 'وصل طلب حجزك',
-        lines: [`استلمنا طلب حجز ${where}.`, b.managedByPlatform ? 'فريق بوث هب يراجع الطلب ويتواصل معك.' : 'المنظم يراجع الطلب، ويوصلك بريد بقراره.'],
+        lines: [`استلمنا طلب حجز ${where}.`, b.managedByPlatform ? 'يراجع فريق بوث هب الطلب ويتواصل معك.' : 'يراجع المنظم الطلب، ويصلك بريد بقراره.'],
         cta: { label: 'تابع طلبك', path: '/dashboard/exhibitor' },
       }),
       sendEmail({
@@ -145,14 +145,14 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
       lines: [
         b.status === 'confirmed' ? `تأكّد حجز ${where}.` : b.status === 'rejected' ? `لم يُقبل طلب حجز ${where}.` : `أُلغي حجز ${where}.`,
         ...(b.note ? [`السبب: ${b.note}`] : []),
-        ...(b.status === 'confirmed' ? ['تقدر تشوف موقع بوثك في القاعة من لوحتك.'] : []),
+        ...(b.status === 'confirmed' ? ['يمكنك معرفة موقع بوثك في القاعة من لوحتك.'] : []),
       ],
       cta: { label: 'افتح لوحتك', path: '/dashboard/exhibitor' },
     })
   } else if (event === 'cancelled_by_exhibitor') {
     await sendEmail({
       to: handlers, subject: `ألغى العارض طلبه: ${b.exhibitionTitle}`, heading: 'ألغى العارض طلبه',
-      lines: [`ألغى العارض حجز ${where}، وصار البوث متاحاً من جديد.`],
+      lines: [`ألغى العارض حجز ${where}، وأصبح البوث متاحاً من جديد.`],
       cta: { label: 'افتح الحجوزات', path: b.managedByPlatform ? '/admin/bookings' : '/dashboard/organizer' },
     })
   }
@@ -185,8 +185,8 @@ export async function emailExhibitionReviewed(exhibitionId: string, approved: bo
     subject: approved ? `اعتُمد معرضك: ${ex.title}` : `لم يُعتمد معرضك: ${ex.title}`,
     heading: approved ? 'اعتُمد معرضك' : 'لم يُعتمد معرضك',
     lines: approved
-      ? [`راجعت إدارة بوث هب وثائق «${ex.title}».`, published ? 'المعرض منشور الحين والعارضون يقدرون يحجزون.' : 'أضف البوثات من لوحتك، وبعدها انشر المعرض.']
-      : [`راجعت إدارة بوث هب وثائق «${ex.title}».`, `السبب: ${ex.review_note || '—'}`, 'عدّل الوثائق من لوحتك ويرجع المعرض للمراجعة.'],
+      ? [`راجعت إدارة بوث هب وثائق «${ex.title}».`, published ? 'المعرض منشور الآن، ويستطيع العارضون الحجز.' : 'أضف البوثات من لوحتك، ثم انشر المعرض.']
+      : [`راجعت إدارة بوث هب وثائق «${ex.title}».`, `السبب: ${ex.review_note || '—'}`, 'عدّل الوثائق من لوحتك ليعود المعرض إلى المراجعة.'],
     cta: { label: 'افتح لوحة المنظم', path: '/dashboard/organizer' },
   })
 }
@@ -198,7 +198,7 @@ export async function emailExhibitionHidden(exhibitionId: string, hidden: boolea
     to: await organizationEmails(ex.organization_id),
     subject: hidden ? `أُخفي معرضك: ${ex.title}` : `رُفع الإخفاء عن معرضك: ${ex.title}`,
     heading: hidden ? 'أخفت الإدارة معرضك' : 'رُفع الإخفاء عن معرضك',
-    lines: hidden ? [`أُخفي «${ex.title}» من الموقع.`, `السبب: ${ex.admin_hidden_reason || '—'}`] : [`تقدر تعيد نشر «${ex.title}» من لوحتك.`],
+    lines: hidden ? [`أُخفي «${ex.title}» من الموقع.`, `السبب: ${ex.admin_hidden_reason || '—'}`] : [`يمكنك إعادة نشر «${ex.title}» من لوحتك.`],
     cta: { label: 'افتح لوحة المنظم', path: '/dashboard/organizer' },
   })
 }
@@ -209,7 +209,7 @@ export async function emailOrganizationStatus(organizationId: string, status: st
   const { data: org } = await admin.from('organizations').select('name').eq('id', organizationId).maybeSingle()
   const name = org?.name || 'جهتك'
   const map: Record<string, { s: string; l: string[] }> = {
-    approved: { s: `اعتُمدت ${name} في بوث هب`, l: ['اعتمدت إدارة بوث هب جهتك.', 'تقدر الحين تنشر معارضك بعد مراجعة وثائق كل معرض.'] },
+    approved: { s: `اعتُمدت ${name} في بوث هب`, l: ['اعتمدت إدارة بوث هب جهتك.', 'يمكنك الآن نشر معارضك بعد مراجعة وثائق كل معرض.'] },
     rejected: { s: `لم تُعتمد ${name}`, l: ['راجعت إدارة بوث هب طلب جهتك ولم تعتمده.', `السبب: ${note || '—'}`] },
     suspended: { s: `أُوقفت ${name}`, l: ['أوقفت إدارة بوث هب جهتك، وأُخفيت معارضها المنشورة.', `السبب: ${note || '—'}`] },
     pending: { s: `${name} بانتظار المراجعة`, l: ['أعادت الإدارة جهتك لقائمة المراجعة.'] },
@@ -223,9 +223,9 @@ export async function emailUserSuspended(userId: string, suspended: boolean, rea
   const to = await userEmail(userId)
   if (!to) return
   await sendEmail({
-    to, subject: suspended ? 'أُوقف حسابك في بوث هب' : 'رجع حسابك في بوث هب',
-    heading: suspended ? 'أُوقف حسابك' : 'رجع حسابك يشتغل',
-    lines: suspended ? ['أوقفت إدارة بوث هب حسابك.', `السبب: ${reason || '—'}`, 'إذا عندك استفسار راسلنا من صفحة التواصل.'] : ['تقدر تسجّل دخولك من جديد.'],
+    to, subject: suspended ? 'أُوقف حسابك في بوث هب' : 'أُعيد تفعيل حسابك في بوث هب',
+    heading: suspended ? 'أُوقف حسابك' : 'أُعيد تفعيل حسابك',
+    lines: suspended ? ['أوقفت إدارة بوث هب حسابك.', `السبب: ${reason || '—'}`, 'إذا كان لديك استفسار، فراسلنا من صفحة التواصل.'] : ['يمكنك تسجيل الدخول من جديد.'],
     cta: suspended ? { label: 'تواصل معنا', path: '/contact' } : { label: 'سجّل دخولك', path: '/login' },
   })
 }

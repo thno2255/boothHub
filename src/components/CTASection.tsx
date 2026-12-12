@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 
 export default function CTASection() {
   return (
-    <section className="relative py-24 lg:py-28 text-white overflow-hidden bg-gradient-to-b from-[#086BEE] via-[#0755C5] to-[#091D49]">
+    <section className="relative py-24 lg:py-28 text-white overflow-hidden bg-gradient-to-b from-[#0868E9] via-[#0755C5] to-[#091D49]">
       
       {/* Decorative ambient geometric accents inspired by Booth Hub official logo */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden -z-0">
@@ -20,7 +20,7 @@ export default function CTASection() {
         <div className="absolute top-28 right-40 w-36 h-36 rounded-2xl bg-gradient-to-br from-white/[0.08] to-transparent -rotate-12 hidden lg:block"></div>
 
         {/* Top-Left Subtle Coral Accent */}
-        <div className="absolute top-1/4 left-10 w-44 h-44 rounded-full bg-[#FF6257]/[0.08] blur-3xl"></div>
+        <div className="absolute top-1/4 left-10 w-44 h-44 rounded-full bg-[#FF6D5C]/[0.08] blur-3xl"></div>
         <div className="absolute -bottom-10 -left-10 w-96 h-96 rounded-[3.5rem] bg-white/[0.05] -rotate-12 blur-[1px]"></div>
         <div className="absolute bottom-12 left-16 w-60 h-60 rounded-[2.5rem] border border-white/[0.10] rotate-12 hidden md:block"></div>
 
@@ -48,7 +48,7 @@ export default function CTASection() {
         >
           <span className="w-8 h-[3px] bg-white/70 rounded-full"></span>
           <span className="w-2 h-2 rounded-full bg-white"></span>
-          <span className="w-8 h-[3px] bg-[#FF6257] rounded-full"></span>
+          <span className="w-8 h-[3px] bg-[#FF6D5C] rounded-full"></span>
         </motion.div>
 
         {/* Heading: Alexandria Bold, 44px on desktop */}
@@ -59,8 +59,8 @@ export default function CTASection() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="text-3xl sm:text-4xl lg:text-[44px] font-bold leading-tight tracking-tight mb-5 drop-shadow-sm text-white"
         >
-          <span className="text-white">جاهز تبدأ مع </span>
-          <span className="text-[#FF6257]">بوث هب</span>
+          <span className="text-white">هل أنت مستعد للبدء مع </span>
+          <span className="text-[#FF6D5C]">بوث هب</span>
           <span className="text-white">؟</span>
         </motion.h2>
 
@@ -72,7 +72,7 @@ export default function CTASection() {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="text-white/90 text-base sm:text-lg leading-relaxed mb-10 max-w-2xl mx-auto font-normal"
         >
-          سجّل كعارض لتحجز بوثك، أو كمنظم لتعرض معرضك.
+          سجّل عارضاً لتحجز بوثك، أو منظِّماً لتعرض معرضك.
         </motion.p>
 
         {/* Action Buttons */}
@@ -86,16 +86,16 @@ export default function CTASection() {
           {/* Button 1: Explore Exhibitions (White bg, Dark Navy text, RTL arrow) */}
           <Link 
             href="/explore" 
-            className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-white text-[#082B78] rounded-2xl font-bold text-[15px] sm:text-base hover:bg-white/95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-black/10 flex items-center justify-center gap-3 group"
+            className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-white text-[#102E70] rounded-2xl font-bold text-[15px] sm:text-base hover:bg-white/95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-black/10 flex items-center justify-center gap-3 group"
           >
             <span>استكشف المعارض</span>
             <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
           </Link>
 
-          {/* Button 2: Register New Account (Coral #FF6257 bg, White text) */}
+          {/* Button 2: Register New Account (Coral #FF6D5C bg, White text) */}
           <Link 
             href="/register" 
-            className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-[#FF6257] text-white rounded-2xl font-bold text-[15px] sm:text-base hover:bg-[#FF6257]/90 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-[#FF6257]/25 flex items-center justify-center gap-3 group"
+            className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-[#FF6D5C] text-white rounded-2xl font-bold text-[15px] sm:text-base hover:bg-[#FF6D5C]/90 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-[#FF6D5C]/25 flex items-center justify-center gap-3 group"
           >
             <span>إنشاء حساب جديد</span>
             <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />

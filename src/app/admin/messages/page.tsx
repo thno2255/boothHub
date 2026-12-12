@@ -41,7 +41,7 @@ export default async function AdminMessages({ searchParams }: Props) {
               </li>
             ))}
           </ul>
-        ) : <EmptyState text="ما فيه رسائل في هذه القائمة." />}
+        ) : <EmptyState text="لا توجد رسائل في هذه القائمة." />}
         <Pagination base="/admin/messages" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ status: p.status }} />
       </Panel>
     </>

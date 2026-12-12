@@ -731,7 +731,7 @@ export default function Floorplan({
                   <div className="mb-6">
                     <h4 className="font-bold text-xs text-primary-dark mb-2 uppercase text-gray-400">التجهيزات:</h4>
                     <ul className="text-xs text-foreground space-y-1.5">
-                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : ['التجهيزات تتحدد مع المنظم']).map((item, idx) => (
+                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : ['تُحدَّد التجهيزات مع المنظم']).map((item, idx) => (
                         <li key={idx} className="flex items-center gap-2">
                           <CheckCircle2 size={14} className="text-green-500 shrink-0" />
                           <span>{item}</span>
@@ -887,7 +887,7 @@ export default function Floorplan({
                   <div className="flex flex-wrap gap-2">
                     {(selectedBooth.amenities && selectedBooth.amenities.length > 0 
                       ? selectedBooth.amenities 
-                      : ['التجهيزات تتحدد مع المنظم']
+                      : ['تُحدَّد التجهيزات مع المنظم']
                     ).map((item, idx) => (
                       <span key={idx} className="inline-flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 text-gray-700 px-2.5 py-1 rounded-xl">
                         <CheckCircle2 size={13} className="text-green-500 shrink-0" />
@@ -1104,7 +1104,7 @@ export default function Floorplan({
                           </p>
                         )}
                         <ul className="space-y-1.5">
-                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : ['التجهيزات تتحدد مع المنظم']).map((item, idx) => (
+                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : ['تُحدَّد التجهيزات مع المنظم']).map((item, idx) => (
                             <li key={idx} className="flex items-center gap-2 text-xs">
                               <CheckCircle2 size={13} className="text-green-500 shrink-0" />
                               <span className="line-clamp-1">{item}</span>
@@ -1291,7 +1291,7 @@ export default function Floorplan({
                       <span>قيمة البوث المستحقة:</span>
                       <span className="text-primary text-sm">{selectedBooth.price.toLocaleString()} ريال سعودي</span>
                     </div>
-                    <p className="text-gray-500">يتأكد الحجز بعد موافقة المنظم، ويوصلك إشعار بالقرار.</p>
+                    <p className="text-gray-500">يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.</p>
                   </div>
 
                   <button 

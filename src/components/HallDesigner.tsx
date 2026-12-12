@@ -256,7 +256,7 @@ export default function HallDesigner({
   const removeSelected = () => {
     if (!sel) return
     if (sel.kind === 'booth') {
-      if (selBooth && locked(selBooth)) return setMsg({ ok: false, text: 'هذا البوث عليه حجز، ما ينحذف.' })
+      if (selBooth && locked(selBooth)) return setMsg({ ok: false, text: 'على هذا البوث حجز، فلا يمكن حذفه.' })
       commit({ booths: booths.filter((_, i) => i !== selBoothIndex) })
     } else {
       const k = sel.kind === 'aisle' ? 'aisles' : sel.kind === 'service' ? 'services' : 'openings'
@@ -313,7 +313,7 @@ export default function HallDesigner({
     aisles.push({ id: newId('a'), name: `ممر ${aisles.length}`, x: margin, y: margin, w: W - margin * 2, h: aisle })
     commit({ booths: nb, layout: { ...layout, aisles } })
     setSel(null)
-    setMsg({ ok: true, text: `انولّد ${nb.length - kept.length} بوث. عدّل اللي تبيه بعدين، واحفظ.` })
+    setMsg({ ok: true, text: `تم توليد ${nb.length - kept.length} بوث. عدّل ما تريد ثم احفظ.` })
   }
 
   // ── Background plan ─────────────────────────────────────────────────────────
@@ -332,7 +332,7 @@ export default function HallDesigner({
       const url = supabase.storage.from('hall-plans').getPublicUrl(path).data.publicUrl
       setBackground(b => ({ ...b, url }))
       setDirty(true)
-      setMsg({ ok: true, text: 'انرفع المخطط. اكتب أبعاد القاعة الحقيقية عشان تتطابق الصورة، وارسم البوثات فوقها.' })
+      setMsg({ ok: true, text: 'تم رفع المخطط. اكتب أبعاد القاعة الحقيقية لتتطابق الصورة، ثم ارسم البوثات فوقها.' })
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'تعذّر رفع الصورة' })
     } finally {
@@ -348,7 +348,7 @@ export default function HallDesigner({
       exhibitionId, hall: { ...hall, total_area_sqm: W * H }, booths, layout, background,
     })
     setSaving(false)
-    if (res.success) { setDirty(false); setMsg({ ok: true, text: 'انحفظ المخطط.' }); if (onSaved) onSaved(); else window.location.reload() }
+    if (res.success) { setDirty(false); setMsg({ ok: true, text: 'تم حفظ المخطط.' }); if (onSaved) onSaved(); else window.location.reload() }
     else setMsg({ ok: false, text: res.error || 'تعذّر الحفظ' })
   }
 
@@ -389,7 +389,7 @@ export default function HallDesigner({
     : tool === 'aisle' ? 'اسحب لترسم الممر'
     : tool === 'opening' ? 'اضغط على جدار القاعة لإضافة مدخل أو مخرج'
     : tool.startsWith('service:') ? `اضغط مكان ${SERVICE_INFO[tool.split(':')[1] as ServiceType].label}`
-    : 'اضغط عنصر لتعديله، واسحبه لتحريكه'
+    : 'اضغط على عنصر لتعديله، واسحبه لتحريكه'
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-slate-100" dir="rtl">
@@ -416,11 +416,11 @@ export default function HallDesigner({
         <button type="button" onClick={() => setZoom(z => Math.max(0.5, z / 1.25))} aria-label="تبعيد" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomOut size={16} /></button>
         <span className="flex-1" />
         {onPreview3d && (
-          <button type="button" onClick={() => { if (dirty) setMsg({ ok: false, text: 'احفظ أول عشان تشوف تعديلاتك في المعاينة.' }); else onPreview3d() }}
+          <button type="button" onClick={() => { if (dirty) setMsg({ ok: false, text: 'احفظ أولاً لتظهر تعديلاتك في المعاينة.' }); else onPreview3d() }}
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FF6D5C] px-3 text-xs font-bold text-white"><Box size={15} />معاينة 3D</button>
         )}
         {onCancel && (
-          <button type="button" onClick={() => { if (!dirty || window.confirm('عندك تعديلات ما انحفظت. تطلع؟')) onCancel() }}
+          <button type="button" onClick={() => { if (!dirty || window.confirm('لديك تعديلات لم تُحفظ. هل تريد الخروج؟')) onCancel() }}
             className="inline-flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200">إغلاق</button>
         )}
         <button type="button" onClick={save} disabled={saving}

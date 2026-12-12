@@ -26,7 +26,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="المعارض" description="المعرض اللي تخفيه ما يقدر منظمه يعيد نشره لين ترفع الإخفاء.">
+      <PageHeader title="المعارض" description="المعرض الذي تخفيه لا يستطيع منظمه إعادة نشره حتى ترفع الإخفاء.">
         <SearchBox placeholder="ابحث بالاسم أو المدينة أو الجهة" q={p.q} hidden={{ status: p.status }} />
       </PageHeader>
 
@@ -86,7 +86,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text={p.q ? 'ما فيه نتائج لبحثك.' : 'ما فيه معارض في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا توجد معارض في هذه القائمة.'} />}
         <Pagination base="/admin/exhibitions" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

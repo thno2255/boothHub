@@ -213,7 +213,7 @@ export default function Footer() {
               </div>
 
               <p className="text-[#D5E2F5] text-sm leading-relaxed mb-4 font-normal">
-                يوصلك بريد لما يُنشر معرض جديد.
+                يصلك بريد عند نشر معرض جديد.
               </p>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-3">

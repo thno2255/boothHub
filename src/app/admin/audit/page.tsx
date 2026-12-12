@@ -44,7 +44,7 @@ export default async function AdminAudit({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text="ما فيه إجراءات مسجلة للحين." />}
+        ) : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
         <Pagination base="/admin/audit" page={p.page} total={count || 0} pageSize={p.pageSize} />
       </Panel>
     </>

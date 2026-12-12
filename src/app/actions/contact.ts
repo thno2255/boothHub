@@ -32,7 +32,7 @@ export async function sendContactMessage(formData: FormData): Promise<ContactRes
   const message = String(formData.get('message') || '').trim()
 
   if (name.length < 2 || name.length > 120) return { ok: false, field: 'name', error: 'اكتب اسمك.' }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return { ok: false, field: 'email', error: 'اكتب بريداً إلكترونياً صحيحاً حتى نقدر نرد عليك.' }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 200) return { ok: false, field: 'email', error: 'اكتب بريداً إلكترونياً صحيحاً لنتمكن من الرد عليك.' }
   const phone = phoneRaw ? normalizeSaudiMobile(phoneRaw) : null
   if (phoneRaw && !phone) return { ok: false, field: 'phone', error: 'رقم الجوال غير صحيح. مثال: 0551234567' }
   if (!TOPICS[topic]) return { ok: false, field: 'topic', error: 'اختر موضوع الرسالة.' }
@@ -62,7 +62,7 @@ export async function sendContactMessage(formData: FormData): Promise<ContactRes
       replyTo: email,
       subject: `رسالة جديدة: ${TOPICS[topic]} من ${name}`,
       heading: `رسالة من صفحة التواصل: ${TOPICS[topic]}`,
-      lines: [`من: ${name} · ${email}${phone ? ` · ${phone}` : ''}`, message, 'تقدر ترد مباشرة على هذا البريد.'],
+      lines: [`من: ${name} · ${email}${phone ? ` · ${phone}` : ''}`, message, 'يمكنك الرد مباشرة على هذا البريد.'],
       cta: { label: 'كل الرسائل', path: '/admin/messages' },
     })
   })

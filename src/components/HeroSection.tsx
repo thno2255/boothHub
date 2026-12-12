@@ -10,10 +10,10 @@ export default function HeroSection() {
       
       {/* Decorative ambient background accents - clean and uncluttered */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-10 right-[-4%] w-80 h-80 rounded-full bg-[#086BEE]/5 blur-3xl"></div>
-        <div className="absolute bottom-12 left-[-4%] w-96 h-96 rounded-full bg-[#FF6257]/5 blur-3xl"></div>
+        <div className="absolute top-10 right-[-4%] w-80 h-80 rounded-full bg-[#0868E9]/5 blur-3xl"></div>
+        <div className="absolute bottom-12 left-[-4%] w-96 h-96 rounded-full bg-[#FF6D5C]/5 blur-3xl"></div>
         {/* Subtle geometric grid / dots overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(#086BEE_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.03]"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(#0868E9_1px,transparent_1px)] [background-size:32px_32px] opacity-[0.03]"></div>
       </div>
 
       <div className="container mx-auto px-4 md:px-8 relative z-10">
@@ -46,9 +46,9 @@ export default function HeroSection() {
               className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-bold leading-normal mb-5 space-y-2 sm:space-y-3"
               style={{ letterSpacing: 'normal', fontSynthesis: 'none' }}
             >
-              <span className="text-[#082B78] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>مساحتك في</span>
-              <span className="text-[#082B78] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>المعرض القادم</span>
-              <span className="text-[#086BEE] block" style={{ letterSpacing: 'normal' }}>تبدأ من هنا</span>
+              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>مساحتك في</span>
+              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>المعرض القادم</span>
+              <span className="text-[#0868E9] block" style={{ letterSpacing: 'normal' }}>تبدأ من هنا</span>
             </motion.h1>
 
             {/* Description Paragraph */}
@@ -72,7 +72,7 @@ export default function HeroSection() {
               {/* Primary Button: Explore Exhibitions */}
               <Link 
                 href="/explore" 
-                className="group px-7 py-3.5 sm:px-8 sm:py-4 bg-[#086BEE] text-white rounded-2xl font-bold text-[15px] hover:bg-[#0759c9] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-[#086BEE]/25 flex items-center justify-center gap-3"
+                className="group px-7 py-3.5 sm:px-8 sm:py-4 bg-[#0868E9] text-white rounded-2xl font-bold text-[15px] hover:bg-[#0759c9] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-[#0868E9]/25 flex items-center justify-center gap-3"
               >
                 <span>استكشف المعارض</span>
                 <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
@@ -81,9 +81,9 @@ export default function HeroSection() {
               {/* Secondary Button: Smart AI Assistant */}
               <Link 
                 href="/ai-assistant" 
-                className="px-6 py-3.5 sm:px-7 sm:py-4 bg-white text-[#082B78] border border-[#086BEE]/40 rounded-2xl font-bold text-[15px] hover:border-[#086BEE] hover:bg-[#F4F8FF] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-sm flex items-center justify-center gap-2.5"
+                className="px-6 py-3.5 sm:px-7 sm:py-4 bg-white text-[#102E70] border border-[#0868E9]/40 rounded-2xl font-bold text-[15px] hover:border-[#0868E9] hover:bg-[#F4F8FF] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-sm flex items-center justify-center gap-2.5"
               >
-                <MessageCircle size={18} className="text-[#FF6257] shrink-0" />
+                <MessageCircle size={18} className="text-[#FF6D5C] shrink-0" />
                 <span>المساعد الذكي</span>
               </Link>
             </motion.div>
@@ -98,13 +98,13 @@ export default function HeroSection() {
             className="w-full lg:w-[53%] relative flex justify-center items-center"
           >
             {/* Background geometric accents behind image */}
-            <div className="absolute -top-4 -left-4 w-28 h-28 rounded-3xl bg-gradient-to-tr from-[#086BEE]/15 to-[#082B78]/10 rotate-6 -z-10 hidden sm:block"></div>
-            <div className="absolute -bottom-5 -right-4 w-32 h-32 rounded-3xl bg-gradient-to-br from-[#FF6257]/15 to-[#FF8A80]/10 -rotate-6 -z-10 hidden sm:block"></div>
-            <div className="absolute top-1/3 -right-6 w-12 h-12 rounded-2xl border-2 border-[#086BEE]/20 rotate-45 -z-10 hidden lg:block"></div>
-            <div className="absolute bottom-6 left-6 w-5 h-5 rounded-full bg-[#FF6257]/30 -z-10"></div>
+            <div className="absolute -top-4 -left-4 w-28 h-28 rounded-3xl bg-gradient-to-tr from-[#0868E9]/15 to-[#102E70]/10 rotate-6 -z-10 hidden sm:block"></div>
+            <div className="absolute -bottom-5 -right-4 w-32 h-32 rounded-3xl bg-gradient-to-br from-[#FF6D5C]/15 to-[#FF8A80]/10 -rotate-6 -z-10 hidden sm:block"></div>
+            <div className="absolute top-1/3 -right-6 w-12 h-12 rounded-2xl border-2 border-[#0868E9]/20 rotate-45 -z-10 hidden lg:block"></div>
+            <div className="absolute bottom-6 left-6 w-5 h-5 rounded-full bg-[#FF6D5C]/30 -z-10"></div>
 
             {/* Image Card Container */}
-            <div className="relative w-full overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl shadow-[#082B78]/10 border border-white/90 bg-white">
+            <div className="relative w-full overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl shadow-[#102E70]/10 border border-white/90 bg-white">
               
               <div className="relative aspect-[3/2] w-full">
                 <Image 
@@ -135,10 +135,10 @@ export default function HeroSection() {
               transition={{ delay: 0.25, duration: 0.5 }}
               className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
             >
-              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#086BEE] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#086BEE] group-hover:text-white transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Users size={24} />
               </div>
-              <h3 className="text-lg font-bold text-[#082B78] mb-2">
+              <h3 className="text-lg font-bold text-[#102E70] mb-2">
                 للعارضين
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">
@@ -153,10 +153,10 @@ export default function HeroSection() {
               transition={{ delay: 0.35, duration: 0.5 }}
               className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
             >
-              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#086BEE] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#086BEE] group-hover:text-white transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Settings size={24} />
               </div>
-              <h3 className="text-lg font-bold text-[#082B78] mb-2">
+              <h3 className="text-lg font-bold text-[#102E70] mb-2">
                 للمنظمين
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">
@@ -171,10 +171,10 @@ export default function HeroSection() {
               transition={{ delay: 0.45, duration: 0.5 }}
               className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
             >
-              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#086BEE] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#086BEE] group-hover:text-white transition-all duration-300">
+              <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Calendar size={24} />
               </div>
-              <h3 className="text-lg font-bold text-[#082B78] mb-2">
+              <h3 className="text-lg font-bold text-[#102E70] mb-2">
                 كل المعارض في صفحة واحدة
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">

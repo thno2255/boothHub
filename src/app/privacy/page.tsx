@@ -3,7 +3,7 @@ import Footer from '@/components/Footer';
 import { Shield, AlertTriangle } from 'lucide-react';
 
 export const metadata = {
-  title: 'سياسة الخصوصية | بوث هب',
+  title: 'سياسة الخصوصية',
   description: 'سياسة الخصوصية وحماية البيانات الشخصية في منصة بوث هب',
 };
 
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
             <div className="w-14 h-14 mx-auto rounded-2xl bg-[#0866E8]/10 text-[#0866E8] flex items-center justify-center mb-4">
               <Shield size={28} />
             </div>
-            <h1 className="text-3xl md:text-5xl font-extrabold text-[#082B78] mb-4">
+            <h1 className="text-3xl md:text-5xl font-extrabold text-[#102E70] mb-4">
               سياسة الخصوصية
             </h1>
             <p className="text-xs sm:text-sm text-[#FF625B] bg-[#FFF1F0] border border-[#FF625B]/20 py-2 px-4 rounded-full inline-flex items-center gap-2 font-medium">
@@ -36,11 +36,11 @@ export default function PrivacyPage() {
           </div>
 
           {/* Privacy Document Body */}
-          <div className="bg-white p-8 md:p-12 rounded-3xl border border-[#E2E8F0] shadow-sm space-y-10 text-[#082B78] leading-relaxed">
+          <div className="bg-white p-8 md:p-12 rounded-3xl border border-[#E2E8F0] shadow-sm space-y-10 text-[#102E70] leading-relaxed">
             
             {/* Introduction */}
             <div className="bg-[#F8FAFC] p-6 rounded-2xl border border-[#E2E8F0]">
-              <p className="text-base font-medium text-[#082B78]">
+              <p className="text-base font-medium text-[#102E70]">
                 نولي في منصة بوث هب أهمية كبيرة لخصوصية مستخدمينا وحماية بياناتهم الشخصية. وتهدف هذه السياسة إلى توضيح طبيعة البيانات التي قد نجمعها عند استخدام المنصة، وأغراض معالجتها، والجهات التي قد تُشارك معها، والحقوق المتاحة لأصحاب البيانات، وذلك بما يتوافق مع نظام حماية البيانات الشخصية المعمول به في المملكة العربية السعودية ولوائحه التنفيذية.
               </p>
             </div>
@@ -195,7 +195,7 @@ export default function PrivacyPage() {
                 تحتفظ المنصة بالحق في تحديث هذه السياسة دوريًا عند الحاجة، وسيتم نشر التعديلات في هذه الصفحة.
               </p>
               <div className="bg-[#EFF6FF] p-4 rounded-xl border border-[#0866E8]/20">
-                <p className="text-sm font-semibold text-[#082B78]">
+                <p className="text-sm font-semibold text-[#102E70]">
                   لأي استفسارات أو لممارسة حقوقك المتعلقة ببياناتك الشخصية:
                 </p>
                 <p className="text-xs text-[#FF625B] mt-1 font-medium">

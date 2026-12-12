@@ -35,7 +35,7 @@ export async function subscribeNewsletter(email: string): Promise<NewsletterResu
         }
       }
       console.error('Newsletter subscription error:', error.message)
-      return { success: false, message: 'ما قدرنا نسجّل اشتراكك الحين. حاول بعد شوي.' }
+      return { success: false, message: 'تعذّر تسجيل اشتراكك الآن. حاول بعد قليل.' }
     }
 
     return {
@@ -44,6 +44,6 @@ export async function subscribeNewsletter(email: string): Promise<NewsletterResu
     }
   } catch (err) {
     console.error('Unexpected newsletter error:', err)
-    return { success: false, message: 'ما قدرنا نسجّل اشتراكك الحين. حاول بعد شوي.' }
+    return { success: false, message: 'تعذّر تسجيل اشتراكك الآن. حاول بعد قليل.' }
   }
 }

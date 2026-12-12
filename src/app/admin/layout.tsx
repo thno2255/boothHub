@@ -4,9 +4,10 @@ import { ExternalLink, LogOut } from 'lucide-react'
 import { requirePlatformAdmin } from '@/lib/admin'
 import { signOut } from '@/app/actions/auth'
 import { AdminMobileNav, AdminSidebarNav } from '@/components/admin/AdminNav'
+import ThemeToggle from '@/components/ThemeToggle'
 
 export const metadata: Metadata = {
-  title: 'لوحة الإدارة | بوث هب',
+  title: 'لوحة الإدارة',
   robots: { index: false, follow: false },
 }
 
@@ -34,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="mb-2 px-3.5 text-xs font-bold text-slate-400">لوحة الإدارة</p>
           <AdminSidebarNav pending={pendingCount} review={review || 0} />
           <div className="mt-auto space-y-1 border-t border-slate-100 pt-4">
-            <p className="truncate px-3.5 pb-2 text-xs text-slate-500">{name}</p>
+            <div className="flex items-center justify-between px-3.5 pb-2"><p className="truncate text-xs text-slate-500">{name}</p><ThemeToggle /></div>
             <Link href="/" className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
               <ExternalLink size={18} className="text-slate-400" />
               الموقع

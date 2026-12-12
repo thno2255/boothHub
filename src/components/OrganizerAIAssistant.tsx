@@ -263,10 +263,10 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
               <span>أدوات كتابة للمنظمين</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-              مساعد كتابة لمعرضك
+              مساعد الكتابة لمعرضك
             </h2>
             <p className="text-xs md:text-sm text-blue-100/90 max-w-2xl leading-relaxed">
-              مسودات لوصف المعرض، واقتراحات أسعار للبوثات، وشروط مشاركة. راجع أي نص قبل ما تنشره.
+              مسودات لوصف المعرض، واقتراحات لأسعار البوثات، وشروط للمشاركة. راجع أي نص قبل نشره.
             </p>
           </div>
 

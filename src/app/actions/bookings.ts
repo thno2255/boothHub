@@ -706,9 +706,9 @@ export async function getBookingDocumentUrl(
     .eq('id', bookingId)
     .maybeSingle()
   const path = kind === 'doc' ? booking?.exhibitor_doc_file : booking?.tax_cert_file
-  if (!path) return { error: 'ما فيه ملف مرفق' }
+  if (!path) return { error: 'لا يوجد ملف مرفق' }
 
   const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
-  if (error || !data?.signedUrl) return { error: 'ما تقدر تفتح هذا الملف' }
+  if (error || !data?.signedUrl) return { error: 'لا يمكنك فتح هذا الملف' }
   return { url: data.signedUrl }
 }

@@ -44,7 +44,7 @@ export default async function AdminNewsletter({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text={p.q ? 'ما فيه نتائج لبحثك.' : 'ما فيه مشتركون للحين.'} />}
+        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا يوجد مشتركون بعد.'} />}
         <Pagination base="/admin/newsletter" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q }} />
       </Panel>
     </>

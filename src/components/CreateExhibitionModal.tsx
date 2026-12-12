@@ -120,7 +120,7 @@ export default function CreateExhibitionModal() {
   // The exhibition was saved as a draft in step 1 together with its documents.
   const handleSaved = async () => {
     // New exhibitions wait for the admin to review their documents; approval publishes them.
-    setNotice({ ok: true, text: 'وصلت وثائق المعرض لإدارة المنصة. يُنشر تلقائياً بعد الاعتماد، ويوصلك إشعار.' });
+    setNotice({ ok: true, text: 'وصلت وثائق المعرض لإدارة المنصة. ويُنشر تلقائياً بعد الاعتماد، ويصلك إشعار بذلك.' });
     setTimeout(() => {
       handleClose();
       window.location.reload();

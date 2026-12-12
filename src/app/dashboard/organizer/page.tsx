@@ -4,7 +4,8 @@ import { getOrganizerBookings, getOrganizerBooths } from '@/app/actions/bookings
 import OrganizerDashboardClient from '@/components/OrganizerDashboardClient';
 import { redirect } from 'next/navigation';
 
-export default async function OrganizerDashboard() {
+export default async function OrganizerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -52,6 +53,7 @@ export default async function OrganizerDashboard() {
       profile={profile}
       organizationReview={organizationReview}
       notifications={notifications || []}
+      initialTab={tab}
     />
   );
 }

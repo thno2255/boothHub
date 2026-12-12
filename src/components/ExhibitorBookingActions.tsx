@@ -22,7 +22,7 @@ export default function CancelBookingButton({ bookingId, reference }: { bookingI
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-slate-600">تلغي الطلب {reference}؟</span>
+      <span className="text-xs text-slate-600">هل تريد إلغاء الطلب {reference}؟</span>
       <button type="button" disabled={pending}
         onClick={() => startTransition(async () => {
           const res = await cancelMyBooking(bookingId)

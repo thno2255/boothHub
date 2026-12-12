@@ -21,9 +21,9 @@ export default async function ChooseExhibitionPage() {
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <h1 className="text-xl font-extrabold text-[#102E70] dark:text-white sm:text-2xl">اختر المعرض</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">المعارض المفتوحة للحجز الحين.</p>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">المعارض المفتوحة للحجز الآن.</p>
         {exhibitions.length === 0 ? (
-          <p className="mt-10 rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">ما فيه معارض مفتوحة للحجز الحين. نرسل لك بريداً إذا اشتركت في النشرة.</p>
+          <p className="mt-10 rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">لا توجد معارض مفتوحة للحجز الآن. اشترك في النشرة البريدية ليصلك جديد المعارض.</p>
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {exhibitions.map(e => (

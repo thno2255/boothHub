@@ -16,7 +16,7 @@ export default function ContactForm() {
       <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-8 text-center dark:border-emerald-900 dark:bg-emerald-950/40">
         <CheckCircle2 size={40} className="mx-auto text-emerald-600" />
         <h2 className="mt-3 text-xl font-bold text-[#102E70] dark:text-white">وصلتنا رسالتك</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">نرد عليك على بريدك خلال يوم عمل.</p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">سنرد عليك عبر بريدك خلال يوم عمل.</p>
         <button type="button" onClick={() => setSent(false)} className="mt-5 h-11 rounded-xl px-5 text-sm font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30">رسالة جديدة</button>
       </div>
     )

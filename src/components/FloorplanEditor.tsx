@@ -660,7 +660,7 @@ export default function FloorplanEditor({
                 )}
 
                 {/* Hall Walls & Visual Entrances */}
-                <rect x="0" y="0" width="100%" height="100%" fill="none" stroke="#082B78" strokeWidth="3" />
+                <rect x="0" y="0" width="100%" height="100%" fill="none" stroke="#102E70" strokeWidth="3" />
                 
                 {/* Main Entrance (Bottom) */}
                 <rect 

@@ -4,7 +4,7 @@ import Footer from '@/components/Footer';
 import { Target, Compass, Award, Lightbulb, ShieldCheck, Zap, Eye, Building2, Store } from 'lucide-react';
 
 export const metadata = {
-  title: 'من نحن | بوث هب',
+  title: 'من نحن',
   description: 'تعرف على رؤية ورسالة وأهداف منصة بوث هب لتطوير قطاع المعارض والبوثات',
 };
 
@@ -67,19 +67,19 @@ export default function AboutPage() {
         {/* Multi-layered Ambient Background Decorations matching Explore page */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden -z-0">
           {/* 1. Header Title Radiant Glow */}
-          <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[620px] h-[340px] bg-gradient-to-tr from-[#086BEE]/15 via-[#086BEE]/10 to-[#FF6B61]/5 rounded-full blur-3xl animate-pulse-glow"></div>
+          <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[620px] h-[340px] bg-gradient-to-tr from-[#0868E9]/15 via-[#0868E9]/10 to-[#FF6B61]/5 rounded-full blur-3xl animate-pulse-glow"></div>
 
           {/* 2. Top-Right Geometric circles & brand motif */}
-          <div className="absolute top-16 right-[-4%] w-80 h-80 rounded-full border border-[#086BEE]/15 border-dashed animate-float-slow"></div>
-          <div className="absolute top-28 right-[4%] w-48 h-48 rounded-full border border-[#086BEE]/10"></div>
-          <div className="absolute top-44 right-[10%] w-3 h-3 rounded-full bg-[#086BEE]/25"></div>
+          <div className="absolute top-16 right-[-4%] w-80 h-80 rounded-full border border-[#0868E9]/15 border-dashed animate-float-slow"></div>
+          <div className="absolute top-28 right-[4%] w-48 h-48 rounded-full border border-[#0868E9]/10"></div>
+          <div className="absolute top-44 right-[10%] w-3 h-3 rounded-full bg-[#0868E9]/25"></div>
           <div className="absolute top-36 right-[12%] w-2 h-2 rounded-full bg-[#FF6B61]/35"></div>
 
           {/* 3. Top-Left Geometric circles & subtle coral glow */}
-          <div className="absolute top-20 left-[-4%] w-88 h-88 rounded-full border border-[#086BEE]/10 animate-drift-slow"></div>
+          <div className="absolute top-20 left-[-4%] w-88 h-88 rounded-full border border-[#0868E9]/10 animate-drift-slow"></div>
           <div className="absolute top-32 left-[3%] w-60 h-60 bg-[#FF6B61]/[0.03] rounded-full blur-2xl"></div>
           <div className="absolute top-48 left-[8%] w-3.5 h-3.5 rounded-full bg-[#FF625B]/30"></div>
-          <div className="absolute top-56 left-[6%] w-2 h-2 rounded-full bg-[#086BEE]/30"></div>
+          <div className="absolute top-56 left-[6%] w-2 h-2 rounded-full bg-[#0868E9]/30"></div>
 
           {/* 4. Subtle curved contour lines (mesh depth) */}
           <svg
@@ -90,14 +90,14 @@ export default function AboutPage() {
           >
             <path
               d="M-100 210C150 90 400 320 650 200C900 80 1150 290 1300 180"
-              stroke="#086BEE"
+              stroke="#0868E9"
               strokeOpacity="0.08"
               strokeWidth="1.5"
               strokeDasharray="4 4"
             />
             <path
               d="M-50 280C200 160 450 380 700 270C950 160 1180 340 1350 240"
-              stroke="#086BEE"
+              stroke="#0868E9"
               strokeOpacity="0.05"
               strokeWidth="1.2"
             />
@@ -110,14 +110,14 @@ export default function AboutPage() {
           </svg>
 
           {/* 5. Ambient mid-page glow */}
-          <div className="absolute top-[380px] left-1/2 -translate-x-1/2 w-[850px] h-[180px] bg-[#086BEE]/[0.05] rounded-full blur-3xl"></div>
+          <div className="absolute top-[380px] left-1/2 -translate-x-1/2 w-[850px] h-[180px] bg-[#0868E9]/[0.05] rounded-full blur-3xl"></div>
 
           {/* 6. Flank geometric shapes & soft glow behind lower sections */}
-          <div className="absolute bottom-28 right-[-6%] w-96 h-96 rounded-[3.5rem] border border-[#086BEE]/10 rotate-12 animate-float-slow"></div>
-          <div className="absolute bottom-20 right-[2%] w-72 h-72 bg-[#086BEE]/[0.05] rounded-full blur-3xl"></div>
-          <div className="absolute bottom-40 left-[-6%] w-96 h-96 rounded-full border border-[#086BEE]/10 border-dashed animate-drift-slow"></div>
+          <div className="absolute bottom-28 right-[-6%] w-96 h-96 rounded-[3.5rem] border border-[#0868E9]/10 rotate-12 animate-float-slow"></div>
+          <div className="absolute bottom-20 right-[2%] w-72 h-72 bg-[#0868E9]/[0.05] rounded-full blur-3xl"></div>
+          <div className="absolute bottom-40 left-[-6%] w-96 h-96 rounded-full border border-[#0868E9]/10 border-dashed animate-drift-slow"></div>
           <div className="absolute bottom-16 left-[2%] w-80 h-80 bg-[#EAF3FF] rounded-full blur-2xl"></div>
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 w-[1100px] h-[360px] bg-gradient-to-t from-[#086BEE]/[0.04] to-transparent rounded-full blur-3xl"></div>
+          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 w-[1100px] h-[360px] bg-gradient-to-t from-[#0868E9]/[0.04] to-transparent rounded-full blur-3xl"></div>
         </div>
 
         <div className="container mx-auto px-4 md:px-8 relative z-10 max-w-6xl">
@@ -128,7 +128,7 @@ export default function AboutPage() {
               من نحن؟
             </span>
             <h1 className="text-3xl md:text-5xl font-extrabold mb-5 tracking-tight">
-              <span className="bg-gradient-to-r from-[#082B78] via-[#0866E8] to-[#082B78] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-[#102E70] via-[#0866E8] to-[#102E70] bg-clip-text text-transparent">
                 بوث هب.. حيث تلتقي الفرص بالمساحات
               </span>
             </h1>
@@ -151,7 +151,7 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-2xl bg-[#0866E8] text-white flex items-center justify-center mb-5 shadow-md shadow-[#0866E8]/20">
                 <Compass size={24} />
               </div>
-              <h2 className="text-2xl font-bold text-[#082B78] mb-3">
+              <h2 className="text-2xl font-bold text-[#102E70] mb-3">
                 رؤيتنا
               </h2>
               <p className="text-[#65789A] text-base leading-relaxed">
@@ -163,7 +163,7 @@ export default function AboutPage() {
               <div className="w-12 h-12 rounded-2xl bg-[#FF625B] text-white flex items-center justify-center mb-5 shadow-md shadow-[#FF625B]/20">
                 <Target size={24} />
               </div>
-              <h2 className="text-2xl font-bold text-[#082B78] mb-3">
+              <h2 className="text-2xl font-bold text-[#102E70] mb-3">
                 رسالتنا
               </h2>
               <p className="text-[#65789A] text-base leading-relaxed">
@@ -176,7 +176,7 @@ export default function AboutPage() {
           <section className="mb-20">
             <div className="flex items-center gap-3 mb-8 pb-3 border-b border-[#E2E8F0]">
               <span className="w-2.5 h-8 bg-[#0866E8] rounded-full"></span>
-              <h2 className="text-2xl md:text-3xl font-bold text-[#082B78]">
+              <h2 className="text-2xl md:text-3xl font-bold text-[#102E70]">
                 أهدافنا
               </h2>
             </div>
@@ -197,7 +197,7 @@ export default function AboutPage() {
                         <IconComponent size={20} />
                       </div>
                     </div>
-                    <h3 className="text-lg font-bold text-[#082B78] mb-2">
+                    <h3 className="text-lg font-bold text-[#102E70] mb-2">
                       {goal.title}
                     </h3>
                     <p className="text-[#65789A] text-sm leading-relaxed">
@@ -213,7 +213,7 @@ export default function AboutPage() {
           <section className="mb-20">
             <div className="flex items-center gap-3 mb-8 pb-3 border-b border-[#E2E8F0]">
               <span className="w-2.5 h-8 bg-[#FF625B] rounded-full"></span>
-              <h2 className="text-2xl md:text-3xl font-bold text-[#082B78]">
+              <h2 className="text-2xl md:text-3xl font-bold text-[#102E70]">
                 قيمنا
               </h2>
             </div>
@@ -226,10 +226,10 @@ export default function AboutPage() {
                     key={idx}
                     className="bg-white p-6 rounded-3xl border border-[#E2E8F0] shadow-sm flex flex-col"
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-[#082B78]/5 text-[#082B78] flex items-center justify-center mb-4">
+                    <div className="w-11 h-11 rounded-2xl bg-[#102E70]/5 text-[#102E70] flex items-center justify-center mb-4">
                       <IconComponent size={22} />
                     </div>
-                    <h3 className="text-lg font-bold text-[#082B78] mb-2">
+                    <h3 className="text-lg font-bold text-[#102E70] mb-2">
                       {val.title}
                     </h3>
                     <p className="text-[#65789A] text-sm leading-relaxed">
@@ -245,7 +245,7 @@ export default function AboutPage() {
           <section className="mb-20">
             <div className="flex items-center gap-3 mb-8 pb-3 border-b border-[#E2E8F0]">
               <span className="w-2.5 h-8 bg-[#0866E8] rounded-full"></span>
-              <h2 className="text-2xl md:text-3xl font-bold text-[#082B78]">
+              <h2 className="text-2xl md:text-3xl font-bold text-[#102E70]">
                 الفئات المستفيدة
               </h2>
             </div>
@@ -256,7 +256,7 @@ export default function AboutPage() {
                   <Store size={26} />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-[#082B78] mb-2">العارضون</h3>
+                  <h3 className="text-xl font-bold text-[#102E70] mb-2">العارضون</h3>
                   <p className="text-[#65789A] text-base leading-relaxed">
                     المنشآت ورواد الأعمال والعلامات التجارية الباحثون عن فرص للمشاركة في المعارض.
                   </p>
@@ -268,7 +268,7 @@ export default function AboutPage() {
                   <Building2 size={26} />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-[#082B78] mb-2">المنظمون</h3>
+                  <h3 className="text-xl font-bold text-[#102E70] mb-2">المنظمون</h3>
                   <p className="text-[#65789A] text-base leading-relaxed">
                     الشركات والجهات المسؤولة عن تنظيم المعارض وإدارة الأجنحة والمساحات.
                   </p>
@@ -279,7 +279,7 @@ export default function AboutPage() {
 
           {/* Final CTA */}
           <section className="text-center bg-gradient-to-br from-white to-[#F4F8FE] p-10 md:p-14 rounded-3xl border border-[#0866E8]/20 shadow-sm max-w-3xl mx-auto">
-            <h2 className="text-2xl md:text-3xl font-bold text-[#082B78] mb-3">
+            <h2 className="text-2xl md:text-3xl font-bold text-[#102E70] mb-3">
               مع بوث هب، تبدأ الفرص من مساحة
             </h2>
             <p className="text-[#65789A] text-base leading-relaxed mb-8 max-w-xl mx-auto">

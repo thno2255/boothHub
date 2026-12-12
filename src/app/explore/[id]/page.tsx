@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { formatDate } from '@/lib/format';
@@ -16,6 +17,20 @@ export const revalidate = 60;
 // No exhibition is built ahead of time; each one is built on its first visit, then cached
 export async function generateStaticParams() {
   return [];
+}
+
+// Title, description and image when the exhibition link is shared
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const ex = await getExhibitionById(id, { publicOnly: true });
+  if (!ex) return { title: 'المعرض غير موجود' };
+  const description = `${ex.city} · ${ex.venue} · ${formatDate(ex.start_date)} إلى ${formatDate(ex.end_date)}. ${ex.description || ''}`.slice(0, 200);
+  const image = getExhibitionImage(ex);
+  return {
+    title: ex.title,
+    description,
+    openGraph: { title: ex.title, description, images: image ? [{ url: image }] : undefined },
+  };
 }
 
 export default async function ExhibitionDetails({
@@ -100,7 +115,7 @@ export default async function ExhibitionDetails({
               </div>
               <div>
                 <p className="text-xs text-foreground mb-1">الحجز</p>
-                <p className="font-bold text-primary-dark text-sm">{bookingClosed ? 'مغلق، المعرض بدأ' : 'مفتوح لين يبدأ المعرض'}</p>
+                <p className="font-bold text-primary-dark text-sm">{bookingClosed ? 'مغلق، المعرض بدأ' : 'مفتوح حتى بداية المعرض'}</p>
               </div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-border shadow-md flex items-center gap-4">
@@ -130,7 +145,7 @@ export default async function ExhibitionDetails({
                 </p>
               </div>
               <Link href="/ai-assistant" className="text-primary text-xs font-semibold hover:underline flex items-center gap-1.5 self-start sm:self-auto">
-                <span>محتار أي بوث يناسبك؟ اسأل المساعد</span>
+                <span>تحتاج مساعدة في اختيار البوث؟ اسأل المساعد</span>
               </Link>
             </div>
             

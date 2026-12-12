@@ -277,7 +277,7 @@ export async function createExhibition(formData: FormData) {
 
     const docs = readExhibitionDocuments(formData)
     if ('error' in docs) return { success: false, error: docs.error }
-    if (docs.row.license_expiry < endDate) return { success: false, error: 'الترخيص ينتهي قبل آخر يوم في المعرض. ارفع ترخيصاً سارياً لين نهاية المعرض.' }
+    if (docs.row.license_expiry < endDate) return { success: false, error: 'الترخيص ينتهي قبل آخر يوم في المعرض. ارفع ترخيصاً سارياً حتى نهاية المعرض.' }
 
     let coverImageUrl = (formData.get('cover_image_url') as string)?.trim() || ''
     const coverImageFile = formData.get('cover_image') as File | null
@@ -634,7 +634,7 @@ export async function toggleExhibitionVisibility(
       const orgRel = (org as { organizations?: { approval_status?: string } | { approval_status?: string }[] | null } | null)?.organizations
       const approval = Array.isArray(orgRel) ? orgRel[0]?.approval_status : orgRel?.approval_status
       if (approval && approval !== 'approved') {
-        return { success: false, error: 'المعرض محفوظ كمسودة. تقدر تنشره بعد ما تعتمد إدارة المنصة جهتك.' }
+        return { success: false, error: 'المعرض محفوظ مسودة، ويمكنك نشره بعد أن تعتمد إدارة المنصة جهتك.' }
       }
     }
 

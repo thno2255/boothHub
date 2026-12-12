@@ -12,6 +12,7 @@ import { formatDateTime } from '@/lib/format';
 import { getExhibitionImage } from '@/lib/utils';
 import CreateExhibitionModal from '@/components/CreateExhibitionModal';
 import ResubmitDocumentsButton from '@/components/ResubmitDocumentsButton';
+import ThemeToggle from '@/components/ThemeToggle';
 import BookingDocumentLinks from '@/components/BookingDocumentLinks';
 import EditExhibitionModal from '@/components/EditExhibitionModal';
 import OrganizerAIAssistant from '@/components/OrganizerAIAssistant';
@@ -25,6 +26,7 @@ interface OrganizerDashboardClientProps {
   profile: any;
   organizationReview?: { name: string; approval_status: string; review_note: string | null } | null;
   notifications?: { id: string; title: string; message: string; type: string; is_read: boolean; created_at: string }[];
+  initialTab?: string;
 }
 
 export default function OrganizerDashboardClient({
@@ -34,11 +36,23 @@ export default function OrganizerDashboardClient({
   profile,
   organizationReview,
   notifications = [],
+  initialTab,
 }: OrganizerDashboardClientProps) {
   const unreadCount = notifications.filter(n => !n.is_read).length;
   // Navigation State
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  // The open tab lives in the address (?tab=…), so refresh, back and links from emails keep it
+  const TABS: TabType[] = ['overview', 'exhibitions', 'booths', 'bookings', 'exhibitors', 'analytics', 'ai', 'notifications', 'settings'];
+  const [activeTab, setActiveTabState] = useState<TabType>(
+    initialTab && TABS.includes(initialTab as TabType) ? (initialTab as TabType) : 'overview'
+  );
+  const setActiveTab = (t: TabType) => {
+    setActiveTabState(t);
+    const url = new URL(window.location.href);
+    if (t === 'overview') url.searchParams.delete('tab'); else url.searchParams.set('tab', t);
+    url.hash = '';
+    window.history.replaceState(null, '', url.toString());
+  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -179,7 +193,7 @@ export default function OrganizerDashboardClient({
     // A rejection reason is optional; it reaches the exhibitor in the notification
     let note: string | undefined;
     if (status === 'rejected') {
-      const r = window.prompt('سبب عدم القبول (اختياري، يوصل للعارض):', '');
+      const r = window.prompt('سبب عدم القبول (اختياري، يصل إلى العارض):', '');
       if (r === null) return;
       note = r.trim() || undefined;
     }
@@ -489,6 +503,7 @@ export default function OrganizerDashboardClient({
             {/* Single Prominent Create Exhibition Button */}
             <CreateExhibitionModal />
 
+            <ThemeToggle className="hidden sm:inline-flex" />
             {/* Notification Bell */}
             <button 
               onClick={() => setActiveTab('notifications')}
@@ -531,8 +546,8 @@ export default function OrganizerDashboardClient({
             </p>
             <p className="mt-1">
               {organizationReview.approval_status === 'pending'
-                ? 'تقدر تجهّز معارضك وبوثاتها الحين، وتنحفظ كمسودات. النشر يتاح بعد الاعتماد، ويوصلك إشعار.'
-                : `ما تقدر تنشر معارض حالياً.${organizationReview.review_note ? ` السبب: ${organizationReview.review_note}` : ''}`}
+                ? 'يمكنك تجهيز معارضك وبوثاتها الآن، وتُحفظ مسودات. ويتاح النشر بعد الاعتماد، ويصلك إشعار بذلك.'
+                : `لا يمكنك نشر معارض حالياً.${organizationReview.review_note ? ` السبب: ${organizationReview.review_note}` : ''}`}
             </p>
           </div>
         )}
@@ -1869,7 +1884,7 @@ export default function OrganizerDashboardClient({
                 )}
               </div>
               {notifications.length === 0 ? (
-                <p className="px-6 py-12 text-center text-sm text-slate-500">لا توجد إشعارات. توصلك هنا طلبات الحجز الجديدة وقرارات إدارة المنصة.</p>
+                <p className="px-6 py-12 text-center text-sm text-slate-500">لا توجد إشعارات. ستظهر هنا طلبات الحجز الجديدة وقرارات إدارة المنصة.</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {notifications.map(n => (
@@ -1926,10 +1941,16 @@ export default function OrganizerDashboardClient({
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">نوع الحساب</label>
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-xl font-bold">
-                    <ShieldCheck size={14} />
-                    <span>منظم معارض معتمد</span>
-                  </div>
+                  {organizationReview && organizationReview.approval_status !== 'approved' ? (
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-50 text-amber-800 rounded-xl font-bold">
+                      <span>منظم معارض · {organizationReview.approval_status === 'pending' ? 'الجهة بانتظار الاعتماد' : organizationReview.approval_status === 'rejected' ? 'لم تُعتمد الجهة' : 'الجهة موقوفة'}</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-800 rounded-xl font-bold">
+                      <ShieldCheck size={14} />
+                      <span>منظم معارض · جهة معتمدة</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

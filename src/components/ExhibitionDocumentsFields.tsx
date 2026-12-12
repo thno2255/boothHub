@@ -29,7 +29,7 @@ export default function ExhibitionDocumentsFields() {
         <label className="block sm:col-span-2">
           <span className="mb-1 block text-xs font-bold text-[#102E70]">تاريخ انتهاء الترخيص *</span>
           <input name="licenseExpiry" type="date" required className={input} />
-          <span className="mt-1 block text-xs text-slate-400">لازم يكون الترخيص سارياً لين آخر يوم في المعرض.</span>
+          <span className="mt-1 block text-xs text-slate-400">يجب أن يكون الترخيص سارياً حتى آخر يوم في المعرض.</span>
         </label>
 
         <DocumentField name="venueProofFile" label="إثبات حجز الموقع" hint="عقد إيجار القاعة أو موافقة مالك الموقع" required />

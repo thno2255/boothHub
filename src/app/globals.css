@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
+/* Dark mode follows the .dark class on <html> (set before paint in layout.tsx) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #65789A;
-  --primary: #086BEE;
-  --primary-dark: #082B78;
+  --primary: #0868E9;
+  --primary-dark: #102E70;
   --secondary-bg: #F4F8FF;
   --light-blue-bg: #F4F8FF;
-  --coral: #FF6257;
+  --coral: #FF6D5C;
   --border: #E2E8F0;
 }
 
@@ -21,7 +24,8 @@
   --color-coral: var(--coral);
   --color-border: var(--border);
   
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-plex), Tahoma, sans-serif;
+  --font-display: var(--font-display), var(--font-plex), Tahoma, sans-serif;
 }
 
 body {
@@ -35,6 +39,58 @@ body {
 h1, h2, h3, h4, h5, h6 {
   color: inherit;
 }
+
+/* Headings in Alexandria, text in IBM Plex Sans Arabic */
+h1, h2, h3 {
+  font-family: var(--font-display), var(--font-plex), Tahoma, sans-serif;
+  letter-spacing: 0;
+}
+body {
+  line-height: 1.7;
+}
+
+/* Inputs at 16px on phones so iOS doesn't zoom in on focus */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ── Dark mode ────────────────────────────────────────────────────────────────
+   Most pages use fixed light colors (bg-white, text-[#102E70] ...). These rules map them
+   to the dark palette in one place; components can still add their own dark: classes. */
+.dark {
+  color-scheme: dark;
+  --background: #0b1220;
+  --foreground: #a3b1c6;
+  --primary: #3b8bff;
+  --primary-dark: #e2e8f0;
+  --secondary-bg: #111a2e;
+  --light-blue-bg: #13213d;
+  --border: #1f2a3d;
+}
+.dark body { background: #0b1220; color: #a3b1c6; }
+.dark :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70) { background-color: #0f1729 !important; }
+.dark :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100, .bg-\[\#F8FAFC\], .bg-\[\#F4F8FE\], .bg-\[\#F4F8FF\], .bg-\[\#FAFBFC\], .bg-secondary-bg) { background-color: #111a2e !important; }
+.dark :is(.bg-\[\#EDF5FF\], .bg-light-blue-bg, .bg-blue-50, .bg-sky-50) { background-color: #13274a !important; }
+.dark :is(.bg-emerald-50, .bg-green-50) { background-color: #0f2a22 !important; }
+.dark :is(.bg-amber-50) { background-color: #2a2110 !important; }
+.dark :is(.bg-red-50) { background-color: #2c1416 !important; }
+.dark :is(.text-\[\#102E70\], .text-\[\#102e70\], .text-primary-dark, .text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800) { color: #e2e8f0 !important; }
+.dark :is(.text-slate-700, .text-slate-600, .text-gray-700, .text-gray-600, .text-\[\#65789A\], .text-\[\#71809D\], .text-foreground) { color: #a3b1c6 !important; }
+.dark :is(.text-slate-500, .text-gray-500, .text-slate-400, .text-gray-400) { color: #7c8aa3 !important; }
+.dark :is(.text-\[\#0868E9\], .text-primary) { color: #5b9dff !important; }
+.dark :is(.border-slate-200, .border-slate-100, .border-gray-200, .border-gray-100, .border-\[\#E2E8F0\], .border-border, .border-slate-200\/80, .border-\[\#E2E8F0\]\/80) { border-color: #1f2a3d !important; }
+.dark :is(.divide-slate-100, .divide-slate-200) > :not(:last-child) { border-color: #1f2a3d !important; }
+.dark :is(.ring-slate-200, .ring-slate-100) { --tw-ring-color: #26334a !important; }
+.dark :is(.hover\:bg-slate-50, .hover\:bg-slate-100, .hover\:bg-gray-50):hover { background-color: #17223a !important; }
+.dark :is(.from-white, .from-\[\#FFFFFF\]) { --tw-gradient-from: #0b1220 !important; }
+.dark :is(.via-\[\#F4F8FE\], .via-white) { --tw-gradient-via: #0d1527 !important; }
+.dark :is(.to-\[\#EAF3FF\], .to-\[\#EDF5FF\], .to-white) { --tw-gradient-to: #0f1a30 !important; }
+.dark :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='range']) { background-color: #0f1729; color: #e2e8f0; border-color: #26334a; }
+.dark ::placeholder { color: #5f6d86; }
+.dark :is(.shadow-sm, .shadow-xs, .shadow-md) { --tw-shadow-color: rgba(0, 0, 0, 0.4); }
+.dark img[src*='/branding/logo'] { filter: brightness(1.15); }
 
 @keyframes float-slow {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -70,3 +126,12 @@ h1, h2, h3, h4, h5, h6 {
     animation: none !important;
   }
 }
+
+/* Dark mode: any light custom shade used in gradients and backgrounds (#E…/#F… pastel blues and whites) */
+.dark :is([class*='from-[#E'], [class*='from-[#F']):not([class*='from-[#FF']) { --tw-gradient-from: #0b1220 !important; }
+.dark :is([class*='via-[#E'], [class*='via-[#F']):not([class*='via-[#FF']) { --tw-gradient-via: #0d1527 !important; }
+.dark :is([class*='to-[#E'], [class*='to-[#F']):not([class*='to-[#FF']) { --tw-gradient-to: #0f1a30 !important; }
+.dark :is([class*='bg-[#E'], [class*='bg-[#F']):not([class*='bg-[#FF']):not([class*='bg-[#E1']) { background-color: #111a2e !important; }
+.dark [class*='bg-[radial-gradient(ellipse_at_center,rgba(255,255,255'] { opacity: 0.06 !important; }
+.dark :is([class*='border-[#E'], [class*='border-[#D']) { border-color: #1f2a3d !important; }
+.dark :is([class*='text-[#65'], [class*='text-[#71'], [class*='text-[#5B'], [class*='text-[#4A']) { color: #a3b1c6 !important; }

@@ -18,7 +18,7 @@ export default function AIAssistantPage() {
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'أهلاً! قل لي وش نشاطك ومدينتك وميزانيتك، وأقترح عليك المعارض والبوثات المتاحة على المنصة.'
+      text: 'أهلاً بك! أخبرني عن نشاطك ومدينتك وميزانيتك، وسأقترح عليك المعارض والبوثات المناسبة.'
     }
   ]);
   const [input, setInput] = useState('');
@@ -110,7 +110,7 @@ export default function AIAssistantPage() {
           <div className="text-center max-w-2xl mx-auto mb-10">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-1.5 rounded-full text-sm font-medium mb-4">
               <Sparkles size={16} className="text-coral" />
-              <span>إجابات آلية، تأكد من التفاصيل في صفحة المعرض</span>
+              <span>إجابات آلية، فتأكد من التفاصيل في صفحة المعرض</span>
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-primary-dark mb-3">مساعد بوث هب الذكي</h1>
             <p className="text-foreground text-sm">

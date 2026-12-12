@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Bell, User, LogOut, Settings, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { createClient } from '@/lib/supabase/client';
 import { signOut } from '@/app/actions/auth';
 
@@ -13,6 +14,7 @@ export default function Navbar() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const userDropdownRef = useRef<HTMLDivElement>(null);
@@ -43,10 +45,12 @@ export default function Navbar() {
         } catch { /* storage unavailable */ }
         setLoading(false);
 
-        const [{ data: profile }, { data: admin }] = await Promise.all([
+        const [{ data: profile }, { data: admin }, { count }] = await Promise.all([
           supabase.from('profiles').select('full_name, account_type, email').eq('id', sessionUser.id).maybeSingle(),
           supabase.rpc('is_platform_admin'),
+          supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', sessionUser.id).eq('is_read', false),
         ]);
+        setUnread(count || 0);
         setProfile(profile);
         setIsAdmin(admin === true);
         try { localStorage.setItem(cacheKey, JSON.stringify({ profile, isAdmin: admin === true })); } catch { /* ignore */ }
@@ -158,13 +162,13 @@ export default function Navbar() {
               aria-current={link.isActive ? 'page' : undefined}
               className={`relative py-2 transition-colors ${
                 link.isActive
-                  ? 'text-[#082B78] font-bold'
-                  : 'text-[#65789A] hover:text-[#086BEE] font-medium'
+                  ? 'text-[#102E70] font-bold'
+                  : 'text-[#65789A] hover:text-[#0868E9] font-medium'
               }`}
             >
               {link.label}
               {link.isActive && (
-                <span className="absolute bottom-0 right-0 left-0 h-[2.5px] bg-[#FF6257] rounded-full"></span>
+                <span className="absolute bottom-0 right-0 left-0 h-[2.5px] bg-[#FF6D5C] rounded-full"></span>
               )}
             </Link>
           ))}
@@ -174,16 +178,17 @@ export default function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3.5">
           {!loading && user ? (
             <>
-              {/* Notification icon */}
-              <button 
-                type="button"
-                className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#65789A] hover:text-[#086BEE] hover:bg-[#F4F8FF] rounded-xl border border-[#E2E8F0] transition-colors relative cursor-pointer" 
+              <ThemeToggle className="hidden sm:inline-flex" />
+              {/* Notifications: opens the notifications section of the user's dashboard */}
+              <Link
+                href={isOrganizer ? '/dashboard/organizer?tab=notifications' : '/dashboard/exhibitor#notifications'}
+                className="w-10 h-10 flex items-center justify-center text-[#65789A] hover:text-[#0868E9] hover:bg-[#F4F8FF] rounded-xl border border-[#E2E8F0] transition-colors relative"
                 title="الإشعارات"
-                aria-label="الإشعارات"
+                aria-label={unread ? `الإشعارات: ${unread} غير مقروءة` : 'الإشعارات'}
               >
                 <Bell size={18} />
-                <span className="absolute top-2 right-2 w-2 h-2 bg-[#FF6257] rounded-full ring-2 ring-white"></span>
-              </button>
+                {unread > 0 && <span className="absolute -top-1 -left-1 min-w-5 h-5 px-1 bg-[#FF6D5C] rounded-full ring-2 ring-white text-[10px] font-bold leading-5 text-white text-center">{unread > 9 ? '9+' : unread}</span>}
+              </Link>
               
               {/* User Account Menu with interactive Click & Touch */}
               <div className="relative" ref={userDropdownRef}>
@@ -194,17 +199,17 @@ export default function Navbar() {
                   aria-haspopup="true"
                   aria-controls="user-account-dropdown"
                   aria-label="قائمة حساب المستخدم"
-                  className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 bg-[#F4F8FF] hover:bg-[#EAF2FF] active:bg-[#E2EDFF] rounded-xl border border-[#E2E8F0] transition-all duration-150 cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-[#086BEE]/40"
+                  className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 bg-[#F4F8FF] hover:bg-[#EAF2FF] active:bg-[#E2EDFF] rounded-xl border border-[#E2E8F0] transition-all duration-150 cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-[#0868E9]/40"
                 >
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#082B78] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#102E70] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                     {profile?.full_name ? profile.full_name.charAt(0) : <User size={14} />}
                   </div>
-                  <span className="text-xs sm:text-sm font-semibold text-[#082B78] max-w-[85px] sm:max-w-[130px] md:max-w-[180px] truncate">
+                  <span className="text-xs sm:text-sm font-semibold text-[#102E70] max-w-[85px] sm:max-w-[130px] md:max-w-[180px] truncate">
                     {profile?.full_name || 'حسابي'}
                   </span>
                   <ChevronDown 
                     size={14} 
-                    className={`text-[#65789A] transition-transform duration-200 shrink-0 ${isUserDropdownOpen ? 'rotate-180 text-[#086BEE]' : ''}`} 
+                    className={`text-[#65789A] transition-transform duration-200 shrink-0 ${isUserDropdownOpen ? 'rotate-180 text-[#0868E9]' : ''}`} 
                   />
                 </button>
                 
@@ -214,13 +219,13 @@ export default function Navbar() {
                     id="user-account-dropdown"
                     role="menu"
                     aria-orientation="vertical"
-                    className="absolute left-0 mt-2 w-56 sm:w-64 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-2xl shadow-xl shadow-[#082B78]/10 py-2 z-[100] animate-in fade-in zoom-in-95 duration-150 origin-top-left"
+                    className="absolute left-0 mt-2 w-56 sm:w-64 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-2xl shadow-xl shadow-[#102E70]/10 py-2 z-[100] animate-in fade-in zoom-in-95 duration-150 origin-top-left"
                     dir="rtl"
                   >
                     {/* User profile card in dropdown */}
                     <div className="px-4 py-2.5 border-b border-[#E2E8F0]/80 mb-1">
                       <p className="text-xs text-[#65789A]">مرحباً بك</p>
-                      <p className="text-sm font-bold text-[#082B78] truncate mt-0.5">
+                      <p className="text-sm font-bold text-[#102E70] truncate mt-0.5">
                         {profile?.full_name || user?.user_metadata?.full_name || 'مستخدم بوث هب'}
                       </p>
                       {user?.email && (
@@ -228,7 +233,7 @@ export default function Navbar() {
                           {user.email}
                         </p>
                       )}
-                      <span className="inline-block mt-2 px-2 py-0.5 text-[10px] font-bold rounded-md bg-[#F4F8FF] text-[#086BEE] border border-[#086BEE]/20">
+                      <span className="inline-block mt-2 px-2 py-0.5 text-[10px] font-bold rounded-md bg-[#F4F8FF] text-[#0868E9] border border-[#0868E9]/20">
                         {roleLabel}
                       </span>
                     </div>
@@ -239,9 +244,9 @@ export default function Navbar() {
                           href="/admin"
                           role="menuitem"
                           onClick={() => setIsUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 text-[#082B78] hover:bg-[#F4F8FF] rounded-xl text-sm font-bold transition-colors"
+                          className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-bold transition-colors"
                         >
-                          <ShieldCheck size={16} className="text-[#086BEE]" />
+                          <ShieldCheck size={16} className="text-[#0868E9]" />
                           <span>لوحة الإدارة</span>
                         </Link>
                       )}
@@ -249,17 +254,26 @@ export default function Navbar() {
                         href={dashboardUrl} 
                         role="menuitem"
                         onClick={() => setIsUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[#082B78] hover:bg-[#F4F8FF] rounded-xl text-sm font-medium transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-medium transition-colors"
                       >
-                        <Settings size={16} className="text-[#086BEE]" />
+                        <Settings size={16} className="text-[#0868E9]" />
                         <span>لوحة التحكم</span>
+                      </Link>
+                      <Link
+                        href="/dashboard/account"
+                        role="menuitem"
+                        onClick={() => setIsUserDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-medium transition-colors"
+                      >
+                        <User size={16} className="text-[#0868E9]" />
+                        <span>حسابي</span>
                       </Link>
                       
                       <button 
                         type="button"
                         role="menuitem"
                         onClick={handleSignOut}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[#FF6257] hover:bg-red-50 rounded-xl text-sm font-medium w-full text-right transition-colors cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[#FF6D5C] hover:bg-red-50 rounded-xl text-sm font-medium w-full text-right transition-colors cursor-pointer"
                       >
                         <LogOut size={16} />
                         <span>تسجيل الخروج</span>
@@ -271,20 +285,12 @@ export default function Navbar() {
             </>
           ) : !loading ? (
             <>
-              {/* Notification icon */}
-              <button 
-                type="button"
-                className="w-9 h-9 sm:w-10 sm:h-10 hidden sm:flex items-center justify-center text-[#65789A] hover:text-[#086BEE] hover:bg-[#F4F8FF] rounded-xl border border-[#E2E8F0] transition-colors" 
-                title="الإشعارات"
-                aria-label="الإشعارات"
-              >
-                <Bell size={18} />
-              </button>
+              <ThemeToggle className="hidden sm:inline-flex" />
 
               {/* Login button: White with blue border */}
               <Link 
                 href="/login" 
-                className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-white text-[#082B78] border border-[#086BEE] rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#F4F8FF] hover:border-[#082B78] transition-all duration-200 shadow-sm"
+                className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-white text-[#102E70] border border-[#0868E9] rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#F4F8FF] hover:border-[#102E70] transition-all duration-200 shadow-sm"
               >
                 تسجيل الدخول
               </Link>
@@ -292,7 +298,7 @@ export default function Navbar() {
               {/* Register button: Coral with white text */}
               <Link 
                 href="/register" 
-                className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#FF6257] text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#FF6257]/90 transition-all duration-200 shadow-sm shadow-[#FF6257]/20"
+                className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#FF6D5C] text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#FF6D5C]/90 transition-all duration-200 shadow-sm shadow-[#FF6D5C]/20"
               >
                 إنشاء حساب
               </Link>
@@ -302,7 +308,7 @@ export default function Navbar() {
           {/* Mobile menu hamburger */}
           <button 
             type="button"
-            className="lg:hidden p-2 text-[#082B78] hover:bg-[#F4F8FF] rounded-xl transition-colors cursor-pointer" 
+            className="lg:hidden inline-flex h-11 w-11 items-center justify-center text-[#102E70] hover:bg-[#F4F8FF] rounded-xl transition-colors cursor-pointer" 
             onClick={() => {
               setIsMenuOpen(!isMenuOpen);
               setIsUserDropdownOpen(false);
@@ -326,8 +332,8 @@ export default function Navbar() {
               aria-current={link.isActive ? 'page' : undefined}
               className={`px-3 py-2 rounded-xl transition-colors ${
                 link.isActive
-                  ? 'text-[#082B78] font-bold bg-[#F4F8FF]'
-                  : 'text-[#65789A] hover:text-[#086BEE]'
+                  ? 'text-[#102E70] font-bold bg-[#F4F8FF]'
+                  : 'text-[#65789A] hover:text-[#0868E9]'
               }`}
             >
               {link.label}
@@ -335,15 +341,19 @@ export default function Navbar() {
           ))}
           
           <div className="h-px w-full bg-[#E2E8F0] my-2"></div>
+          <div className="flex items-center justify-between px-3 py-1">
+            <span className="text-sm font-semibold text-[#65789A]">المظهر</span>
+            <ThemeToggle />
+          </div>
           
           {user ? (
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3 p-3 bg-[#F4F8FF] rounded-2xl border border-[#E2E8F0] mb-1">
-                <div className="w-10 h-10 rounded-xl bg-[#082B78] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-[#102E70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
                   {profile?.full_name ? profile.full_name.charAt(0) : <User size={18} />}
                 </div>
                 <div className="flex flex-col overflow-hidden text-right flex-1">
-                  <span className="text-sm font-bold text-[#082B78] truncate">
+                  <span className="text-sm font-bold text-[#102E70] truncate">
                     {profile?.full_name || 'حسابي'}
                   </span>
                   {user?.email && (
@@ -351,7 +361,7 @@ export default function Navbar() {
                       {user.email}
                     </span>
                   )}
-                  <span className="inline-block mt-1 text-[10px] font-bold text-[#086BEE]">
+                  <span className="inline-block mt-1 text-[10px] font-bold text-[#0868E9]">
                     {roleLabel}
                   </span>
                 </div>
@@ -369,15 +379,15 @@ export default function Navbar() {
               <Link 
                 href={dashboardUrl} 
                 onClick={() => setIsMenuOpen(false)}
-                className="py-2.5 px-4 bg-[#F4F8FF] hover:bg-[#EAF2FF] text-[#082B78] font-bold rounded-xl text-center border border-[#E2E8F0] flex items-center justify-center gap-2 text-sm transition-colors"
+                className="py-2.5 px-4 bg-[#F4F8FF] hover:bg-[#EAF2FF] text-[#102E70] font-bold rounded-xl text-center border border-[#E2E8F0] flex items-center justify-center gap-2 text-sm transition-colors"
               >
-                <Settings size={16} className="text-[#086BEE]" />
+                <Settings size={16} className="text-[#0868E9]" />
                 <span>لوحة التحكم</span>
               </Link>
               <button 
                 type="button"
                 onClick={handleSignOut} 
-                className="w-full py-2.5 px-4 text-[#FF6257] hover:bg-red-50 rounded-xl font-bold text-center transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
+                className="w-full py-2.5 px-4 text-[#FF6D5C] hover:bg-red-50 rounded-xl font-bold text-center transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
               >
                 <LogOut size={16} />
                 <span>تسجيل الخروج</span>
@@ -388,14 +398,14 @@ export default function Navbar() {
               <Link 
                 href="/login" 
                 onClick={() => setIsMenuOpen(false)}
-                className="py-2.5 text-center bg-white text-[#082B78] border border-[#086BEE] rounded-xl font-semibold hover:bg-[#F4F8FF] transition-colors"
+                className="py-2.5 text-center bg-white text-[#102E70] border border-[#0868E9] rounded-xl font-semibold hover:bg-[#F4F8FF] transition-colors"
               >
                 تسجيل الدخول
               </Link>
               <Link 
                 href="/register" 
                 onClick={() => setIsMenuOpen(false)}
-                className="py-2.5 text-center bg-[#FF6257] text-white rounded-xl font-semibold shadow-sm hover:bg-[#FF6257]/90 transition-colors"
+                className="py-2.5 text-center bg-[#FF6D5C] text-white rounded-xl font-semibold shadow-sm hover:bg-[#FF6D5C]/90 transition-colors"
               >
                 إنشاء حساب
               </Link>

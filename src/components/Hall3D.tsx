@@ -625,14 +625,14 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
         <div className="flex flex-wrap gap-1.5">
           {mine && route && (
             <button type="button" className={`${btn} bg-[#FF6D5C] text-white`} onClick={() => { setWalk(true); setSteps(route.steps); api.current?.guide() }}>
-              <Navigation size={15} />ودّني لبوثي
+              <Navigation size={15} />دُلّني على بوثي
             </button>
           )}
           {mine && !walk && (
             <button type="button" className={`${btn} bg-white text-[#FF6D5C]`} onClick={() => api.current?.focus(mine.id)}><Crosshair size={15} />موقعي</button>
           )}
           <button type="button" className={`${btn} ${walk ? 'bg-white text-[#102E70]' : 'bg-[#0868E9] text-white'}`} onClick={() => { const on = !walk; setWalk(on); api.current?.setWalk(on) }}>
-            {walk ? <><MapIcon size={15} />منظر من فوق</> : <><Footprints size={15} />تجوّل داخل القاعة</>}
+            {walk ? <><MapIcon size={15} />عرض من الأعلى</> : <><Footprints size={15} />تجوّل داخل القاعة</>}
           </button>
           {!walk && <button type="button" className={`${btn} w-10 justify-center bg-white px-0 text-slate-600`} aria-label="إعادة المنظر" onClick={() => api.current?.reset()}><RotateCcw size={15} /></button>}
         </div>

@@ -206,7 +206,7 @@ function simplify(pts: { x: number; y: number }[]) {
  * Plan "up" (smaller y) is forward when entering from the bottom wall.
  */
 export function describePath(path: { x: number; y: number }[], startHeading: { x: number; y: number }): string[] {
-  if (path.length < 2) return ['البوث قدامك مباشرة.']
+  if (path.length < 2) return ['البوث أمامك مباشرة.']
   const steps: string[] = []
   let heading = Math.atan2(startHeading.y, startHeading.x)
   let pending = 0
@@ -222,16 +222,16 @@ export function describePath(path: { x: number; y: number }[], startHeading: { x
     if (Math.abs(turn) < 0.35) {
       pending += len
     } else {
-      if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'كمّل'} ${Math.round(pending)} م للأمام`)
+      if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'تابع'} ${Math.round(pending)} م للأمام`)
       first = false
       // On the plan, y points down, so a positive angle is a turn to the right
-      steps.push(Math.abs(turn) > 2.5 ? 'ارجع للخلف' : turn > 0 ? 'لف يمين' : 'لف يسار')
+      steps.push(Math.abs(turn) > 2.5 ? 'استدر للخلف' : turn > 0 ? 'انعطف يميناً' : 'انعطف يساراً')
       pending = len
     }
     heading = dir
   }
-  if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'كمّل'} ${Math.round(pending)} م للأمام`)
-  steps.push('البوث قدامك')
+  if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'تابع'} ${Math.round(pending)} م للأمام`)
+  steps.push('البوث أمامك')
   return steps
 }
 

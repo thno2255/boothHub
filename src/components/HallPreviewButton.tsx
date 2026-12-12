@@ -36,7 +36,7 @@ export default function HallPreviewButton({ exhibitionId, title }: { exhibitionI
             {scene === undefined ? (
               <div className="flex flex-1 items-center justify-center"><Loader2 size={28} className="animate-spin text-[#0868E9]" /></div>
             ) : !scene || !scene.hasFloorplan ? (
-              <p className="flex flex-1 items-center justify-center px-6 text-center text-sm text-slate-500">المنظم ما رسم مخطط القاعة لهذا المعرض للحين.</p>
+              <p className="flex flex-1 items-center justify-center px-6 text-center text-sm text-slate-500">لم يرسم المنظم مخطط القاعة لهذا المعرض بعد.</p>
             ) : (
               <Hall3D className="min-h-0 flex-1" scene={scene} />
             )}

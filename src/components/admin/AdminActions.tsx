@@ -134,22 +134,22 @@ export function OrganizationActions({ id, name, status }: { id: string; name: st
     <div className="flex flex-wrap gap-2">
       {status !== 'approved' && (
         <ActionButton label="اعتماد" variant="primary" title={`اعتماد «${name}»`}
-          confirmText="بعد الاعتماد تقدر الجهة تنشر معارضها، ويوصلها إشعار بذلك."
+          confirmText="بعد الاعتماد تستطيع الجهة نشر معارضها، ويصلها إشعار بذلك."
           run={() => setOrganizationStatus(id, 'approved')} />
       )}
       {status === 'pending' && (
         <ActionButton label="رفض" variant="danger" title={`رفض «${name}»`} needsReason reasonLabel="سبب الرفض"
-          confirmText="الجهة المرفوضة ما تقدر تنشر معارض. السبب يوصلها في إشعار."
+          confirmText="لا تستطيع الجهة المرفوضة نشر معارض، ويصلها السبب في إشعار."
           run={r => setOrganizationStatus(id, 'rejected', r)} />
       )}
       {status === 'approved' && (
         <ActionButton label="إيقاف" variant="danger" title={`إيقاف «${name}»`} needsReason reasonLabel="سبب الإيقاف"
-          confirmText="تُخفى كل معارض الجهة المنشورة فوراً، ويوصلها السبب في إشعار. الحجوزات القائمة تبقى كما هي."
+          confirmText="تُخفى كل معارض الجهة المنشورة فوراً، ويصلها السبب في إشعار. الحجوزات القائمة تبقى كما هي."
           run={r => setOrganizationStatus(id, 'suspended', r)} />
       )}
       {(status === 'rejected' || status === 'suspended') && (
         <ActionButton label="إعادة للمراجعة" variant="neutral" title={`إعادة «${name}» للمراجعة`}
-          confirmText="ترجع الجهة لقائمة الانتظار، وما تقدر تنشر لين تعتمدها."
+          confirmText="تعود الجهة إلى قائمة الانتظار، ولا تستطيع النشر حتى تعتمدها."
           run={() => setOrganizationStatus(id, 'pending')} />
       )}
     </div>
@@ -159,11 +159,11 @@ export function OrganizationActions({ id, name, status }: { id: string; name: st
 export function ExhibitionActions({ id, title, adminHidden }: { id: string; title: string; adminHidden: boolean }) {
   return adminHidden ? (
     <ActionButton label="رفع الإخفاء" variant="neutral" title={`رفع الإخفاء عن «${title}»`}
-      confirmText="المعرض ما ينتشر تلقائياً. يوصل المنظم إشعار، ويقرر هو متى ينشره."
+      confirmText="لا يُنشر المعرض تلقائياً؛ يصل إلى المنظم إشعار، وهو يقرر موعد نشره."
       run={() => setExhibitionHidden(id, false)} />
   ) : (
     <ActionButton label="إخفاء" variant="danger" title={`إخفاء «${title}»`} needsReason reasonLabel="سبب الإخفاء"
-      confirmText="يختفي المعرض من الموقع، وما يقدر المنظم يعيد نشره لين ترفع الإخفاء. السبب يوصله في إشعار."
+      confirmText="يختفي المعرض من الموقع، ولا يستطيع المنظم إعادة نشره حتى ترفع الإخفاء، ويصله السبب في إشعار."
       run={r => setExhibitionHidden(id, true, r)} />
   )
 }
@@ -171,11 +171,11 @@ export function ExhibitionActions({ id, title, adminHidden }: { id: string; titl
 export function UserActions({ id, name, suspended }: { id: string; name: string; suspended: boolean }) {
   return suspended ? (
     <ActionButton label="إلغاء الإيقاف" variant="neutral" title={`إلغاء إيقاف ${name}`}
-      confirmText="يقدر المستخدم يسجل دخوله من جديد."
+      confirmText="يستطيع المستخدم تسجيل الدخول من جديد."
       run={() => setUserSuspended(id, false)} />
   ) : (
     <ActionButton label="إيقاف" variant="danger" title={`إيقاف ${name}`} needsReason reasonLabel="سبب الإيقاف"
-      confirmText="ينقطع دخول المستخدم فوراً، ويظهر له السبب إذا حاول يسجل دخوله."
+      confirmText="ينقطع دخول المستخدم فوراً، ويظهر له السبب إذا حاول تسجيل الدخول."
       run={r => setUserSuspended(id, true, r)} />
   )
 }
@@ -185,11 +185,11 @@ export function ExhibitionReviewActions({ id, title, status }: { id: string; tit
     <div className="flex flex-wrap gap-2">
       {status !== 'approved' && (
         <ActionButton label="اعتماد المعرض" variant="primary" title={`اعتماد «${title}»`}
-          confirmText="يُنشر المعرض مباشرة إذا كان فيه بوثات، ويوصل المنظم إشعار. إذا كانت جهته بانتظار الاعتماد تنعتمد معه."
+          confirmText="يُنشر المعرض مباشرة إذا كانت فيه بوثات، ويصل إلى المنظم إشعار. وإذا كانت جهته بانتظار الاعتماد فتُعتمد معه."
           run={() => reviewExhibition(id, true)} />
       )}
       <ActionButton label={status === 'approved' ? 'سحب الاعتماد' : 'رفض'} variant="danger" title={`رفض «${title}»`} needsReason reasonLabel="سبب الرفض"
-        confirmText="يرجع المعرض مسودة، ويوصل السبب للمنظم ليعدّل الوثائق ويرسلها من جديد."
+        confirmText="يعود المعرض مسودة، ويصل السبب إلى المنظم ليعدّل الوثائق ويرسلها من جديد."
         run={r => reviewExhibition(id, false, r)} />
     </div>
   )
@@ -204,12 +204,12 @@ export function BookingDecisionActions({ id, reference, status }: { id: string; 
     <div className="flex flex-wrap gap-1.5">
       {status === 'pending' && (
         <ActionButton label="تأكيد" variant="primary" title={`تأكيد الطلب ${reference}`}
-          confirmText="يتأكد الحجز ويوصل العارض إشعار وبريد."
+          confirmText="يتأكد الحجز، ويصل إلى العارض إشعار وبريد."
           run={() => asAdmin(updateBookingStatus(id, 'confirmed'))} />
       )}
       {status === 'pending' && (
         <ActionButton label="رفض" variant="danger" title={`رفض الطلب ${reference}`} needsReason reasonLabel="سبب عدم القبول"
-          confirmText="يوصل السبب للعارض في الإشعار والبريد."
+          confirmText="يصل السبب إلى العارض في الإشعار والبريد."
           run={r => asAdmin(updateBookingStatus(id, 'rejected', r))} />
       )}
     </div>

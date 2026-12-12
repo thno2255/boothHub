@@ -68,7 +68,7 @@ export default async function AdminBookings({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text={p.q ? 'ما فيه نتائج لبحثك.' : 'ما فيه حجوزات في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا توجد حجوزات في هذه القائمة.'} />}
         <Pagination base="/admin/bookings" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

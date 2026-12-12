@@ -86,7 +86,7 @@ export default async function AdminOverview() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState text="ما فيه جهات تنتظر الاعتماد." />}
+          ) : <EmptyState text="لا توجد جهات بانتظار الاعتماد." />}
         </Panel>
 
         <Panel title="آخر الحجوزات" action={<Link href="/admin/bookings" className="text-sm font-semibold text-[#0868E9]">الكل</Link>}>
@@ -109,7 +109,7 @@ export default async function AdminOverview() {
                 </tbody>
               </table>
             </TableWrap>
-          ) : <EmptyState text="ما فيه حجوزات للحين." />}
+          ) : <EmptyState text="لا توجد حجوزات بعد." />}
         </Panel>
 
         <Panel title="آخر إجراءات الإدارة" action={<Link href="/admin/audit" className="text-sm font-semibold text-[#0868E9]">السجل</Link>}>
@@ -125,7 +125,7 @@ export default async function AdminOverview() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState text="ما فيه إجراءات مسجلة للحين." />}
+          ) : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
         </Panel>
       </div>
     </>
