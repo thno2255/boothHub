@@ -1,5 +1,7 @@
 "use client"
 import Link from 'next/link';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr } from '@/lib/i18n';
 import { ArrowRight, Store, LayoutDashboard, Loader2, CheckCircle2, AlertCircle, Mail, Lock, Phone, User, Building2, Eye, EyeOff } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,6 +16,8 @@ export default function Register() {
 }
 
 function RegisterForm() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   const router = useRouter();
   
   // «أنشئ معرضك كمنظم» links here with ?type=organizer
@@ -39,7 +43,7 @@ function RegisterForm() {
     try {
       const res = await signUp(formData);
       if (!res.success) {
-        setErrorMessage(res.error || 'حدث خطأ أثناء إنشاء الحساب');
+        setErrorMessage(res.error || L('حدث خطأ أثناء إنشاء الحساب', 'Something went wrong while creating the account'));
       } else if (res.message) {
         setSuccessMessage(res.message);
       } else if (res.redirectUrl) {
@@ -47,7 +51,7 @@ function RegisterForm() {
         router.refresh();
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'حدث خطأ غير متوقع');
+      setErrorMessage(err.message || L('حدث خطأ غير متوقع', 'Something went wrong'));
     } finally {
       setIsLoading(false);
     }
@@ -58,13 +62,13 @@ function RegisterForm() {
       {/* Form Side */}
       <div className="flex-1 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-20 overflow-y-auto">
         <div className="w-full max-w-lg mx-auto">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
+          <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
             <ArrowRight size={16} />
-            <span>العودة للرئيسية</span>
+            <span>{L(L('العودة للرئيسية', 'Back to home'), 'Back to home')}</span>
           </Link>
 
           <div className="mb-6">
-            <Link href="/" className="inline-block group" aria-label="بوث هب | Booth Hub">
+            <Link href={localePath(lang, '/')} className="inline-block group" aria-label="بوث هب | Booth Hub">
               <img 
                 src="/branding/logo.png?v=3" 
                 alt="بوث هب | Booth Hub" 
@@ -73,9 +77,9 @@ function RegisterForm() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold text-[#102E70] mb-2">انضم إلى بوث هب</h1>
+          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{L(L('انضم إلى بوث هب', 'Join Booth Hub'), 'Join Booth Hub')}</h1>
           <p className="text-[#65789A] text-sm mb-6">
-            أنشئ حسابك الجديد بالبريد الإلكتروني ورقم الجوال للبدء فوراً.
+            {L(L('أنشئ حسابك الجديد بالبريد الإلكتروني ورقم الجوال للبدء فوراً.', 'Create your account with your email and mobile number.'), 'Create your account with your email and mobile number.')}
           </p>
 
           {/* Account Type Selector */}
@@ -92,8 +96,8 @@ function RegisterForm() {
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accountType === 'exhibitor' ? 'bg-[#0868E9] text-white' : 'bg-[#F8FAFC] text-[#65789A]'}`}>
                 <Store size={20} />
               </div>
-              <h3 className={`font-bold ${accountType === 'exhibitor' ? 'text-[#102E70]' : 'text-[#65789A]'}`}>عارض</h3>
-              <p className="text-xs text-[#65789A]">استكشاف وحجز البوثات في المعارض</p>
+              <h3 className={`font-bold ${accountType === 'exhibitor' ? 'text-[#102E70]' : 'text-[#65789A]'}`}>{L(L('عارض', 'Exhibitor'), 'Exhibitor')}</h3>
+              <p className="text-xs text-[#65789A]">{L(L('استكشاف وحجز البوثات في المعارض', 'Find and book exhibition booths'), 'Find and book exhibition booths')}</p>
             </button>
 
             <button 
@@ -108,8 +112,8 @@ function RegisterForm() {
               <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accountType === 'organizer' ? 'bg-[#FF6D5C] text-white' : 'bg-[#F8FAFC] text-[#65789A]'}`}>
                 <LayoutDashboard size={20} />
               </div>
-              <h3 className={`font-bold ${accountType === 'organizer' ? 'text-[#102E70]' : 'text-[#65789A]'}`}>منظم معرض</h3>
-              <p className="text-xs text-[#65789A]">إدارة المعارض والمخططات والبوثات</p>
+              <h3 className={`font-bold ${accountType === 'organizer' ? 'text-[#102E70]' : 'text-[#65789A]'}`}>{L(L('منظم معرض', 'Organizer'), 'Organizer')}</h3>
+              <p className="text-xs text-[#65789A]">{L(L('إدارة المعارض والمخططات والبوثات', 'Run exhibitions, plans and booths'), 'Run exhibitions, plans and booths')}</p>
             </button>
           </div>
 
@@ -132,13 +136,13 @@ function RegisterForm() {
           <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
             {/* Full Name */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">الاسم الكامل *</label>
+              <label className="text-xs font-bold text-[#102E70]">{L(L('الاسم الكامل *', 'Full name *'), 'Full name *')}</label>
               <div className="relative">
                 <input 
                   type="text" 
                   name="fullName"
                   required
-                  placeholder="محمد أحمد"
+                  placeholder={L(L('محمد أحمد', 'Your full name'), 'Your full name')}
                   className="w-full pl-4 pr-10 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9] focus:ring-1 focus:ring-[#0868E9] transition-all"
                 />
                 <User size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -147,7 +151,7 @@ function RegisterForm() {
 
             {/* Email */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">البريد الإلكتروني *</label>
+              <label className="text-xs font-bold text-[#102E70]">{L(L('البريد الإلكتروني *', 'Email *'), 'Email *')}</label>
               <div className="relative">
                 <input 
                   type="email" 
@@ -159,12 +163,12 @@ function RegisterForm() {
                 />
                 <Mail size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
               </div>
-              <span className="text-[11px] text-[#65789A]">يُستخدم هذا البريد لتسجيل الدخول إلى حسابك.</span>
+              <span className="text-[11px] text-[#65789A]">{L(L('يُستخدم هذا البريد لتسجيل الدخول إلى حسابك.', 'You\'ll use this email to sign in.'), 'You\'ll use this email to sign in.')}</span>
             </div>
 
             {/* Phone Number */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">رقم الجوال *</label>
+              <label className="text-xs font-bold text-[#102E70]">{L(L('رقم الجوال *', 'Mobile number *'), 'Mobile number *')}</label>
               <div className="relative">
                 <input 
                   type="tel" 
@@ -179,19 +183,19 @@ function RegisterForm() {
                   🇸🇦 +966
                 </span>
               </div>
-              <span className="text-[11px] text-[#65789A]">يُسجّل رقم الجوال للتواصل الرسمي وإشعارات الحجوزات.</span>
+              <span className="text-[11px] text-[#65789A]">{L(L('يُسجّل رقم الجوال للتواصل الرسمي وإشعارات الحجوزات.', 'Used for official contact and booking updates.'), 'Used for official contact and booking updates.')}</span>
             </div>
 
             {/* Organization Name (If organizer) */}
             {accountType === 'organizer' && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-[#102E70]">اسم الجهة أو الشركة المنظمة *</label>
+                <label className="text-xs font-bold text-[#102E70]">{L(L('اسم الجهة أو الشركة المنظمة *', 'Organizing company *'), 'Organizing company *')}</label>
                 <div className="relative">
                   <input 
                     type="text" 
                     name="organizationName"
                     required
-                    placeholder="شركة المعارض الوطنية"
+                    placeholder={L(L('شركة المعارض الوطنية', 'Company name'), 'Company name')}
                     className="w-full pl-4 pr-10 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9] focus:ring-1 focus:ring-[#0868E9] transition-all"
                   />
                   <Building2 size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -202,7 +206,7 @@ function RegisterForm() {
             {/* Passwords */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-[#102E70]">كلمة المرور *</label>
+                <label className="text-xs font-bold text-[#102E70]">{L(L('كلمة المرور *', 'Password *'), 'Password *')}</label>
                 <div className="relative">
                   <input 
                     type={showPassword ? "text" : "password"}
@@ -218,7 +222,7 @@ function RegisterForm() {
                     type="button"
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102E70]"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    aria-label={showPassword ? L('إخفاء كلمة المرور', 'Hide password') : L('إظهار كلمة المرور', 'Show password')}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -226,7 +230,7 @@ function RegisterForm() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-[#102E70]">تأكيد كلمة المرور *</label>
+                <label className="text-xs font-bold text-[#102E70]">{L(L('تأكيد كلمة المرور *', 'Confirm password *'), 'Confirm password *')}</label>
                 <div className="relative">
                   <input 
                     type={showConfirmPassword ? "text" : "password"}
@@ -242,7 +246,7 @@ function RegisterForm() {
                     type="button"
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102E70]"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    aria-label={showConfirmPassword ? L('إخفاء كلمة المرور', 'Hide password') : L('إظهار كلمة المرور', 'Show password')}
                   >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -259,7 +263,7 @@ function RegisterForm() {
                 className="mt-1 w-4 h-4 rounded border-gray-300 text-[#0868E9] focus:ring-[#0868E9]" 
               />
               <label htmlFor="terms" className="text-xs text-[#65789A]">
-                أوافق على <Link href="/terms" className="text-[#0868E9] hover:underline font-semibold">الشروط والأحكام</Link> و <Link href="/privacy" className="text-[#0868E9] hover:underline font-semibold">سياسة الخصوصية</Link>.
+                {L('أوافق على', 'I agree to the')} <Link href={localePath(lang, '/terms')} className="text-[#0868E9] hover:underline font-semibold">{L('الشروط والأحكام', 'Terms')}</Link> و <Link href={localePath(lang, '/privacy')} className="text-[#0868E9] hover:underline font-semibold">{L('سياسة الخصوصية', 'Privacy Policy')}</Link>.
               </label>
             </div>
 
@@ -274,14 +278,14 @@ function RegisterForm() {
               } ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
             >
               {isLoading && <Loader2 size={18} className="animate-spin" />}
-              <span>{isLoading ? 'جاري إنشاء الحساب...' : 'إنشاء الحساب'}</span>
+              <span>{isLoading ? L('جاري إنشاء الحساب...', 'Creating your account…') : L('إنشاء الحساب', 'Create account')}</span>
             </button>
           </form>
 
           <div className="mt-8 text-center text-sm text-[#65789A]">
-            لديك حساب بالفعل؟{' '}
-            <Link href="/login" className="text-[#0868E9] font-bold hover:underline">
-              تسجيل الدخول
+            {L(L('لديك حساب بالفعل؟', 'Already have an account?'), 'Already have an account?')}{' '}
+            <Link href={localePath(lang, '/login')} className="text-[#0868E9] font-bold hover:underline">
+              {L(L('تسجيل الدخول', 'Sign in'), 'Sign in')}
             </Link>
           </div>
         </div>
@@ -294,25 +298,25 @@ function RegisterForm() {
           <div className="absolute bottom-16 right-[-8%] w-72 h-72 rounded-full border border-[#0868E9]/15 border-dashed"></div>
         </div>
         <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md p-8 rounded-3xl shadow-2xl border border-[#E2E8F0]">
-          <Link href="/" className="inline-block mb-6 group" aria-label="بوث هب | Booth Hub">
+          <Link href={localePath(lang, '/')} className="inline-block mb-6 group" aria-label="بوث هب | Booth Hub">
             <img 
               src="/branding/logo.png?v=3" 
               alt="بوث هب | Booth Hub" 
               className="h-14 w-auto object-contain mx-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-sm"
             />
           </Link>
-          <h2 className="text-2xl font-bold text-[#102E70] mb-4">انضم إلى مجتمع بوث هب</h2>
+          <h2 className="text-2xl font-bold text-[#102E70] mb-4">{L(L('انضم إلى مجتمع بوث هب', 'Join Booth Hub'), 'Join Booth Hub')}</h2>
           <p className="text-[#65789A] text-sm leading-relaxed mb-6">
-            سواء كنت عارضاً تبحث عن أفضل موقع في المعارض أو منظماً يسعى لأتمتة حجوزات البوثات، بوث هب هي المنصة الأمثل لك.
+            {L(L('سواء كنت عارضاً تبحث عن أفضل موقع في المعارض أو منظماً يسعى لأتمتة حجوزات البوثات، بوث هب هي المنصة الأمثل لك.', 'Whether you want a good spot at an exhibition or you run one and want booking requests in one place, Booth Hub is built for you.'), 'Whether you want a good spot at an exhibition or you run one and want booking requests in one place, Booth Hub is built for you.')}
           </p>
           <div className="grid grid-cols-2 gap-4 text-xs font-medium text-[#65789A]">
             <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
-              <p className="font-bold text-[#102E70] mb-1">تسجيل موحد</p>
-              <p className="text-gray-500">بالبريد الإلكتروني والجوال</p>
+              <p className="font-bold text-[#102E70] mb-1">{L(L('تسجيل موحد', 'One account'), 'One account')}</p>
+              <p className="text-gray-500">{L(L('بالبريد الإلكتروني والجوال', 'Email and mobile'), 'Email and mobile')}</p>
             </div>
             <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
-              <p className="font-bold text-[#102E70] mb-1">مخطط تفاعلي</p>
-              <p className="text-gray-500">رؤية كاملة لمواقع البوثات</p>
+              <p className="font-bold text-[#102E70] mb-1">{L(L('مخطط تفاعلي', 'Interactive plan'), 'Interactive plan')}</p>
+              <p className="text-gray-500">{L(L('رؤية كاملة لمواقع البوثات', 'See every booth on the hall plan'), 'See every booth on the hall plan')}</p>
             </div>
           </div>
         </div>

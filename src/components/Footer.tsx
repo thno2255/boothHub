@@ -5,8 +5,13 @@ import Image from 'next/image';
 import { Mail, ArrowLeft, ArrowUp, ChevronLeft, CheckCircle2, AlertCircle, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { subscribeNewsletter } from '@/app/actions/newsletter';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr } from '@/lib/i18n';
 
 export default function Footer() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
+  const P = (path: string) => localePath(lang, path);
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -15,7 +20,7 @@ export default function Footer() {
     e.preventDefault();
     if (!email || !email.includes('@')) {
       setStatus('error');
-      setMessage('يرجى إدخال بريد إلكتروني صحيح');
+      setMessage(L('يرجى إدخال بريد إلكتروني صحيح', 'Enter a valid email address'));
       return;
     }
 
@@ -32,7 +37,7 @@ export default function Footer() {
       }
     } catch {
       setStatus('error');
-      setMessage('حدث خطأ أثناء الاشتراك، يرجى المحاولة لاحقاً');
+      setMessage(L('حدث خطأ أثناء الاشتراك، يرجى المحاولة لاحقاً', 'Something went wrong. Please try again later.'));
     }
   };
 
@@ -90,7 +95,7 @@ export default function Footer() {
             
             {/* Column 1: Booth Hub Brand Identity (Right in RTL) */}
             <div className="flex flex-col">
-              <Link href="/" className="inline-block mb-5 group self-start">
+              <Link href={P('/')} className="inline-block mb-5 group self-start">
                 <div className="inline-flex items-center bg-white px-4 py-2.5 rounded-2xl shadow-md hover:shadow-lg transition-all duration-300">
                   <img
                     src="/branding/logo.png?v=3"
@@ -101,7 +106,7 @@ export default function Footer() {
               </Link>
 
               <p className="text-[#D5E2F5] text-sm sm:text-[15px] leading-relaxed mb-6 font-normal max-w-sm">
-                منصة سعودية لحجز بوثات المعارض، تجمع المنظمين والعارضين في مكان واحد.
+                {L('منصة سعودية لحجز بوثات المعارض، تجمع المنظمين والعارضين في مكان واحد.', 'A Saudi platform for booking exhibition booths, bringing organizers and exhibitors together.')}
               </p>
 
               {/* Interactive Social Media Icons in subtle glowing circular frames */}
@@ -111,7 +116,7 @@ export default function Footer() {
                   href="https://wa.me/966543833308"
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="تواصل عبر واتساب"
+                  aria-label={L('تواصل عبر واتساب', 'Chat on WhatsApp')}
                   className="w-10 h-10 rounded-full border border-[#1685FF]/30 bg-white/5 flex items-center justify-center text-[#D5E2F5] hover:text-white hover:bg-[#0866E8] hover:border-[#1685FF] hover:shadow-lg hover:shadow-[#0866E8]/35 hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <MessageCircle size={18} />
@@ -124,7 +129,7 @@ export default function Footer() {
                 {/* Website */}
                 <a
                   href="/"
-                  aria-label="الموقع الإلكتروني"
+                  aria-label={L('الموقع الإلكتروني', 'Website')}
                   className="w-10 h-10 rounded-full border border-[#1685FF]/30 bg-white/5 flex items-center justify-center text-[#D5E2F5] hover:text-white hover:bg-[#0866E8] hover:border-[#1685FF] hover:shadow-lg hover:shadow-[#0866E8]/35 hover:-translate-y-0.5 transition-all duration-200"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -138,33 +143,33 @@ export default function Footer() {
             {/* Column 2: Platform Links */}
             <div className="flex flex-col">
               <div className="mb-5 inline-block">
-                <h3 className="text-lg font-bold text-white mb-2">المنصة</h3>
+                <h3 className="text-lg font-bold text-white mb-2">{L('المنصة', 'Platform')}</h3>
                 <span className="block w-8 h-[3px] bg-[#FF625B] rounded-full"></span>
               </div>
 
               <ul className="flex flex-col gap-3.5 text-sm sm:text-[15px]">
                 <li>
-                  <Link href="/explore" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/explore')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>استكشف المعارض</span>
+                    <span>{L('استكشف المعارض', 'Exhibitions')}</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/how-it-works" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/how-it-works')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>كيف تعمل المنصة</span>
+                    <span>{L('كيف تعمل المنصة', 'How it works')}</span>
                   </Link>
                 </li>
                 <li>
                   <Link href="/ai-assistant" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>المساعد الذكي</span>
+                    <span>{L('المساعد الذكي', 'Assistant')}</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/about')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>من نحن</span>
+                    <span>{L('من نحن', 'About')}</span>
                   </Link>
                 </li>
               </ul>
@@ -173,33 +178,33 @@ export default function Footer() {
             {/* Column 3: Support Links */}
             <div className="flex flex-col">
               <div className="mb-5 inline-block">
-                <h3 className="text-lg font-bold text-white mb-2">الدعم</h3>
+                <h3 className="text-lg font-bold text-white mb-2">{L('الدعم', 'Support')}</h3>
                 <span className="block w-8 h-[3px] bg-[#FF625B] rounded-full"></span>
               </div>
 
               <ul className="flex flex-col gap-3.5 text-sm sm:text-[15px]">
                 <li>
-                  <Link href="/contact#faq" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/contact#faq')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>الأسئلة الشائعة</span>
+                    <span>{L('الأسئلة الشائعة', 'FAQ')}</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/contact')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>تواصل معنا</span>
+                    <span>{L('تواصل معنا', 'Contact us')}</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/terms" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/terms')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>الشروط والأحكام</span>
+                    <span>{L('الشروط والأحكام', 'Terms')}</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacy" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href={P('/privacy')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>سياسة الخصوصية</span>
+                    <span>{L('سياسة الخصوصية', 'Privacy')}</span>
                   </Link>
                 </li>
               </ul>
@@ -208,12 +213,12 @@ export default function Footer() {
             {/* Column 4: Newsletter Subscription */}
             <div className="flex flex-col">
               <div className="mb-5 inline-block">
-                <h3 className="text-lg font-bold text-white mb-2">النشرة البريدية</h3>
+                <h3 className="text-lg font-bold text-white mb-2">{L('النشرة البريدية', 'Newsletter')}</h3>
                 <span className="block w-8 h-[3px] bg-[#FF625B] rounded-full"></span>
               </div>
 
               <p className="text-[#D5E2F5] text-sm leading-relaxed mb-4 font-normal">
-                يصلك بريد عند نشر معرض جديد.
+                {L('يصلك بريد عند نشر معرض جديد.', 'Get an email when a new exhibition is published.')}
               </p>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-3">
@@ -225,7 +230,7 @@ export default function Footer() {
                       setEmail(e.target.value);
                       if (status !== 'idle') setStatus('idle');
                     }}
-                    placeholder="أدخل بريدك الإلكتروني..."
+                    placeholder={L('أدخل بريدك الإلكتروني...', 'Your email address')}
                     disabled={status === 'loading'}
                     className="w-full bg-[#0B255E]/80 border border-[#1685FF]/35 rounded-xl px-4 py-3 pl-11 text-sm text-white placeholder-[#89A1CC] focus:outline-none focus:border-[#1685FF] focus:ring-2 focus:ring-[#1685FF]/25 transition-all"
                     dir="rtl"
@@ -238,7 +243,7 @@ export default function Footer() {
                   disabled={status === 'loading'}
                   className="w-full py-3.5 px-4 bg-gradient-to-r from-[#0866E8] to-[#1685FF] hover:from-[#0759cc] hover:to-[#0866E8] text-white font-bold rounded-xl text-sm shadow-lg shadow-[#0866E8]/25 hover:shadow-xl hover:shadow-[#1685FF]/40 active:translate-y-0 hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  {status === 'loading' ? 'جاري الاشتراك...' : 'اشترك الآن'}
+                  {status === 'loading' ? L('جاري الاشتراك...', 'Subscribing…') : L('اشترك الآن', 'Subscribe')}
                 </button>
 
                 {/* Status Messages */}
@@ -263,24 +268,24 @@ export default function Footer() {
           {/* Bottom Bar: Horizontal Divider, Copyright, Policy Links, and Scroll To Top */}
           <div className="border-t border-[#1685FF]/20 pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-[#D5E2F5] relative">
             <p className="order-2 sm:order-1 text-[#D5E2F5]">
-              © 2026 بوث هب. جميع الحقوق محفوظة.
+              {L('© 2026 بوث هب. جميع الحقوق محفوظة.', '© 2026 Booth Hub. All rights reserved.')}
             </p>
 
             <div className="flex items-center gap-4 order-1 sm:order-2">
-              <Link href="/privacy" className="hover:text-white transition-colors text-[#D5E2F5]">
-                سياسة الخصوصية
+              <Link href={P('/privacy')} className="hover:text-white transition-colors text-[#D5E2F5]">
+                {L('سياسة الخصوصية', 'Privacy')}
               </Link>
               <span className="text-[#1685FF]/40">|</span>
-              <Link href="/terms" className="hover:text-white transition-colors text-[#D5E2F5]">
-                الشروط والأحكام
+              <Link href={P('/terms')} className="hover:text-white transition-colors text-[#D5E2F5]">
+                {L('الشروط والأحكام', 'Terms')}
               </Link>
 
               {/* Smooth Scroll To Top Button */}
               <button
                 onClick={scrollToTop}
-                aria-label="العودة لأعلى الصفحة"
+                aria-label={L('العودة لأعلى الصفحة', 'Back to top')}
                 className="w-9 h-9 rounded-full bg-[#0866E8]/25 hover:bg-[#0866E8] border border-[#1685FF]/40 text-[#D5E2F5] hover:text-white flex items-center justify-center shadow-md shadow-[#0866E8]/20 hover:shadow-[#1685FF]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ml-2 cursor-pointer"
-                title="العودة لأعلى الصفحة"
+                title={L('العودة لأعلى الصفحة', 'Back to top')}
               >
                 <ArrowUp size={16} />
               </button>

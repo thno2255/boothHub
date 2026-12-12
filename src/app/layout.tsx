@@ -21,6 +21,7 @@ export const metadata: Metadata = {
     images: [{ url: "/branding/logo.png", width: 1200, height: 630, alt: "بوث هب" }],
   },
   twitter: { card: "summary_large_image" },
+  alternates: { languages: { ar: "/", en: "/en" } },
 };
 
 export const viewport: Viewport = {
@@ -31,7 +32,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme before the first paint, so dark mode doesn't flash white
-const themeScript = `(function(){try{var t=localStorage.getItem('bh_theme');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')}catch(e){}})()`;
+const themeScript = `(function(){var h=document.documentElement;try{var p=location.pathname;if(p==='/en'||p.indexOf('/en/')===0){h.lang='en';h.dir='ltr'}}catch(e){}try{var t=localStorage.getItem('bh_theme');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)h.classList.add('dark')}catch(e){}})()`;
 
 export default function RootLayout({
   children,

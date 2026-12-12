@@ -1,5 +1,7 @@
 "use client"
 import Link from 'next/link';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr } from '@/lib/i18n';
 import { Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Mail, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
@@ -7,6 +9,8 @@ import { signIn, resendConfirmationEmail, verifyLoginCode, resendLoginCode } fro
 import { normalizeDigits } from '@/lib/validation';
 
 export default function Login() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   const router = useRouter();
   
   // Password State
@@ -47,9 +51,9 @@ export default function Login() {
     try {
       const res = await verifyLoginCode(formData);
       if (res.success && res.redirectUrl) goNext(res.redirectUrl);
-      else setErrorMessage(res.error || 'الرمز غير صحيح');
+      else setErrorMessage(res.error || L('الرمز غير صحيح', 'The code is incorrect'));
     } catch {
-      setErrorMessage('حدث خطأ غير متوقع');
+      setErrorMessage(L('حدث خطأ غير متوقع', 'Something went wrong'));
     } finally {
       setIsLoading(false);
     }
@@ -61,10 +65,10 @@ export default function Login() {
     const res = await resendLoginCode(emailValue);
     setIsResending(false);
     if (res.success) {
-      setSuccessMessage('أرسلنا رمزاً جديداً، ولم يعد الرمز السابق صالحاً.');
+      setSuccessMessage(L('أرسلنا رمزاً جديداً، ولم يعد الرمز السابق صالحاً.', 'We sent a new code. The previous one no longer works.'));
       setCooldown(60);
     } else {
-      setErrorMessage(res.error || 'تعذّر إرسال الرمز');
+      setErrorMessage(res.error || L('تعذّر إرسال الرمز', 'Couldn\'t send the code'));
     }
   };
 
@@ -76,9 +80,9 @@ export default function Login() {
 
       if (errorParam) {
         if (errorParam.includes('expired') || errorParam.includes('otp_expired')) {
-          setErrorMessage('انتهت صلاحية رابط التحقق، يرجى طلب رابط جديد أو تسجيل الدخول.');
+          setErrorMessage(L('انتهت صلاحية رابط التحقق، يرجى طلب رابط جديد أو تسجيل الدخول.', 'The verification link has expired. Request a new one or sign in.'));
         } else if (errorParam.includes('access_denied') || errorParam.includes('invalid') || errorParam.includes('failed')) {
-          setErrorMessage('رابط التحقق غير صالح أو تم استخدامه مسبقاً.');
+          setErrorMessage(L('رابط التحقق غير صالح أو تم استخدامه مسبقاً.', 'The verification link is invalid or has already been used.'));
         } else {
           setErrorMessage(decodeURIComponent(errorParam));
         }
@@ -91,7 +95,7 @@ export default function Login() {
   // Resend confirmation email
   const handleResend = async () => {
     if (!emailValue || !emailValue.includes('@')) {
-      setErrorMessage('يرجى إدخال بريدك الإلكتروني في الحقل أدناه أولاً لإعادة إرسال رابط التفعيل');
+      setErrorMessage(L('يرجى إدخال بريدك الإلكتروني في الحقل أدناه أولاً لإعادة إرسال رابط التفعيل', 'Enter your email below first, then resend the activation link'));
       return;
     }
     setIsResending(true);
@@ -99,12 +103,12 @@ export default function Login() {
       const res = await resendConfirmationEmail(emailValue);
       if (res.success) {
         setErrorMessage(null);
-        setSuccessMessage(res.message || 'تم إرسال رابط تأكيد جديد إلى بريدك بنجاح.');
+        setSuccessMessage(res.message || L('تم إرسال رابط تأكيد جديد إلى بريدك بنجاح.', 'We sent a new confirmation link to your email.'));
       } else {
-        setErrorMessage(res.error || 'فشل إرسال رابط التفعيل');
+        setErrorMessage(res.error || L('فشل إرسال رابط التفعيل', 'Couldn\'t send the activation link'));
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'حدث خطأ أثناء إعادة إرسال الرابط');
+      setErrorMessage(err.message || L('حدث خطأ أثناء إعادة إرسال الرابط', 'Something went wrong while resending the link'));
     } finally {
       setIsResending(false);
     }
@@ -123,7 +127,7 @@ export default function Login() {
     try {
       const res = await signIn(formData);
       if (!res.success) {
-        setErrorMessage(res.error || 'فشل تسجيل الدخول');
+        setErrorMessage(res.error || L('فشل تسجيل الدخول', 'Sign-in failed'));
       } else if (res.needsCode) {
         setStep('code');
         setCode('');
@@ -133,7 +137,7 @@ export default function Login() {
         goNext(res.redirectUrl);
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'حدث خطأ غير متوقع');
+      setErrorMessage(err.message || L('حدث خطأ غير متوقع', 'Something went wrong'));
     } finally {
       setIsLoading(false);
     }
@@ -151,20 +155,20 @@ export default function Login() {
           <div className="absolute bottom-28 left-[10%] w-3 h-3 rounded-full bg-[#FF6D5C]/30"></div>
         </div>
         <div className="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md p-8 md:p-10 rounded-3xl shadow-xl border border-slate-100 text-center">
-          <Link href="/" className="inline-block mb-6 group" aria-label="بوث هب | Booth Hub">
+          <Link href={localePath(lang, '/')} className="inline-block mb-6 group" aria-label="بوث هب | Booth Hub">
             <img 
               src="/branding/logo.png?v=3" 
               alt="بوث هب | Booth Hub" 
               className="h-16 w-auto object-contain mx-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-sm"
             />
           </Link>
-          <h2 className="text-3xl font-extrabold text-[#102E70] mb-4 tracking-tight">مرحباً بك في بوث هب</h2>
+          <h2 className="text-3xl font-extrabold text-[#102E70] mb-4 tracking-tight">{L(L('مرحباً بك في بوث هب', 'Welcome to Booth Hub'), 'Welcome to Booth Hub')}</h2>
           <p className="text-[#65789A] text-base leading-relaxed mb-6 font-normal">
-            سجّل دخولك لمتابعة معارضك وحجوزاتك.
+            {L(L('سجّل دخولك لمتابعة معارضك وحجوزاتك.', 'Sign in to follow your exhibitions and bookings.'), 'Sign in to follow your exhibitions and bookings.')}
           </p>
           <div className="inline-flex items-center gap-2 bg-[#F8FAFC] px-4 py-2.5 rounded-2xl text-xs font-semibold text-[#102E70] border border-[#0868E9]/15 shadow-sm">
             <ShieldCheck size={16} className="text-[#0868E9]" />
-            <span>منصة موثوقة لحجز وإدارة المعارض والبوثات</span>
+            <span>{L(L('منصة موثوقة لحجز وإدارة المعارض والبوثات', 'A trusted platform for exhibition booths'), 'A trusted platform for exhibition booths')}</span>
           </div>
         </div>
       </div>
@@ -172,14 +176,14 @@ export default function Login() {
       {/* Form Side */}
       <div className="flex-1 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-24">
         <div className="w-full max-w-sm mx-auto">
-          <Link href="/" className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
+          <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
             <ArrowRight size={16} />
-            <span>العودة للرئيسية</span>
+            <span>{L(L('العودة للرئيسية', 'Back to home'), 'Back to home')}</span>
           </Link>
 
           {/* Official Booth Hub Logo above form title (visible on all screen sizes) */}
           <div className="mb-6">
-            <Link href="/" className="inline-block group" aria-label="بوث هب | Booth Hub">
+            <Link href={localePath(lang, '/')} className="inline-block group" aria-label="بوث هب | Booth Hub">
               <img 
                 src="/branding/logo.png?v=3" 
                 alt="بوث هب | Booth Hub" 
@@ -188,11 +192,13 @@ export default function Login() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{step === 'code' ? 'رمز التحقق' : 'تسجيل الدخول'}</h1>
+          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{step === 'code' ? L('رمز التحقق', 'Verification code') : L('تسجيل الدخول', 'Sign in')}</h1>
           <p className="text-[#65789A] text-sm mb-6">
             {step === 'code'
-              ? <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#102E70]">{emailValue}</span>. إن لم تجده، فتحقق من مجلد الرسائل غير المرغوب فيها.</>
-              : 'أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى حسابك'}
+              ? (lang === 'en'
+                ? <>We sent a 6-digit code to <span className="font-bold text-[#102E70]">{emailValue}</span>. If you can&apos;t find it, check your spam folder.</>
+                : <>أرسلنا رمزاً من 6 أرقام إلى <span dir="ltr" className="font-bold text-[#102E70]">{emailValue}</span>. إن لم تجده، فتحقق من مجلد الرسائل غير المرغوب فيها.</>)
+              : L('أدخل بريدك الإلكتروني وكلمة المرور للدخول إلى حسابك', 'Enter your email and password to sign in')}
           </p>
 
           {/* Feedback Messages */}
@@ -204,7 +210,7 @@ export default function Login() {
               </div>
               {step === 'password' && (errorMessage.includes('تأكيد') || errorMessage.includes('رابط التحقق')) && (
                 <div className="pt-2 border-t border-red-200/60 flex items-center justify-between">
-                  <span className="text-[11px] text-red-600">لم تصلك الرسالة أو انتهت صلاحيتها؟</span>
+                  <span className="text-[11px] text-red-600">{L(L('لم تصلك الرسالة أو انتهت صلاحيتها؟', 'Didn\'t get the email, or did it expire?'), 'Didn\'t get the email, or did it expire?')}</span>
                   <button
                     type="button"
                     onClick={handleResend}
@@ -212,7 +218,7 @@ export default function Login() {
                     className="text-xs font-bold text-[#0868E9] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     {isResending && <Loader2 size={13} className="animate-spin" />}
-                    <span>إعادة إرسال رابط التفعيل</span>
+                    <span>{L(L('إعادة إرسال رابط التفعيل', 'Resend activation link'), 'Resend activation link')}</span>
                   </button>
                 </div>
               )}
@@ -236,7 +242,7 @@ export default function Login() {
                 autoComplete="one-time-code"
                 autoFocus
                 required
-                aria-label="رمز التحقق"
+                aria-label={L(L('رمز التحقق', 'Verification code'), 'Verification code')}
                 placeholder="••••••"
                 dir="ltr"
                 className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-4 text-center font-mono text-2xl tracking-[0.5em] text-[#102E70] focus:border-[#0868E9] focus:outline-none focus:ring-1 focus:ring-[#0868E9]"
@@ -247,17 +253,17 @@ export default function Login() {
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0868E9] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#0868E9]/20 transition-colors hover:bg-[#0868E9]/90 disabled:opacity-60"
               >
                 {isLoading && <Loader2 size={18} className="animate-spin" />}
-                <span>{isLoading ? 'جاري التحقق...' : 'تأكيد الدخول'}</span>
+                <span>{isLoading ? L('جاري التحقق...', 'Checking…') : L('تأكيد الدخول', 'Confirm')}</span>
               </button>
               <div className="flex items-center justify-between text-sm">
                 <button type="button" onClick={() => { setStep('password'); setErrorMessage(null); setSuccessMessage(null); }}
                   className="h-11 font-semibold text-[#65789A] hover:text-[#102E70]">
-                  رجوع
+                  {L(L('رجوع', 'Back'), 'Back')}
                 </button>
                 <button type="button" onClick={handleResendCode} disabled={isResending || cooldown > 0}
                   className="inline-flex h-11 items-center gap-1.5 font-bold text-[#0868E9] disabled:text-slate-400">
                   {isResending && <Loader2 size={14} className="animate-spin" />}
-                  {cooldown > 0 ? `إعادة الإرسال بعد ${cooldown} ث` : 'أرسل رمزاً جديداً'}
+                  {cooldown > 0 ? (lang === 'en' ? `Resend in ${cooldown}s` : `إعادة الإرسال بعد ${cooldown} ث`) : L('أرسل رمزاً جديداً', 'Send a new code')}
                 </button>
               </div>
             </form>
@@ -266,7 +272,7 @@ export default function Login() {
           {/* EMAIL & PASSWORD LOGIN FORM */}
           <form className={`flex flex-col gap-5 ${step === 'code' ? 'hidden' : ''}`} onSubmit={handleEmailSubmit}>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">البريد الإلكتروني</label>
+              <label className="text-xs font-bold text-[#102E70]">{L(L('البريد الإلكتروني', 'Email'), 'Email')}</label>
               <div className="relative">
                 <input 
                   type="email" 
@@ -284,9 +290,9 @@ export default function Login() {
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#102E70]">كلمة المرور</label>
-                <Link href="/forgot-password" className="text-xs text-[#0868E9] hover:underline">
-                  نسيت كلمة المرور؟
+                <label className="text-xs font-bold text-[#102E70]">{L(L('كلمة المرور', 'Password'), 'Password')}</label>
+                <Link href={localePath(lang, '/forgot-password')} className="text-xs text-[#0868E9] hover:underline">
+                  {L(L('نسيت كلمة المرور؟', 'Forgot password?'), 'Forgot password?')}
                 </Link>
               </div>
               <div className="relative">
@@ -303,7 +309,7 @@ export default function Login() {
                   type="button"
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102E70]"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  aria-label={showPassword ? L('إخفاء كلمة المرور', 'Hide password') : L('إظهار كلمة المرور', 'Show password')}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -318,14 +324,14 @@ export default function Login() {
               }`}
             >
               {isLoading && <Loader2 size={18} className="animate-spin" />}
-              <span>{isLoading ? 'جاري التحقق...' : 'متابعة'}</span>
+              <span>{isLoading ? L('جاري التحقق...', 'Checking…') : L('متابعة', 'Continue')}</span>
             </button>
           </form>
 
           <div className="mt-8 text-center text-sm text-[#65789A]">
-            ليس لديك حساب بعد؟{' '}
-            <Link href="/register" className="text-[#0868E9] font-bold hover:underline">
-              إنشاء حساب جديد
+            {L(L('ليس لديك حساب بعد؟', 'Don\'t have an account?'), 'Don\'t have an account?')}{' '}
+            <Link href={localePath(lang, '/register')} className="text-[#0868E9] font-bold hover:underline">
+              {L(L('إنشاء حساب جديد', 'Create an account'), 'Create an account')}
             </Link>
           </div>
         </div>

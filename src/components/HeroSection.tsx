@@ -2,9 +2,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Users, Settings, Calendar, MessageCircle } from 'lucide-react';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr, fmtDate } from '@/lib/i18n';
 import { motion } from 'framer-motion';
 
 export default function HeroSection() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-white via-[#F6F9FF] to-[#EEF5FF] pt-8 pb-16 lg:pt-14 lg:pb-24">
       
@@ -46,9 +50,9 @@ export default function HeroSection() {
               className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-bold leading-normal mb-5 space-y-2 sm:space-y-3"
               style={{ letterSpacing: 'normal', fontSynthesis: 'none' }}
             >
-              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>مساحتك في</span>
-              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>المعرض القادم</span>
-              <span className="text-[#0868E9] block" style={{ letterSpacing: 'normal' }}>تبدأ من هنا</span>
+              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>{L('مساحتك في', 'Your space at')}</span>
+              <span className="text-[#102E70] block pb-1 sm:pb-2" style={{ letterSpacing: 'normal' }}>{L('المعرض القادم', 'the next exhibition')}</span>
+              <span className="text-[#0868E9] block" style={{ letterSpacing: 'normal' }}>{L('تبدأ من هنا', 'starts here')}</span>
             </motion.h1>
 
             {/* Description Paragraph */}
@@ -58,7 +62,7 @@ export default function HeroSection() {
               transition={{ delay: 0.25, duration: 0.6 }}
               className="text-[15px] sm:text-[16px] md:text-[17px] text-[#65789A] leading-[1.8] max-w-xl mb-8 font-normal"
             >
-              تصفّح المعارض القادمة، واختر بوثك من مخطط القاعة، وأرسل طلب الحجز للمنظم مباشرة.
+              {L('تصفّح المعارض القادمة، واختر بوثك من مخطط القاعة، وأرسل طلب الحجز للمنظم مباشرة.', 'Browse upcoming exhibitions, pick your booth on the hall plan, and send your request straight to the organizer.')}
             </motion.p>
 
             {/* Action Buttons */}
@@ -71,10 +75,10 @@ export default function HeroSection() {
               
               {/* Primary Button: Explore Exhibitions */}
               <Link 
-                href="/explore" 
+                href={localePath(lang, '/explore')} 
                 className="group px-7 py-3.5 sm:px-8 sm:py-4 bg-[#0868E9] text-white rounded-2xl font-bold text-[15px] hover:bg-[#0759c9] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-[#0868E9]/25 flex items-center justify-center gap-3"
               >
-                <span>استكشف المعارض</span>
+                <span>{L('استكشف المعارض', 'Browse exhibitions')}</span>
                 <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
               </Link>
 
@@ -84,7 +88,7 @@ export default function HeroSection() {
                 className="px-6 py-3.5 sm:px-7 sm:py-4 bg-white text-[#102E70] border border-[#0868E9]/40 rounded-2xl font-bold text-[15px] hover:border-[#0868E9] hover:bg-[#F4F8FF] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-sm flex items-center justify-center gap-2.5"
               >
                 <MessageCircle size={18} className="text-[#FF6D5C] shrink-0" />
-                <span>المساعد الذكي</span>
+                <span>{L('المساعد الذكي', 'Assistant')}</span>
               </Link>
             </motion.div>
 
@@ -109,7 +113,7 @@ export default function HeroSection() {
               <div className="relative aspect-[3/2] w-full">
                 <Image 
                   src="/images/boothhub-hero.jpg" 
-                  alt="جناح بوث هب في قاعة معارض سعودية - Booth Hub"
+                  alt={L('جناح بوث هب في قاعة معارض سعودية', 'Booth Hub stand in a Saudi exhibition hall')}
                   fill
                   priority
                   className="object-cover object-center transform hover:scale-[1.015] transition-transform duration-700 ease-out"
@@ -139,10 +143,10 @@ export default function HeroSection() {
                 <Users size={24} />
               </div>
               <h3 className="text-lg font-bold text-[#102E70] mb-2">
-                للعارضين
+                {L('للعارضين', 'For exhibitors')}
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">
-                اختر البوث وأرسل طلبك، وتابع رد المنظم من لوحتك.
+                {L('اختر البوث وأرسل طلبك، وتابع رد المنظم من لوحتك.', 'Choose a booth, send your request, and follow the organizer\'s reply from your dashboard.')}
               </p>
             </motion.div>
 
@@ -157,10 +161,10 @@ export default function HeroSection() {
                 <Settings size={24} />
               </div>
               <h3 className="text-lg font-bold text-[#102E70] mb-2">
-                للمنظمين
+                {L('للمنظمين', 'For organizers')}
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">
-                أنشئ معرضك وارسم مخطط القاعة واستقبل طلبات الحجز.
+                {L('أنشئ معرضك وارسم مخطط القاعة واستقبل طلبات الحجز.', 'Create your exhibition, draw the hall plan, and receive booking requests.')}
               </p>
             </motion.div>
 
@@ -175,10 +179,10 @@ export default function HeroSection() {
                 <Calendar size={24} />
               </div>
               <h3 className="text-lg font-bold text-[#102E70] mb-2">
-                كل المعارض في صفحة واحدة
+                {L('كل المعارض في صفحة واحدة', 'All exhibitions in one place')}
               </h3>
               <p className="text-sm text-[#65789A] leading-relaxed mt-auto">
-                ابحث بالمدينة أو بنوع النشاط.
+                {L('ابحث بالمدينة أو بنوع النشاط.', 'Search by city or business type.')}
               </p>
             </motion.div>
 

@@ -135,3 +135,8 @@ body {
 .dark [class*='bg-[radial-gradient(ellipse_at_center,rgba(255,255,255'] { opacity: 0.06 !important; }
 .dark :is([class*='border-[#E'], [class*='border-[#D']) { border-color: #1f2a3d !important; }
 .dark :is([class*='text-[#65'], [class*='text-[#71'], [class*='text-[#5B'], [class*='text-[#4A']) { color: #a3b1c6 !important; }
+
+/* English pages: components written for RTL often hard-code text-right */
+.lang-en :where(.text-right) { text-align: left; }
+/* English pages: direction arrows point the reading way */
+.lang-en :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-move-left, .lucide-move-right) { scale: -1 1; }

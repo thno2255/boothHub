@@ -2,9 +2,13 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr, fmtDate } from '@/lib/i18n';
 import { motion } from 'framer-motion';
 
 export default function CTASection() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   return (
     <section className="relative py-24 lg:py-28 text-white overflow-hidden bg-gradient-to-b from-[#0868E9] via-[#0755C5] to-[#091D49]">
       
@@ -59,9 +63,9 @@ export default function CTASection() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="text-3xl sm:text-4xl lg:text-[44px] font-bold leading-tight tracking-tight mb-5 drop-shadow-sm text-white"
         >
-          <span className="text-white">هل أنت مستعد للبدء مع </span>
-          <span className="text-[#FF6D5C]">بوث هب</span>
-          <span className="text-white">؟</span>
+          <span className="text-white">{L('هل أنت مستعد للبدء مع ', 'Ready to get started with ')}</span>
+          <span className="text-[#FF6D5C]">{L('بوث هب', 'Booth Hub')}</span>
+          <span className="text-white">{L('؟', '?')}</span>
         </motion.h2>
 
         {/* Description */}
@@ -72,7 +76,7 @@ export default function CTASection() {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="text-white/90 text-base sm:text-lg leading-relaxed mb-10 max-w-2xl mx-auto font-normal"
         >
-          سجّل عارضاً لتحجز بوثك، أو منظِّماً لتعرض معرضك.
+          {L('سجّل عارضاً لتحجز بوثك، أو منظِّماً لتعرض معرضك.', 'Sign up as an exhibitor to book a booth, or as an organizer to list your exhibition.')}
         </motion.p>
 
         {/* Action Buttons */}
@@ -85,19 +89,19 @@ export default function CTASection() {
         >
           {/* Button 1: Explore Exhibitions (White bg, Dark Navy text, RTL arrow) */}
           <Link 
-            href="/explore" 
+            href={localePath(lang, '/explore')} 
             className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-white text-[#102E70] rounded-2xl font-bold text-[15px] sm:text-base hover:bg-white/95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-black/10 flex items-center justify-center gap-3 group"
           >
-            <span>استكشف المعارض</span>
+            <span>{L('استكشف المعارض', 'Browse exhibitions')}</span>
             <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
           </Link>
 
           {/* Button 2: Register New Account (Coral #FF6D5C bg, White text) */}
           <Link 
-            href="/register" 
+            href={localePath(lang, '/register')} 
             className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-[#FF6D5C] text-white rounded-2xl font-bold text-[15px] sm:text-base hover:bg-[#FF6D5C]/90 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-[#FF6D5C]/25 flex items-center justify-center gap-3 group"
           >
-            <span>إنشاء حساب جديد</span>
+            <span>{L('إنشاء حساب جديد', 'Create an account')}</span>
             <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
           </Link>
         </motion.div>

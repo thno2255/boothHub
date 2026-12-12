@@ -6,6 +6,8 @@ import { isBookingClosed } from '@/lib/exhibition-dates';
 import Image from 'next/image';
 import { ArrowLeft, MapPin, Calendar, Store, Settings, UtensilsCrossed, BookOpen, Layers, Building2, Landmark, HeartPulse, Coffee, Shirt, Tag, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLang } from '@/lib/use-lang';
+import { localePath, tr, fmtDate } from '@/lib/i18n';
 import { Exhibition } from '@/app/actions/exhibitions';
 
 interface FeaturedExhibitionsProps {
@@ -13,6 +15,8 @@ interface FeaturedExhibitionsProps {
 }
 
 export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitionsProps) {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   // Take top 3 exhibitions or display empty message
   const featured = exhibitions.slice(0, 3);
 
@@ -105,13 +109,13 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
 
           {/* Heading: Alexandria Bold */}
           <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-bold leading-tight tracking-tight mb-3">
-            <span className="text-[#102E70]">اكتشف المعارض </span>
-            <span className="text-[#0868E9]">المتاحة</span>
+            <span className="text-[#102E70]">{L('اكتشف المعارض ', 'Discover ')}</span>
+            <span className="text-[#0868E9]">{L('المتاحة', 'open exhibitions')}</span>
           </h2>
 
           {/* Subtitle */}
           <p className="text-[#71809D] text-base sm:text-[17px] leading-relaxed">
-            تصفح المعارض الحالية واختر المساحة التي تناسب نشاطك التجاري.
+            {L('تصفح المعارض الحالية واختر المساحة التي تناسب نشاطك التجاري.', 'See what\'s open now and pick the space that suits your business.')}
           </p>
         </div>
 
@@ -119,8 +123,8 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
         {featured.length === 0 ? (
           <div className="text-center py-16 bg-white border border-[#E2E8F0] rounded-3xl p-8 max-w-md mx-auto shadow-sm">
             <Store className="w-12 h-12 text-[#65789A] mx-auto mb-3 opacity-60" />
-            <p className="text-lg font-bold text-[#102E70] mb-1">لا توجد معارض متاحة حاليًا.</p>
-            <p className="text-sm text-[#71809D]">تظهر المعارض هنا فور نشرها.</p>
+            <p className="text-lg font-bold text-[#102E70] mb-1">{L('لا توجد معارض متاحة حاليًا.', 'No exhibitions are open right now.')}</p>
+            <p className="text-sm text-[#71809D]">{L('تظهر المعارض هنا فور نشرها.', 'Exhibitions appear here as soon as they\'re published.')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7 items-stretch">
@@ -129,7 +133,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
               const available = ex.available_booths ?? 0;
               const bookingClosed = isBookingClosed(ex);
                 const isSoldOut = bookingClosed || available === 0;
-                const unavailableLabel = bookingClosed ? 'الحجز مغلق' : 'مكتمل الحجز';
+                const unavailableLabel = bookingClosed ? L('الحجز مغلق', 'Booking closed') : L('مكتمل الحجز', 'Fully booked');
 
               return (
                 <motion.div
@@ -170,7 +174,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       ) : (
                         <span className="inline-flex items-center gap-1.5 bg-[#10B981] text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-[#10B981]/30">
                           <Store size={13} className="shrink-0" />
-                          <span>{available} بوث متاح</span>
+                          <span>{lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}</span>
                         </span>
                       )}
                     </div>
@@ -196,27 +200,27 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       {/* Dates */}
                       <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                         <Calendar size={17} className="text-[#0868E9] shrink-0" />
-                        <span className="truncate font-medium">{formatDate(ex.start_date)} إلى {formatDate(ex.end_date)}</span>
+                        <span className="truncate font-medium">{fmtDate(lang, ex.start_date)} {lang === 'en' ? 'to' : 'إلى'} {fmtDate(lang, ex.end_date)}</span>
                       </div>
 
                       {/* Booths Count */}
                       <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                         <Store size={17} className="text-[#0868E9] shrink-0" />
                         <span className="font-medium">
-                          {isSoldOut ? unavailableLabel : `${available} بوث متاح`}
+                          {isSoldOut ? unavailableLabel : lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}
                         </span>
                       </div>
                     </div>
 
                     {/* Action Button: Explore Floorplan & Details */}
                     <Link
-                      href={`/explore/${ex.id}`}
+                      href={localePath(lang, `/explore/${ex.id}`)}
                       className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 bg-[#0868E9] text-white font-bold rounded-2xl text-sm sm:text-[15px] hover:bg-[#0759c9] hover:shadow-lg hover:shadow-[#0868E9]/25 active:translate-y-0 hover:-translate-y-0.5 transition-all duration-200 group/btn mt-auto"
                     >
                       <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 group-hover/btn:bg-white/25 transition-colors">
                         <ArrowLeft size={14} className="transform group-hover/btn:-translate-x-0.5 transition-transform" />
                       </span>
-                      <span>استعراض المخطط والتفاصيل</span>
+                      <span>{L('استعراض المخطط والتفاصيل', 'View plan and details')}</span>
                     </Link>
 
                   </div>
@@ -231,10 +235,10 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
           <div className="flex items-center gap-4 w-full max-w-xl justify-center">
             <span className="h-px bg-gradient-to-l from-[#0868E9]/25 to-transparent flex-grow"></span>
             <Link
-              href="/explore"
+              href={localePath(lang, '/explore')}
               className="inline-flex items-center gap-2 text-[#0868E9] hover:text-[#102E70] font-semibold text-base transition-colors group shrink-0"
             >
-              <span>عرض جميع المعارض المتاحة</span>
+              <span>{L('عرض جميع المعارض المتاحة', 'See all exhibitions')}</span>
               <ArrowLeft size={17} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
             </Link>
             <span className="h-px bg-gradient-to-r from-[#0868E9]/25 to-transparent flex-grow"></span>

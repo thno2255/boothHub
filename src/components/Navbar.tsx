@@ -4,6 +4,8 @@ import { usePathname } from 'next/navigation';
 import { Menu, X, Bell, User, LogOut, Settings, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import ThemeToggle from '@/components/ThemeToggle';
+import LanguageSwitch from '@/components/LanguageSwitch';
+import { langFromPath, localePath, tr, dirOf } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase/client';
 import { signOut } from '@/app/actions/auth';
 
@@ -19,11 +21,14 @@ export default function Navbar() {
 
   const userDropdownRef = useRef<HTMLDivElement>(null);
 
+  const lang = langFromPath(pathname);
+  const L = (ar: string, en: string) => tr(lang, ar, en);
+  const base = lang === 'en' ? pathname.replace(/^\/en/, '') || '/' : pathname;
   const navLinks = [
-    { href: '/', label: 'الرئيسية', isActive: pathname === '/' },
-    { href: '/explore', label: 'استكشاف المعارض', isActive: pathname === '/explore' || pathname.startsWith('/explore/') },
-    { href: '/how-it-works', label: 'كيف تعمل المنصة؟', isActive: pathname === '/how-it-works' || pathname.startsWith('/how-it-works/') },
-    { href: '/about', label: 'من نحن', isActive: pathname === '/about' || pathname.startsWith('/about/') },
+    { href: localePath(lang, '/'), label: L('الرئيسية', 'Home'), isActive: base === '/' },
+    { href: localePath(lang, '/explore'), label: L('استكشاف المعارض', 'Exhibitions'), isActive: base === '/explore' || base.startsWith('/explore/') },
+    { href: localePath(lang, '/how-it-works'), label: L('كيف تعمل المنصة؟', 'How it works'), isActive: base === '/how-it-works' },
+    { href: localePath(lang, '/about'), label: L('من نحن', 'About'), isActive: base === '/about' },
   ];
 
   useEffect(() => {
@@ -113,10 +118,10 @@ export default function Navbar() {
   const isOrganizer = profile?.account_type === 'organizer' || user?.user_metadata?.account_type === 'organizer';
   const dashboardUrl = isOrganizer ? '/dashboard/organizer' : '/dashboard/exhibitor';
   const roleLabel = isAdmin
-    ? 'إدارة المنصة' 
+    ? L('إدارة المنصة', 'Platform admin')
     : isOrganizer 
-      ? 'منظم معارض' 
-      : 'عارض';
+      ? L('منظم معارض', 'Organizer')
+      : L('عارض', 'Exhibitor');
 
   // Handle clean sign out
   const handleSignOut = async () => {
@@ -144,7 +149,7 @@ export default function Navbar() {
         
         {/* Right side (RTL): Booth Hub Official Logo */}
         <div className="flex items-center">
-          <Link href="/" className="flex items-center group py-1" aria-label="بوث هب | Booth Hub">
+          <Link href={localePath(lang, '/')} className="flex items-center group py-1" aria-label="بوث هب | Booth Hub">
             <img 
               src="/branding/logo.png?v=3" 
               alt="بوث هب | Booth Hub" 
@@ -178,13 +183,14 @@ export default function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3.5">
           {!loading && user ? (
             <>
+              <LanguageSwitch className="hidden sm:inline-flex" />
               <ThemeToggle className="hidden sm:inline-flex" />
               {/* Notifications: opens the notifications section of the user's dashboard */}
               <Link
                 href={isOrganizer ? '/dashboard/organizer?tab=notifications' : '/dashboard/exhibitor#notifications'}
                 className="w-10 h-10 flex items-center justify-center text-[#65789A] hover:text-[#0868E9] hover:bg-[#F4F8FF] rounded-xl border border-[#E2E8F0] transition-colors relative"
-                title="الإشعارات"
-                aria-label={unread ? `الإشعارات: ${unread} غير مقروءة` : 'الإشعارات'}
+                title={L('الإشعارات', 'Notifications')}
+                aria-label={unread ? L(`الإشعارات: ${unread} غير مقروءة`, `Notifications: ${unread} unread`) : L('الإشعارات', 'Notifications')}
               >
                 <Bell size={18} />
                 {unread > 0 && <span className="absolute -top-1 -left-1 min-w-5 h-5 px-1 bg-[#FF6D5C] rounded-full ring-2 ring-white text-[10px] font-bold leading-5 text-white text-center">{unread > 9 ? '9+' : unread}</span>}
@@ -198,14 +204,14 @@ export default function Navbar() {
                   aria-expanded={isUserDropdownOpen}
                   aria-haspopup="true"
                   aria-controls="user-account-dropdown"
-                  aria-label="قائمة حساب المستخدم"
+                  aria-label={L('قائمة حساب المستخدم', 'Account menu')}
                   className="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 bg-[#F4F8FF] hover:bg-[#EAF2FF] active:bg-[#E2EDFF] rounded-xl border border-[#E2E8F0] transition-all duration-150 cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-[#0868E9]/40"
                 >
                   <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#102E70] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
                     {profile?.full_name ? profile.full_name.charAt(0) : <User size={14} />}
                   </div>
                   <span className="text-xs sm:text-sm font-semibold text-[#102E70] max-w-[85px] sm:max-w-[130px] md:max-w-[180px] truncate">
-                    {profile?.full_name || 'حسابي'}
+                    {profile?.full_name || L('حسابي', 'My account')}
                   </span>
                   <ChevronDown 
                     size={14} 
@@ -220,13 +226,13 @@ export default function Navbar() {
                     role="menu"
                     aria-orientation="vertical"
                     className="absolute left-0 mt-2 w-56 sm:w-64 max-w-[calc(100vw-2rem)] bg-white border border-[#E2E8F0] rounded-2xl shadow-xl shadow-[#102E70]/10 py-2 z-[100] animate-in fade-in zoom-in-95 duration-150 origin-top-left"
-                    dir="rtl"
+                    dir={dirOf(lang)}
                   >
                     {/* User profile card in dropdown */}
                     <div className="px-4 py-2.5 border-b border-[#E2E8F0]/80 mb-1">
-                      <p className="text-xs text-[#65789A]">مرحباً بك</p>
+                      <p className="text-xs text-[#65789A]">{L('مرحباً بك', 'Welcome')}</p>
                       <p className="text-sm font-bold text-[#102E70] truncate mt-0.5">
-                        {profile?.full_name || user?.user_metadata?.full_name || 'مستخدم بوث هب'}
+                        {profile?.full_name || user?.user_metadata?.full_name || L('مستخدم بوث هب', 'Booth Hub user')}
                       </p>
                       {user?.email && (
                         <p className="text-xs text-[#65789A] truncate mt-0.5" dir="ltr">
@@ -247,7 +253,7 @@ export default function Navbar() {
                           className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-bold transition-colors"
                         >
                           <ShieldCheck size={16} className="text-[#0868E9]" />
-                          <span>لوحة الإدارة</span>
+                          <span>{L('لوحة الإدارة', 'Admin panel')}</span>
                         </Link>
                       )}
                       <Link 
@@ -257,7 +263,7 @@ export default function Navbar() {
                         className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-medium transition-colors"
                       >
                         <Settings size={16} className="text-[#0868E9]" />
-                        <span>لوحة التحكم</span>
+                        <span>{L('لوحة التحكم', 'Dashboard')}</span>
                       </Link>
                       <Link
                         href="/dashboard/account"
@@ -266,7 +272,7 @@ export default function Navbar() {
                         className="flex items-center gap-2.5 px-3 py-2 text-[#102E70] hover:bg-[#F4F8FF] rounded-xl text-sm font-medium transition-colors"
                       >
                         <User size={16} className="text-[#0868E9]" />
-                        <span>حسابي</span>
+                        <span>{L('حسابي', 'My account')}</span>
                       </Link>
                       
                       <button 
@@ -276,7 +282,7 @@ export default function Navbar() {
                         className="flex items-center gap-2.5 px-3 py-2 text-[#FF6D5C] hover:bg-red-50 rounded-xl text-sm font-medium w-full text-right transition-colors cursor-pointer"
                       >
                         <LogOut size={16} />
-                        <span>تسجيل الخروج</span>
+                        <span>{L('تسجيل الخروج', 'Sign out')}</span>
                       </button>
                     </div>
                   </div>
@@ -285,22 +291,23 @@ export default function Navbar() {
             </>
           ) : !loading ? (
             <>
+              <LanguageSwitch className="hidden sm:inline-flex" />
               <ThemeToggle className="hidden sm:inline-flex" />
 
               {/* Login button: White with blue border */}
               <Link 
-                href="/login" 
+                href={localePath(lang, '/login')} 
                 className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-white text-[#102E70] border border-[#0868E9] rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#F4F8FF] hover:border-[#102E70] transition-all duration-200 shadow-sm"
               >
-                تسجيل الدخول
+                {L('تسجيل الدخول', 'Sign in')}
               </Link>
 
               {/* Register button: Coral with white text */}
               <Link 
-                href="/register" 
+                href={localePath(lang, '/register')} 
                 className="hidden sm:inline-flex px-3.5 sm:px-5 py-2 sm:py-2.5 bg-[#FF6D5C] text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-[#FF6D5C]/90 transition-all duration-200 shadow-sm shadow-[#FF6D5C]/20"
               >
-                إنشاء حساب
+                {L('إنشاء حساب', 'Sign up')}
               </Link>
             </>
           ) : null}
@@ -313,7 +320,7 @@ export default function Navbar() {
               setIsMenuOpen(!isMenuOpen);
               setIsUserDropdownOpen(false);
             }}
-            aria-label={isMenuOpen ? "إغلاق القائمة" : "فتح القائمة"}
+            aria-label={isMenuOpen ? L('إغلاق القائمة', 'Close menu') : L('فتح القائمة', 'Open menu')}
             aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -342,8 +349,8 @@ export default function Navbar() {
           
           <div className="h-px w-full bg-[#E2E8F0] my-2"></div>
           <div className="flex items-center justify-between px-3 py-1">
-            <span className="text-sm font-semibold text-[#65789A]">المظهر</span>
-            <ThemeToggle />
+            <span className="text-sm font-semibold text-[#65789A]">{L('المظهر', 'Appearance')}</span>
+            <div className="flex items-center gap-1"><LanguageSwitch /><ThemeToggle /></div>
           </div>
           
           {user ? (
@@ -354,7 +361,7 @@ export default function Navbar() {
                 </div>
                 <div className="flex flex-col overflow-hidden text-right flex-1">
                   <span className="text-sm font-bold text-[#102E70] truncate">
-                    {profile?.full_name || 'حسابي'}
+                    {profile?.full_name || L('حسابي', 'My account')}
                   </span>
                   {user?.email && (
                     <span className="text-xs text-[#65789A] truncate" dir="ltr">
@@ -373,7 +380,7 @@ export default function Navbar() {
                   className="py-2.5 px-4 bg-[#0868E9] hover:bg-[#075ad0] text-white font-bold rounded-xl text-center flex items-center justify-center gap-2 text-sm transition-colors"
                 >
                   <ShieldCheck size={16} />
-                  <span>لوحة الإدارة</span>
+                  <span>{L('لوحة الإدارة', 'Admin panel')}</span>
                 </Link>
               )}
               <Link 
@@ -382,7 +389,7 @@ export default function Navbar() {
                 className="py-2.5 px-4 bg-[#F4F8FF] hover:bg-[#EAF2FF] text-[#102E70] font-bold rounded-xl text-center border border-[#E2E8F0] flex items-center justify-center gap-2 text-sm transition-colors"
               >
                 <Settings size={16} className="text-[#0868E9]" />
-                <span>لوحة التحكم</span>
+                <span>{L('لوحة التحكم', 'Dashboard')}</span>
               </Link>
               <button 
                 type="button"
@@ -390,24 +397,24 @@ export default function Navbar() {
                 className="w-full py-2.5 px-4 text-[#FF6D5C] hover:bg-red-50 rounded-xl font-bold text-center transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer"
               >
                 <LogOut size={16} />
-                <span>تسجيل الخروج</span>
+                <span>{L('تسجيل الخروج', 'Sign out')}</span>
               </button>
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
               <Link 
-                href="/login" 
+                href={localePath(lang, '/login')} 
                 onClick={() => setIsMenuOpen(false)}
                 className="py-2.5 text-center bg-white text-[#102E70] border border-[#0868E9] rounded-xl font-semibold hover:bg-[#F4F8FF] transition-colors"
               >
-                تسجيل الدخول
+                {L('تسجيل الدخول', 'Sign in')}
               </Link>
               <Link 
-                href="/register" 
+                href={localePath(lang, '/register')} 
                 onClick={() => setIsMenuOpen(false)}
                 className="py-2.5 text-center bg-[#FF6D5C] text-white rounded-xl font-semibold shadow-sm hover:bg-[#FF6D5C]/90 transition-colors"
               >
-                إنشاء حساب
+                {L('إنشاء حساب', 'Sign up')}
               </Link>
             </div>
           )}
