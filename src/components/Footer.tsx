@@ -179,13 +179,13 @@ export default function Footer() {
 
               <ul className="flex flex-col gap-3.5 text-sm sm:text-[15px]">
                 <li>
-                  <Link href="/#faq" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href="/contact#faq" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>الأسئلة الشائعة</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/ai-assistant" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                  <Link href="/contact" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>تواصل معنا</span>
                   </Link>

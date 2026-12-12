@@ -3,47 +3,7 @@
 import { useState, useMemo, useTransition, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { 
-  LayoutDashboard, 
-  Store, 
-  Layers, 
-  CalendarCheck2, 
-  Users, 
-  BarChart3, 
-  Sparkles, 
-  Bell, 
-  Settings, 
-  LogOut, 
-  MapPin, 
-  Calendar, 
-  Eye, 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  Search, 
-  Filter, 
-  ArrowUpDown, 
-  ChevronRight, 
-  ExternalLink, 
-  Phone, 
-  Mail, 
-  Building2, 
-  ShieldCheck, 
-  AlertCircle, 
-  Check, 
-  X, 
-  Loader2, 
-  Menu,
-  TrendingUp,
-  DollarSign,
-  PackageCheck,
-  AlertTriangle,
-  Info,
-  MoreVertical,
-  Trash2,
-  EyeOff,
-  Edit3
-} from 'lucide-react';
+import { LayoutDashboard, Store, Layers, CalendarCheck2, Users, BarChart3, Bell, Settings, LogOut, MapPin, Calendar, Eye, CheckCircle2, Clock, XCircle, Search, Filter, ArrowUpDown, ChevronRight, ExternalLink, Phone, Mail, Building2, ShieldCheck, AlertCircle, Check, X, Loader2, Menu, TrendingUp, DollarSign, PackageCheck, AlertTriangle, Info, MoreVertical, Trash2, EyeOff, Edit3, MessageCircle } from 'lucide-react';
 import { Exhibition, deleteExhibition, toggleExhibitionVisibility, getOrganizerExhibitions } from '@/app/actions/exhibitions';
 import { BookingRecord, OrganizerBoothRecord, updateBookingStatus } from '@/app/actions/bookings';
 import { signOut } from '@/app/actions/auth';
@@ -441,7 +401,7 @@ export default function OrganizerDashboardClient({
             `}
           >
             <div className="flex items-center gap-3">
-              <Sparkles size={18} className="text-[#FF6D5C]" />
+              <MessageCircle size={18} className="text-[#FF6D5C]" />
               <span>مساعد الكتابة</span>
             </div>
             <span className="text-[9px] bg-coral/10 text-coral font-bold px-1.5 py-0.5 rounded-md">AI</span>
@@ -808,7 +768,7 @@ export default function OrganizerDashboardClient({
                   <div className="bg-gradient-to-br from-[#102E70] to-[#0868E9] text-white rounded-3xl p-6 shadow-sm relative overflow-hidden">
                     <div className="absolute top-0 left-0 w-32 h-32 bg-white/5 rounded-full -translate-x-10 -translate-y-10 blur-xl"></div>
                     <div className="flex items-center gap-2 mb-3">
-                      <Sparkles size={20} className="text-[#FF6D5C]" />
+                      <MessageCircle size={20} className="text-[#FF6D5C]" />
                       <span className="font-bold text-sm">مساعد بوث هب الذكي للمنظم</span>
                     </div>
                     <p className="text-xs text-blue-100 leading-relaxed mb-5">
@@ -818,7 +778,7 @@ export default function OrganizerDashboardClient({
                       onClick={() => setActiveTab('ai')}
                       className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#102E70] font-bold text-xs rounded-xl hover:bg-blue-50 transition-colors shadow-sm cursor-pointer"
                     >
-                      <Sparkles size={14} className="text-[#FF6D5C]" />
+                      <MessageCircle size={14} className="text-[#FF6D5C]" />
                       <span>بدء استشارة الذكاء الاصطناعي</span>
                     </button>
                   </div>

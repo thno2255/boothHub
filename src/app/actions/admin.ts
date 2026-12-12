@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { emailExhibitionHidden, emailExhibitionReviewed, emailOrganizationStatus, emailUserSuspended } from '@/lib/email'
 import { createAdminClient } from '@/lib/supabase/server'
 import { requirePlatformAdmin } from '@/lib/admin'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
@@ -26,6 +28,7 @@ export async function setOrganizationStatus(
 
   refreshPublicExhibitions()
   revalidatePath('/admin', 'layout')
+  after(() => emailOrganizationStatus(organizationId, status, note))
   return { ok: true }
 }
 
@@ -45,6 +48,7 @@ export async function setExhibitionHidden(
   refreshPublicExhibitions()
   revalidatePath('/admin', 'layout')
   revalidatePath(`/explore/${exhibitionId}`)
+  after(() => emailExhibitionHidden(exhibitionId, hidden))
   return { ok: true }
 }
 
@@ -74,6 +78,7 @@ export async function setUserSuspended(
   }
 
   revalidatePath('/admin', 'layout')
+  after(() => emailUserSuspended(userId, suspended, reason))
   return { ok: true }
 }
 
@@ -83,7 +88,7 @@ export async function reviewExhibition(
   note?: string
 ): Promise<AdminActionResult> {
   const { supabase } = await requirePlatformAdmin()
-  const { error } = await supabase.rpc('admin_review_exhibition', {
+  const { data: reviewed, error } = await supabase.rpc('admin_review_exhibition', {
     p_exhibition: exhibitionId,
     p_approve: approve,
     p_note: note?.trim() || null,
@@ -92,5 +97,6 @@ export async function reviewExhibition(
 
   refreshPublicExhibitions()
   revalidatePath('/admin', 'layout')
+  after(() => emailExhibitionReviewed(exhibitionId, approve, !!(reviewed as { published?: boolean } | null)?.published))
   return { ok: true }
 }

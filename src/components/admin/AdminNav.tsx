@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Building2, CalendarDays, Home, Mail, ScrollText, Ticket, Users } from 'lucide-react'
+import { Building2, CalendarDays, Home, Inbox, Mail, ScrollText, Ticket, Users } from 'lucide-react'
 
 const ITEMS = [
   { href: '/admin', label: 'نظرة عامة', icon: Home },
@@ -10,6 +10,7 @@ const ITEMS = [
   { href: '/admin/exhibitions', label: 'المعارض', icon: CalendarDays, badgeKey: 'review' as const },
   { href: '/admin/bookings', label: 'الحجوزات', icon: Ticket },
   { href: '/admin/users', label: 'المستخدمون', icon: Users },
+  { href: '/admin/messages', label: 'رسائل التواصل', icon: Inbox },
   { href: '/admin/newsletter', label: 'النشرة البريدية', icon: Mail },
   { href: '/admin/audit', label: 'سجل العمليات', icon: ScrollText },
 ]

@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { formatSaudiPhoneNumber } from '@/lib/utils'
 import { normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
+import { after } from 'next/server'
+import { emailNewOrganizer } from '@/lib/email'
 import { getAuthRedirectUrl } from '@/lib/site-url'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 
@@ -275,6 +277,8 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
     }
     return { success: false, error: error.message || 'حدث خطأ أثناء إنشاء الحساب' }
   }
+
+  if (accountType === 'organizer') after(() => emailNewOrganizer(fullName, email, organizationName))
 
   if (data?.user) {
     try {

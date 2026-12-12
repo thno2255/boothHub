@@ -1,25 +1,7 @@
 "use client"
 
 import { useState, useMemo } from 'react';
-import { 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Save, 
-  CheckCircle2, 
-  AlertCircle, 
-  Store, 
-  Maximize2, 
-  Search, 
-  Sparkles, 
-  ArrowRight, 
-  ShieldCheck, 
-  Layers, 
-  Loader2,
-  X,
-  RotateCcw,
-  Check
-} from 'lucide-react';
+import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2 } from 'lucide-react';
 import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
 
 interface BoothsListEditorProps {
@@ -354,7 +336,7 @@ export default function BoothsListEditor({
             type="button"
             className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF5FF] hover:bg-[#0868E9]/10 text-[#0868E9] rounded-xl text-xs font-bold transition-all border border-[#0868E9]/20"
           >
-            <Sparkles size={14} />
+            <Wand2 size={14} />
             <span>توليد سريع</span>
           </button>
 
@@ -817,7 +799,7 @@ export default function BoothsListEditor({
 
             <div className="flex items-center gap-2.5 mb-4">
               <div className="w-8 h-8 rounded-xl bg-[#EDF5FF] text-[#0868E9] flex items-center justify-center font-bold">
-                <Sparkles size={18} />
+                <Wand2 size={18} />
               </div>
               <div>
                 <h3 className="font-bold text-base text-[#102E70]">توليد بوثات متعددة دفعة واحدة</h3>

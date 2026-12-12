@@ -51,7 +51,7 @@ export const countOf = (v: { count: number }[] | null | undefined) => v?.[0]?.co
 export type BookingRow = {
   id: string; booking_reference: string; status: string; total_amount: number; created_at: string
   organization_name?: string | null; contact_name?: string; contact_phone?: string
-  exhibitions: One<{ title: string; organizer_name?: string | null }>
+  exhibitions: One<{ title: string; organizer_name?: string | null; booking_management?: string }>
   booths: One<{ booth_number: string }>
 }
 export type OrganizationRow = {

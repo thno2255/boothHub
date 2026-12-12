@@ -19,6 +19,7 @@ import {
   Move
 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { getHallScene, type HallScene } from '@/app/actions/floorplan';
 import DocumentField from '@/components/DocumentField';
@@ -35,13 +36,19 @@ export default function Floorplan({
   exhibitionId, 
   isOrganizer: initialIsOrganizer = false,
   bookingClosed = false,
-  hasFloorplan: explicitHasFloorplan
+  hasFloorplan: explicitHasFloorplan,
+  mode = 'browse',
+  initialBoothId,
 }: { 
   exhibitionId: string
   isOrganizer?: boolean 
   bookingClosed?: boolean
   hasFloorplan?: boolean
+  /** 'browse' on the public page: booking moves to the exhibitor dashboard. 'book' inside the dashboard. */
+  mode?: 'browse' | 'book'
+  initialBoothId?: string
 }) {
+  const router = useRouter();
   const [booths, setBooths] = useState<BoothData[]>([]);
   const [loading, setLoading] = useState(true);
   const [scale, setScale] = useState(1);
@@ -104,6 +111,11 @@ export default function Floorplan({
       try {
         const data = await getExhibitionBooths(exhibitionId);
         setBooths(data);
+        // Coming from the public page with a booth already chosen
+        if (initialBoothId) {
+          const pre = data.find(b => b.id === initialBoothId);
+          if (pre) setSelectedBooth(pre);
+        }
 
         // Pre-fill user data if logged in
         const supabase = createClient();
@@ -287,6 +299,11 @@ export default function Floorplan({
     }
     if (isOrganizer) {
       setBookingError('لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.');
+      return;
+    }
+    // Requests are submitted from the exhibitor dashboard (it asks to sign in first when needed)
+    if (mode === 'browse') {
+      router.push(`/dashboard/exhibitor/book/${exhibitionId}?booth=${target.id}`);
       return;
     }
     setBookingError(null);

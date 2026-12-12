@@ -27,20 +27,29 @@ export default function Navbar() {
   useEffect(() => {
     const supabase = createClient();
     
+    // The session is read from the browser (no network), and the last known profile is shown
+    // straight away from a small cache; the real profile and admin flag refresh in the background.
     async function loadUser() {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        setUser(user);
-        if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', user.id)
-            .single();
-          setProfile(profile);
-          const { data: admin } = await supabase.rpc('is_platform_admin');
-          setIsAdmin(admin === true);
-        }
+        const { data: { session } } = await supabase.auth.getSession();
+        const sessionUser = session?.user ?? null;
+        setUser(sessionUser);
+        if (!sessionUser) return;
+
+        const cacheKey = `bh_nav_${sessionUser.id}`;
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached) { setProfile(cached.profile); setIsAdmin(cached.isAdmin === true); }
+        } catch { /* storage unavailable */ }
+        setLoading(false);
+
+        const [{ data: profile }, { data: admin }] = await Promise.all([
+          supabase.from('profiles').select('full_name, account_type, email').eq('id', sessionUser.id).maybeSingle(),
+          supabase.rpc('is_platform_admin'),
+        ]);
+        setProfile(profile);
+        setIsAdmin(admin === true);
+        try { localStorage.setItem(cacheKey, JSON.stringify({ profile, isAdmin: admin === true })); } catch { /* ignore */ }
       } catch (e) {
         console.error('Error fetching user:', e);
       } finally {

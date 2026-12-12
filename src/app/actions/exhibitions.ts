@@ -2,6 +2,8 @@
 
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { emailBookingEvent, emailExhibitionSubmitted } from '@/lib/email'
 import { isUserExhibitionManager } from '@/app/actions/bookings'
 import { getDeletedExhibitionIds, isExhibitionDeleted } from '@/lib/deleted-exhibitions'
 import { normalizeCR, todayInRiyadh } from '@/lib/validation'
@@ -298,6 +300,7 @@ export async function createExhibition(formData: FormData) {
       start_date: startDate,
       end_date: endDate,
       cover_image_url: coverImageUrl || null,
+      booking_management: formData.get('bookingManagement') === 'platform' ? 'platform' : 'organizer',
       // Always a draft first: it is published after booths are added (see CreateExhibitionModal)
       status: 'draft'
     }
@@ -327,6 +330,7 @@ export async function createExhibition(formData: FormData) {
     revalidatePath('/explore')
     revalidatePath('/dashboard/organizer')
 
+    after(() => emailExhibitionSubmitted(data.id))
     return { success: true, exhibitionId: data.id }
   } catch (err: any) {
     console.error('Unexpected error in createExhibition:', err)
@@ -673,8 +677,12 @@ export async function deleteExhibition(id: string): Promise<{ success: boolean; 
 
   // One database call: checks the caller, cancels only active bookings (their exhibitors are
   // notified by the booking trigger), marks the exhibition cancelled and writes the audit log.
+  // Active bookings before cancelling, so their exhibitors get an email
+  const { data: active } = await supabase.from('bookings').select('id').eq('exhibition_id', id).in('status', ['pending', 'confirmed'])
+
   const { error } = await supabase.rpc('cancel_exhibition', { p_exhibition: id })
   if (error) return { success: false, error: error.message || 'تعذّر حذف المعرض' }
+  if (active?.length) after(() => Promise.all(active.map(b => emailBookingEvent(b.id, 'decided'))).then(() => undefined))
 
   refreshPublicExhibitions()
   revalidatePath('/explore')
@@ -736,5 +744,6 @@ export async function resubmitExhibitionDocuments(
 
   refreshPublicExhibitions()
   revalidatePath('/dashboard/organizer')
+  after(() => emailExhibitionSubmitted(exhibitionId, true))
   return { success: true }
 }

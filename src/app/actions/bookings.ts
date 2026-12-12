@@ -3,6 +3,8 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { isBookingClosed } from '@/lib/exhibition-dates'
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { emailBookingEvent } from '@/lib/email'
 import { isExhibitionDeleted, getDeletedExhibitionIds } from '@/lib/deleted-exhibitions'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { getBoothLayout } from '@/lib/public-data'
@@ -316,6 +318,8 @@ export async function createBooking(data: {
 
   revalidatePath(`/explore/${targetExhibitionId}`)
   revalidatePath('/dashboard/exhibitor')
+  // Emails go out after the response so the exhibitor isn't kept waiting
+  after(() => emailBookingEvent(rpcData.booking_id, 'created'))
   return {
     success: true,
     bookingReference: rpcData.booking_reference,
@@ -495,10 +499,19 @@ export async function updateBookingStatus(
       return { success: false, error: 'طلب الحجز غير موجود' }
     }
 
-    // 2. Strict ownership verification
-    const isManager = await isUserExhibitionManager(user.id, user.email, booking.exhibition_id)
-    if (!isManager) {
-      return { success: false, error: 'ليس لديك صلاحية لإدارة حجوزات هذا المعرض' }
+    // 2. Who decides: the organizer, or the platform team when the platform manages the bookings
+    const [{ data: ex }, { data: isAdmin }] = await Promise.all([
+      supabase.from('exhibitions').select('booking_management').eq('id', booking.exhibition_id).maybeSingle(),
+      supabase.rpc('is_platform_admin'),
+    ])
+    const managedByPlatform = ex?.booking_management === 'platform'
+    if (managedByPlatform) {
+      if (isAdmin !== true) return { success: false, error: 'حجوزات هذا المعرض يديرها فريق بوث هب.' }
+    } else {
+      const isManager = await isUserExhibitionManager(user.id, user.email, booking.exhibition_id)
+      if (!isManager) {
+        return { success: false, error: 'ليس لديك صلاحية لإدارة حجوزات هذا المعرض' }
+      }
     }
 
     // 3. If confirming, ensure no conflict exists for this booth
@@ -533,6 +546,7 @@ export async function updateBookingStatus(
 
     // The exhibitor is notified by the notify_booking_change trigger (migration 012)
 
+    after(() => emailBookingEvent(bookingId, 'decided'))
     revalidatePath('/dashboard/organizer')
     revalidatePath('/dashboard/exhibitor')
     revalidatePath(`/explore/${booking.exhibition_id}`)
@@ -676,6 +690,7 @@ export async function cancelMyBooking(bookingId: string): Promise<{ success: boo
   revalidatePath('/dashboard/exhibitor')
   revalidatePath('/dashboard/organizer')
   revalidatePath(`/explore/${rows[0].exhibition_id}`)
+  after(() => emailBookingEvent(bookingId, 'cancelled_by_exhibitor'))
   return { success: true }
 }
 

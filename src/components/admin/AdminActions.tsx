@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, X } from 'lucide-react'
+import { updateBookingStatus } from '@/app/actions/bookings'
 import {
   reviewExhibition,
   setExhibitionHidden,
@@ -190,6 +191,27 @@ export function ExhibitionReviewActions({ id, title, status }: { id: string; tit
       <ActionButton label={status === 'approved' ? 'سحب الاعتماد' : 'رفض'} variant="danger" title={`رفض «${title}»`} needsReason reasonLabel="سبب الرفض"
         confirmText="يرجع المعرض مسودة، ويوصل السبب للمنظم ليعدّل الوثائق ويرسلها من جديد."
         run={r => reviewExhibition(id, false, r)} />
+    </div>
+  )
+}
+
+const asAdmin = (p: Promise<{ success: boolean; error?: string }>): Promise<AdminActionResult> =>
+  p.then(r => (r.success ? { ok: true as const } : { ok: false as const, error: r.error || 'تعذّر تنفيذ الإجراء' }))
+
+/** Bookings of exhibitions the platform manages are decided by the admin team. */
+export function BookingDecisionActions({ id, reference, status }: { id: string; reference: string; status: string }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {status === 'pending' && (
+        <ActionButton label="تأكيد" variant="primary" title={`تأكيد الطلب ${reference}`}
+          confirmText="يتأكد الحجز ويوصل العارض إشعار وبريد."
+          run={() => asAdmin(updateBookingStatus(id, 'confirmed'))} />
+      )}
+      {status === 'pending' && (
+        <ActionButton label="رفض" variant="danger" title={`رفض الطلب ${reference}`} needsReason reasonLabel="سبب عدم القبول"
+          confirmText="يوصل السبب للعارض في الإشعار والبريد."
+          run={r => asAdmin(updateBookingStatus(id, 'rejected', r))} />
+      )}
     </div>
   )
 }

@@ -1,19 +1,7 @@
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { 
-  UserCheck, 
-  Search, 
-  Store, 
-  FileCheck2, 
-  Activity, 
-  PlusCircle, 
-  Layers, 
-  Users, 
-  BarChart3, 
-  Sparkles, 
-  ArrowLeft 
-} from 'lucide-react';
+import { UserCheck, Search, Store, FileCheck2, Activity, PlusCircle, Layers, Users, BarChart3, ArrowLeft, MessageCircle } from 'lucide-react';
 
 export const metadata = {
   title: 'كيف تعمل المنصة | بوث هب',
@@ -243,7 +231,7 @@ export default function HowItWorksPage() {
             <div className="bg-gradient-to-r from-white via-[#EFF6FF] to-[#EAF3FF] p-8 md:p-10 rounded-3xl border border-[#0866E8]/25 shadow-md flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden">
               <div className="flex items-start gap-5">
                 <div className="w-14 h-14 rounded-2xl bg-[#0866E8] text-white flex items-center justify-center shadow-lg shadow-[#0866E8]/30 shrink-0">
-                  <Sparkles size={28} className="text-white animate-pulse" />
+                  <MessageCircle size={28} className="text-white" />
                 </div>
                 <div>
                   <h3 className="text-2xl font-bold text-[#082B78] mb-2">

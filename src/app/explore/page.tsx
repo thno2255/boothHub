@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Image from 'next/image';
-import { Search, MapPin, Calendar, Filter, ArrowLeft, Store, Sparkles, Settings, UtensilsCrossed, BookOpen, Layers, Building2, Landmark, HeartPulse, Coffee, Shirt, Tag } from 'lucide-react';
+import { Search, MapPin, Calendar, Filter, ArrowLeft, Store, Sparkles, Settings, UtensilsCrossed, BookOpen, Layers, Building2, Landmark, HeartPulse, Coffee, Shirt, Tag, MessageCircle } from 'lucide-react';
 import { getExhibitions, Exhibition } from '@/app/actions/exhibitions';
 import { isBookingClosed } from '@/lib/exhibition-dates';
 import { getExhibitionImage } from '@/lib/utils';
@@ -204,9 +204,8 @@ export default async function Explore({
               {/* Icon container with soft radiant glow */}
               <div className="relative shrink-0">
                 <div className="w-12 h-12 rounded-2xl bg-[#086BEE] text-white flex items-center justify-center shadow-md shadow-[#086BEE]/30 shrink-0">
-                  <Sparkles size={22} className="text-white animate-pulse" />
+                  <MessageCircle size={22} className="text-white" />
                 </div>
-                <div className="absolute -inset-1.5 rounded-2xl bg-[#086BEE]/25 blur-md -z-10 animate-pulse-glow"></div>
               </div>
 
               <div>
@@ -223,7 +222,7 @@ export default async function Explore({
               href="/ai-assistant" 
               className="px-6 py-3 bg-[#086BEE] hover:bg-[#0759c9] text-white rounded-xl sm:rounded-2xl text-sm font-bold shadow-md shadow-[#086BEE]/20 hover:shadow-lg hover:shadow-[#086BEE]/30 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center gap-2.5 shrink-0 group relative z-10"
             >
-              <Sparkles size={16} className="text-[#FF6257] group-hover:rotate-12 transition-transform" />
+              <MessageCircle size={16} className="text-[#FF6257]" />
               <span>تحدث مع المساعد</span>
             </Link>
           </div>

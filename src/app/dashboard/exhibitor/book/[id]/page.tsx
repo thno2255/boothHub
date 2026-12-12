@@ -1,0 +1,53 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import { ArrowRight, CalendarDays, MapPin } from 'lucide-react'
+import Floorplan from '@/components/Floorplan'
+import { getExhibitionById } from '@/app/actions/exhibitions'
+import { createClient } from '@/lib/supabase/server'
+import { isBookingClosed } from '@/lib/exhibition-dates'
+import { formatDate } from '@/lib/format'
+
+export const dynamic = 'force-dynamic'
+
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ booth?: string }> }
+
+export default async function BookBoothPage({ params, searchParams }: Props) {
+  const { id } = await params
+  const { booth } = await searchParams
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/dashboard/exhibitor/book/${id}${booth ? `?booth=${booth}` : ''}`)}`)
+
+  const { data: profile } = await supabase.from('profiles').select('account_type').eq('id', user.id).maybeSingle()
+  if (profile?.account_type === 'organizer') redirect(`/explore/${id}`)
+
+  const exhibition = await getExhibitionById(id, { publicOnly: true })
+  if (!exhibition) notFound()
+  const closed = isBookingClosed(exhibition)
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-right dark:bg-slate-950" dir="rtl">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/dashboard/exhibitor/book" className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9] dark:text-slate-300">
+            <ArrowRight size={16} />المعارض
+          </Link>
+          <Link href="/dashboard/exhibitor" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30">حجوزاتي</Link>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
+        <div>
+          <h1 className="text-xl font-extrabold text-[#102E70] dark:text-white sm:text-2xl">احجز بوثك في «{exhibition.title}»</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1"><MapPin size={14} />{exhibition.city} · {exhibition.venue}</span>
+            <span className="inline-flex items-center gap-1"><CalendarDays size={14} />{formatDate(exhibition.start_date)} إلى {formatDate(exhibition.end_date)}</span>
+          </p>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            {closed ? 'انتهى وقت الحجز لأن المعرض بدأ.' : 'اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب. يوصلك بريد بقرار المنظم.'}
+          </p>
+        </div>
+        <Floorplan exhibitionId={exhibition.id} bookingClosed={closed} hasFloorplan={exhibition.has_floorplan !== false} mode="book" initialBoothId={booth} />
+      </main>
+    </div>
+  )
+}

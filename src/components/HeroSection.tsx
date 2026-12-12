@@ -1,7 +1,7 @@
 "use client"
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, Sparkles, Users, Settings, Calendar } from 'lucide-react';
+import { ArrowLeft, Users, Settings, Calendar, MessageCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function HeroSection() {
@@ -36,16 +36,7 @@ export default function HeroSection() {
             className="w-full lg:w-[47%] text-right flex flex-col items-start"
           >
             
-            {/* Small Top Badge */}
-            <motion.div 
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.5 }}
-              className="inline-flex items-center gap-2.5 bg-[#F4F8FF] border border-[#086BEE]/20 px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold text-[#086BEE] mb-5 shadow-sm"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#086BEE] animate-pulse shrink-0"></span>
-              <span>حجز بوثات المعارض في السعودية</span>
-            </motion.div>
+
 
             {/* Main Heading: Alexandria with proper line separation so dots never overlap */}
             <motion.h1 
@@ -92,7 +83,7 @@ export default function HeroSection() {
                 href="/ai-assistant" 
                 className="px-6 py-3.5 sm:px-7 sm:py-4 bg-white text-[#082B78] border border-[#086BEE]/40 rounded-2xl font-bold text-[15px] hover:border-[#086BEE] hover:bg-[#F4F8FF] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-sm flex items-center justify-center gap-2.5"
               >
-                <Sparkles size={18} className="text-[#FF6257] shrink-0" />
+                <MessageCircle size={18} className="text-[#FF6257] shrink-0" />
                 <span>المساعد الذكي</span>
               </Link>
             </motion.div>

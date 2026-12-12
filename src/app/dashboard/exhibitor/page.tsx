@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Bell, LogOut, Sparkles, Store } from 'lucide-react';
+import { Bell, LogOut, Store, MessageCircle } from 'lucide-react';
 import { getUserBookings } from '@/app/actions/bookings';
 import { markAllNotificationsRead } from '@/app/actions/notifications';
 import { signOut } from '@/app/actions/auth';
@@ -65,7 +65,7 @@ export default async function ExhibitorDashboard() {
             {unread > 0 && <span className="rounded-full bg-[#FF6D5C] px-1.5 text-xs font-bold text-white">{unread}</span>}
           </a>
           <Link href="/explore" className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><Store size={16} />المعارض</Link>
-          <Link href="/ai-assistant" className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><Sparkles size={16} />المساعد</Link>
+          <Link href="/ai-assistant" className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><MessageCircle size={16} />المساعد</Link>
         </nav>
       </header>
 
@@ -75,7 +75,7 @@ export default async function ExhibitorDashboard() {
             <h1 className="text-xl font-extrabold text-[#102E70] sm:text-2xl">أهلاً {profile?.full_name || ''}</h1>
             <p className="mt-1 text-sm text-slate-500">هنا طلبات حجزك وردود المنظمين عليها.</p>
           </div>
-          <Link href="/explore" className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white hover:bg-[#075ad0] sm:self-auto">
+          <Link href="/dashboard/exhibitor/book" className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white hover:bg-[#075ad0] sm:self-auto">
             <Store size={16} />احجز بوث
           </Link>
         </div>
@@ -98,7 +98,7 @@ export default async function ExhibitorDashboard() {
           {bookings.length === 0 ? (
             <div className="px-5 py-12 text-center">
               <p className="text-sm text-slate-500">ما عندك طلبات حجز للحين.</p>
-              <Link href="/explore" className="mt-4 inline-flex h-11 items-center rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white">تصفّح المعارض</Link>
+              <Link href="/dashboard/exhibitor/book" className="mt-4 inline-flex h-11 items-center rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white">احجز بوثك الأول</Link>
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">

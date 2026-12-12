@@ -76,7 +76,7 @@ export default function ForgotPassword() {
             لا تقلق، يمكنك استعادة إمكانية الوصول إلى حسابك بخطوات بسيطة. أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.
           </p>
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl text-xs font-semibold border border-white/15">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>حماية وأمان كامل لمعلومات حسابك</span>
           </div>
         </div>

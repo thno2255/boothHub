@@ -313,6 +313,22 @@ export default function CreateExhibitionModal() {
                 {/* Cover Image Upload */}
                 <ImageUploadArea name="cover_image" />
 
+                <fieldset className="space-y-2">
+                  <legend className="mb-1 text-sm font-extrabold text-[#102E70]">مين يدير الحجوزات؟</legend>
+                  {[
+                    { v: 'organizer', t: 'أديرها بنفسي', d: 'تستقبل طلبات العارضين وتقبلها أو ترفضها من لوحتك.' },
+                    { v: 'platform', t: 'فريق بوث هب يديرها عنك', d: 'نراجع الطلبات ونتواصل مع العارضين نيابة عنك. الخدمة عليها رسوم إضافية، ويتواصل معك فريقنا لتحديدها.' },
+                  ].map((o, i) => (
+                    <label key={o.v} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] p-3 has-[:checked]:border-[#0868E9] has-[:checked]:bg-[#EDF5FF]">
+                      <input type="radio" name="bookingManagement" value={o.v} defaultChecked={i === 0} className="mt-1 accent-[#0868E9]" />
+                      <span>
+                        <span className="block text-sm font-bold text-[#102E70]">{o.t}</span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{o.d}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+
                 <ExhibitionDocumentsFields />
 
                 <button 
