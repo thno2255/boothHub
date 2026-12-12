@@ -25,6 +25,8 @@ import { getHallScene, type HallScene } from '@/app/actions/floorplan';
 import DocumentField from '@/components/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
 import { createClient } from '@/lib/supabase/client';
+import { dirOf, fmtSAR, localePath, tr } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
 
 // three.js only loads when the visitor opens the 3D view
 const Hall3D = dynamic(() => import('@/components/Hall3D'), {
@@ -49,6 +51,18 @@ export default function Floorplan({
   initialBoothId?: string
 }) {
   const router = useRouter();
+  const lang = useLang();
+  const organizerNote = tr(lang, 'لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.', 'You can’t book a booth in an exhibition you manage. Manage booths and bookings from the organizer dashboard.');
+  const sqm = tr(lang, 'م²', 'm²');
+  const noAmenities = tr(lang, 'تُحدَّد التجهيزات مع المنظم', 'Amenities are arranged with the organizer');
+  const statusBadge = (status: string) =>
+    status === 'available'
+      ? (bookingClosed ? tr(lang, 'الحجز مغلق', 'Booking closed') : tr(lang, 'متاح للحجز', 'Available to book'))
+      : status === 'pending'
+        ? tr(lang, 'قيد المراجعة', 'Under review')
+        : status === 'booked'
+          ? tr(lang, 'محجوز', 'Booked')
+          : tr(lang, 'تحت الصيانة', 'Under maintenance');
   const [booths, setBooths] = useState<BoothData[]>([]);
   const [loading, setLoading] = useState(true);
   const [scale, setScale] = useState(1);
@@ -298,7 +312,7 @@ export default function Floorplan({
       setSelectedBooth(boothToBook);
     }
     if (isOrganizer) {
-      setBookingError('لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.');
+      setBookingError(organizerNote);
       return;
     }
     // Requests are submitted from the exhibitor dashboard (it asks to sign in first when needed)
@@ -319,12 +333,12 @@ export default function Floorplan({
     if (!selectedBooth) return;
 
     if (isOrganizer) {
-      setBookingError('لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.');
+      setBookingError(organizerNote);
       return;
     }
 
     if (!docType || !docFile) {
-      setBookingError('اختر نوع وثيقتك وارفع الملف قبل إرسال الطلب.');
+      setBookingError(tr(lang, 'اختر نوع وثيقتك وارفع الملف قبل إرسال الطلب.', 'Choose your document type and upload the file before sending the request.'));
       return;
     }
 
@@ -345,9 +359,9 @@ export default function Floorplan({
 
       if (!res.success) {
         if (res.requireAuth) {
-          setBookingError('يرجى تسجيل الدخول أولاً لحجز هذا البوث.');
+          setBookingError(tr(lang, 'يرجى تسجيل الدخول أولاً لحجز هذا البوث.', 'Please sign in first to book this booth.'));
         } else {
-          setBookingError(res.error || 'فشل إتمام الحجز');
+          setBookingError(res.error || tr(lang, 'فشل إتمام الحجز', 'The booking couldn’t be completed'));
         }
       } else {
         setBookingSuccess({
@@ -360,7 +374,7 @@ export default function Floorplan({
         setSelectedBooth(prev => prev ? { ...prev, status: 'pending' } : null);
       }
     } catch (err: any) {
-      setBookingError(err.message || 'حدث خطأ غير متوقع');
+      setBookingError(err.message || tr(lang, 'حدث خطأ غير متوقع', 'Something went wrong. Please try again.'));
     } finally {
       setBookingLoading(false);
     }
@@ -413,9 +427,9 @@ export default function Floorplan({
               <ShieldCheck size={22} />
             </div>
             <div>
-              <span className="font-bold text-sm text-primary-dark block mb-0.5">أنت منظم / مدير هذا المعرض</span>
+              <span className="font-bold text-sm text-primary-dark block mb-0.5">{tr(lang, 'أنت منظم / مدير هذا المعرض', 'You organize or manage this exhibition')}</span>
               <p className="text-xs text-foreground">
-                يمكنك استعراض البوثات وتفاصيلها هنا، ولإجراء أي تعديلات أو إدارة طلبات الحجز استخدم لوحة تحكم المنظم.
+                {tr(lang, 'يمكنك استعراض البوثات وتفاصيلها هنا، ولإجراء أي تعديلات أو إدارة طلبات الحجز استخدم لوحة تحكم المنظم.', 'You can browse the booths and their details here. To make changes or handle booking requests, use the organizer dashboard.')}
               </p>
             </div>
           </div>
@@ -424,7 +438,7 @@ export default function Floorplan({
             className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-primary hover:bg-primary/90 px-5 py-2.5 rounded-xl transition-all shadow-md shadow-primary/20 shrink-0"
           >
             <Settings2 size={15} />
-            <span>إدارة المعرض والبوثات</span>
+            <span>{tr(lang, 'إدارة المعرض والبوثات', 'Manage exhibition and booths')}</span>
           </Link>
         </div>
       )}
@@ -432,7 +446,7 @@ export default function Floorplan({
       {loading ? (
         <div className="bg-white border border-border rounded-2xl p-16 flex flex-col items-center justify-center gap-3 text-foreground">
           <Loader2 size={36} className="animate-spin text-primary" />
-          <p className="text-sm font-medium">جاري تحميل بيانات بوثات المعرض...</p>
+          <p className="text-sm font-medium">{tr(lang, 'جاري تحميل بيانات بوثات المعرض...', 'Loading the exhibition booths...')}</p>
         </div>
       ) : hasFloorplan ? (
         /* ══════════════════════════════════════════════════════════════════════ */
@@ -446,10 +460,10 @@ export default function Floorplan({
               {view3d && (
                 <div className="absolute inset-0 z-20 flex flex-col bg-white">
                   <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-secondary-bg/90 px-3 py-2 sm:px-4">
-                    <span className="text-xs font-bold text-primary-dark sm:text-sm">القاعة ثلاثية الأبعاد</span>
+                    <span className="text-xs font-bold text-primary-dark sm:text-sm">{tr(lang, 'القاعة ثلاثية الأبعاد', '3D hall')}</span>
                     <button type="button" onClick={() => setView3d(false)}
                       className="inline-flex h-9 items-center rounded-xl bg-white px-3 text-xs font-bold text-primary ring-1 ring-primary/30">
-                      المخطط العادي
+                      {tr(lang, 'المخطط العادي', 'Regular plan')}
                     </button>
                   </div>
                   {hallScene ? (
@@ -469,11 +483,11 @@ export default function Floorplan({
               <div className="bg-secondary-bg/90 backdrop-blur-xs px-2.5 py-2 sm:px-4 sm:py-3 border-b border-border flex items-center justify-between z-10 shrink-0 gap-2">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <span className="font-bold text-xs sm:text-sm text-primary-dark whitespace-nowrap truncate">
-                    <span className="hidden sm:inline">المخطط الهندسي </span>
-                    <span>المخطط التفاعلي</span>
+                    {lang === 'ar' && <span className="hidden sm:inline">المخطط الهندسي </span>}
+                    <span>{tr(lang, 'المخطط التفاعلي', 'Interactive floor plan')}</span>
                   </span>
                   <span className="text-[10px] sm:text-xs bg-light-blue-bg text-primary px-2 py-0.5 rounded-full font-medium whitespace-nowrap shrink-0">
-                    {bookingClosed ? 'الحجز مغلق' : `${counts.available} متاح`}
+                    {bookingClosed ? tr(lang, 'الحجز مغلق', 'Booking closed') : tr(lang, `${counts.available} متاح`, `${counts.available} available`)}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -485,32 +499,32 @@ export default function Floorplan({
                     }}
                     className="inline-flex h-8 items-center rounded-lg bg-primary px-2.5 text-[11px] font-bold text-white shadow-sm sm:h-9 sm:px-3 sm:text-xs"
                   >
-                    عرض 3D
+                    {tr(lang, 'عرض 3D', '3D view')}
                   </button>
                   <button 
                     onClick={handleZoomIn} 
                     className="p-1.5 sm:p-2 bg-white border border-border rounded-lg sm:rounded-xl hover:bg-gray-50 active:bg-gray-100 text-foreground transition-all shadow-2xs" 
-                    title="تكبير"
-                    aria-label="تكبير"
+                    title={tr(lang, 'تكبير', 'Zoom in')}
+                    aria-label={tr(lang, 'تكبير', 'Zoom in')}
                   >
                     <ZoomIn size={16} className="sm:w-[18px] sm:h-[18px]" />
                   </button>
                   <button 
                     onClick={handleZoomOut} 
                     className="p-1.5 sm:p-2 bg-white border border-border rounded-lg sm:rounded-xl hover:bg-gray-50 active:bg-gray-100 text-foreground transition-all shadow-2xs" 
-                    title="تصغير"
-                    aria-label="تصغير"
+                    title={tr(lang, 'تصغير', 'Zoom out')}
+                    aria-label={tr(lang, 'تصغير', 'Zoom out')}
                   >
                     <ZoomOut size={16} className="sm:w-[18px] sm:h-[18px]" />
                   </button>
                   <button 
                     onClick={handleReset} 
                     className="p-1.5 sm:p-2 bg-white border border-border rounded-lg sm:rounded-xl hover:bg-gray-50 active:bg-gray-100 text-foreground transition-all shadow-2xs flex items-center gap-1" 
-                    title="ملاءمة الشاشة / إعادة ضبط"
-                    aria-label="ملاءمة الشاشة"
+                    title={tr(lang, 'ملاءمة الشاشة / إعادة ضبط', 'Fit to screen / reset')}
+                    aria-label={tr(lang, 'ملاءمة الشاشة', 'Fit to screen')}
                   >
                     <RotateCcw size={16} className="sm:w-[18px] sm:h-[18px]" />
-                    <span className="text-[11px] hidden md:inline font-medium">ملاءمة</span>
+                    <span className="text-[11px] hidden md:inline font-medium">{tr(lang, 'ملاءمة', 'Fit')}</span>
                   </button>
                 </div>
               </div>
@@ -528,9 +542,9 @@ export default function Floorplan({
                 onTouchEnd={handleTouchEnd}
               >
                 {/* Mobile Interaction Hint Badge */}
-                <div className="sm:hidden absolute top-3 right-3 bg-white/95 backdrop-blur-xs text-[10px] text-gray-500 font-medium px-2.5 py-1 rounded-full border border-gray-200/80 shadow-xs pointer-events-none z-10 flex items-center gap-1.5">
+                <div className="sm:hidden absolute top-3 start-3 bg-white/95 backdrop-blur-xs text-[10px] text-gray-500 font-medium px-2.5 py-1 rounded-full border border-gray-200/80 shadow-xs pointer-events-none z-10 flex items-center gap-1.5">
                   <Move size={11} className="text-primary" />
-                  <span>اسحب للتنقل • قرّب للتكبير</span>
+                  <span>{tr(lang, 'اسحب للتنقل • قرّب للتكبير', 'Drag to move • pinch to zoom')}</span>
                 </div>
 
                 <div 
@@ -552,11 +566,11 @@ export default function Floorplan({
                     
                     {/* Main Entrance */}
                     <rect x={svgWidth / 2 - 50} y={svgHeight - 16} width="100" height="10" fill="#0868E9" rx="3" />
-                    <text x={svgWidth / 2} y={svgHeight - 22} fontSize="11" fontWeight="bold" fill="#0868E9" textAnchor="middle">المدخل الرئيسي</text>
+                    <text x={svgWidth / 2} y={svgHeight - 22} fontSize="11" fontWeight="bold" fill="#0868E9" textAnchor="middle">{tr(lang, 'المدخل الرئيسي', 'Main entrance')}</text>
 
                     {/* Emergency Exit */}
                     <rect x={svgWidth / 2 - 40} y="8" width="80" height="8" fill="#FF6D5C" rx="2" />
-                    <text x={svgWidth / 2} y="26" fontSize="10" fill="#FF6D5C" textAnchor="middle">مخرج طوارئ</text>
+                    <text x={svgWidth / 2} y="26" fontSize="10" fill="#FF6D5C" textAnchor="middle">{tr(lang, 'مخرج طوارئ', 'Emergency exit')}</text>
 
                     {/* Booths (supports Rectangles and Circles) */}
                     {booths.map((booth) => {
@@ -629,7 +643,7 @@ export default function Floorplan({
                             dominantBaseline="middle"
                             className="pointer-events-none select-none"
                           >
-                            {booth.size_sqm}م²
+                            {booth.size_sqm}{tr(lang, 'م²', ' m²')}
                           </text>
                         </g>
                       );
@@ -641,29 +655,29 @@ export default function Floorplan({
 
             {/* Color Legend (مفتاح الألوان) - Completely Outside and Below Drawing Area */}
             <div className="mt-3.5 bg-white border border-border rounded-2xl p-3 sm:py-2.5 sm:px-4 shadow-2xs flex flex-wrap items-center justify-center gap-x-4 sm:gap-x-6 gap-y-2 text-xs text-foreground">
-              <span className="font-bold text-primary-dark text-xs ml-1 flex items-center gap-1.5 shrink-0">
+              <span className="font-bold text-primary-dark text-xs me-1 flex items-center gap-1.5 shrink-0">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
-                مفتاح الألوان:
+                {tr(lang, 'مفتاح الألوان:', 'Color key:')}
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="w-3.5 h-3.5 bg-green-100 border border-green-500 rounded-md inline-block"></span>
-                <span className="font-medium text-slate-700">{bookingClosed ? 'غير محجوز' : 'متاح للحجز'}</span>
+                <span className="font-medium text-slate-700">{bookingClosed ? tr(lang, 'غير محجوز', 'Not booked') : tr(lang, 'متاح للحجز', 'Available to book')}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="w-3.5 h-3.5 bg-amber-100 border border-amber-500 rounded-md inline-block"></span>
-                <span className="font-medium text-slate-700">قيد المراجعة</span>
+                <span className="font-medium text-slate-700">{tr(lang, 'قيد المراجعة', 'Under review')}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="w-3.5 h-3.5 bg-red-100 border border-red-500 rounded-md inline-block"></span>
-                <span className="font-medium text-slate-700">محجوز</span>
+                <span className="font-medium text-slate-700">{tr(lang, 'محجوز', 'Booked')}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="w-3.5 h-3.5 bg-slate-100 border border-slate-400 rounded-md inline-block"></span>
-                <span className="font-medium text-slate-700">تحت الصيانة</span>
+                <span className="font-medium text-slate-700">{tr(lang, 'تحت الصيانة', 'Under maintenance')}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="w-3.5 h-3.5 bg-[#0868E9] rounded-md inline-block"></span>
-                <span className="font-medium text-slate-700">محدد</span>
+                <span className="font-medium text-slate-700">{tr(lang, 'محدد', 'Selected')}</span>
               </div>
             </div>
           </div>
@@ -675,8 +689,8 @@ export default function Floorplan({
                 <div className="animate-in fade-in duration-300">
                   <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
                     <div>
-                      <span className="text-xs text-gray-500">تفاصيل الموقع</span>
-                      <h3 className="font-bold text-2xl text-primary-dark">بوث {selectedBooth.number}</h3>
+                      <span className="text-xs text-gray-500">{tr(lang, 'تفاصيل الموقع', 'Booth details')}</span>
+                      <h3 className="font-bold text-2xl text-primary-dark">{tr(lang, 'بوث', 'Booth')} {selectedBooth.number}</h3>
                     </div>
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${
                       selectedBooth.status === 'available'
@@ -687,27 +701,21 @@ export default function Floorplan({
                             ? 'bg-red-100 text-red-700'
                             : 'bg-slate-100 text-slate-700'
                     }`}>
-                      {selectedBooth.status === 'available' 
-                        ? (bookingClosed ? 'الحجز مغلق' : 'متاح للحجز')
-                        : selectedBooth.status === 'pending'
-                          ? 'قيد المراجعة'
-                          : selectedBooth.status === 'booked'
-                            ? 'محجوز'
-                            : 'تحت الصيانة'}
+                      {statusBadge(selectedBooth.status)}
                     </span>
                   </div>
                   
                   <div className="space-y-3.5 mb-6 text-sm">
                     <div className="flex justify-between pb-2 border-b border-border/60">
-                      <span className="text-foreground">المساحة الإجمالية</span>
-                      <span className="font-bold text-primary-dark">{selectedBooth.size_sqm} متر مربع</span>
+                      <span className="text-foreground">{tr(lang, 'المساحة الإجمالية', 'Total area')}</span>
+                      <span className="font-bold text-primary-dark">{selectedBooth.size_sqm} {tr(lang, 'متر مربع', 'square meters')}</span>
                     </div>
                     <div className="flex justify-between pb-2 border-b border-border/60">
-                      <span className="text-foreground">سعر الحجز</span>
-                      <span className="font-bold text-primary text-lg">{selectedBooth.price.toLocaleString()} ريال</span>
+                      <span className="text-foreground">{tr(lang, 'سعر الحجز', 'Booking price')}</span>
+                      <span className="font-bold text-primary text-lg">{fmtSAR(lang, selectedBooth.price)}</span>
                     </div>
                     <div className="flex justify-between pb-2 border-b border-border/60">
-                      <span className="text-foreground">حالة الحجز</span>
+                      <span className="text-foreground">{tr(lang, 'حالة الحجز', 'Booking status')}</span>
                       <span className={`font-medium ${
                         selectedBooth.status === 'available' 
                           ? 'text-green-600' 
@@ -718,20 +726,20 @@ export default function Floorplan({
                               : 'text-slate-500'
                       }`}>
                         {selectedBooth.status === 'available' 
-                          ? (bookingClosed ? 'الحجز مغلق' : 'متاح للحجز')
+                          ? (bookingClosed ? tr(lang, 'الحجز مغلق', 'Booking closed') : tr(lang, 'متاح للحجز', 'Available to book'))
                           : selectedBooth.status === 'pending'
-                            ? 'طلب حجز قيد مراجعة المنظم'
+                            ? tr(lang, 'طلب حجز قيد مراجعة المنظم', 'Booking request under organizer review')
                             : selectedBooth.status === 'booked'
-                              ? 'حجز مؤكد وغير متاح'
-                              : 'غير متاح (تحت الصيانة)'}
+                              ? tr(lang, 'حجز مؤكد وغير متاح', 'Confirmed booking, not available')
+                              : tr(lang, 'غير متاح (تحت الصيانة)', 'Unavailable (under maintenance)')}
                       </span>
                     </div>
                   </div>
 
                   <div className="mb-6">
-                    <h4 className="font-bold text-xs text-primary-dark mb-2 uppercase text-gray-400">التجهيزات:</h4>
+                    <h4 className="font-bold text-xs text-primary-dark mb-2 uppercase text-gray-400">{tr(lang, 'التجهيزات:', 'Amenities:')}</h4>
                     <ul className="text-xs text-foreground space-y-1.5">
-                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : ['تُحدَّد التجهيزات مع المنظم']).map((item, idx) => (
+                      {(selectedBooth.amenities && selectedBooth.amenities.length > 0 ? selectedBooth.amenities : [noAmenities]).map((item, idx) => (
                         <li key={idx} className="flex items-center gap-2">
                           <CheckCircle2 size={14} className="text-green-500 shrink-0" />
                           <span>{item}</span>
@@ -742,15 +750,15 @@ export default function Floorplan({
 
                   {isOrganizer ? (
                     <div className="space-y-3 pt-2">
-                      <div className="bg-white border-2 border-primary/20 rounded-2xl p-4 shadow-sm text-right">
+                      <div className="bg-white border-2 border-primary/20 rounded-2xl p-4 shadow-sm text-start">
                         <div className="flex items-start gap-2.5">
                           <div className="w-8 h-8 rounded-xl bg-light-blue-bg text-primary flex items-center justify-center shrink-0 mt-0.5">
                             <ShieldCheck size={18} />
                           </div>
                           <div>
-                            <h4 className="font-bold text-primary-dark text-xs mb-1">صلاحيات إدارة المعرض</h4>
+                            <h4 className="font-bold text-primary-dark text-xs mb-1">{tr(lang, 'صلاحيات إدارة المعرض', 'Exhibition manager access')}</h4>
                             <p className="text-xs text-foreground leading-relaxed">
-                              لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.
+                              {organizerNote}
                             </p>
                           </div>
                         </div>
@@ -761,31 +769,31 @@ export default function Floorplan({
                         className="w-full bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 text-sm flex items-center justify-center gap-2 text-center"
                       >
                         <Settings2 size={16} />
-                        <span>إدارة المعرض والبوثات</span>
+                        <span>{tr(lang, 'إدارة المعرض والبوثات', 'Manage exhibition and booths')}</span>
                       </Link>
                     </div>
                   ) : selectedBooth.status === 'available' && bookingClosed ? (
                     <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-center text-xs font-semibold">
-                      انتهى وقت الحجز لأن المعرض بدأ
+                      {tr(lang, 'انتهى وقت الحجز لأن المعرض بدأ', 'Booking has closed because the exhibition has started')}
                     </div>
                   ) : selectedBooth.status === 'available' ? (
                     <button 
                       onClick={() => handleStartBooking(selectedBooth)}
                       className="w-full bg-primary text-white py-3.5 rounded-xl font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 text-sm"
                     >
-                      احجز هذا البوث الآن
+                      {tr(lang, 'احجز هذا البوث الآن', 'Book this booth now')}
                     </button>
                   ) : selectedBooth.status === 'pending' ? (
                     <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-center text-xs font-semibold">
-                      يوجد طلب حجز قيد المراجعة لهذا البوث حالياً
+                      {tr(lang, 'يوجد طلب حجز قيد المراجعة لهذا البوث حالياً', 'There’s a booking request under review for this booth')}
                     </div>
                   ) : selectedBooth.status === 'booked' ? (
                     <div className="p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-center text-xs font-semibold">
-                      هذا البوث محجوز ومؤكد ولا يمكن حجزه
+                      {tr(lang, 'هذا البوث محجوز ومؤكد ولا يمكن حجزه', 'This booth is booked and confirmed, so it can’t be booked')}
                     </div>
                   ) : (
                     <div className="p-3 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-center text-xs font-semibold">
-                      هذا البوث غير متاح حالياً (تحت الصيانة)
+                      {tr(lang, 'هذا البوث غير متاح حالياً (تحت الصيانة)', 'This booth is unavailable right now (under maintenance)')}
                     </div>
                   )}
                 </div>
@@ -793,12 +801,12 @@ export default function Floorplan({
                 <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 py-16">
                   <Store size={44} className="mb-4 opacity-25" />
                   <p className="font-medium text-sm text-primary-dark mb-1">
-                    {isOrganizer ? 'استعراض بوثات المعرض' : 'اختر بوثاً من المخطط'}
+                    {isOrganizer ? tr(lang, 'استعراض بوثات المعرض', 'Browse the exhibition booths') : tr(lang, 'اختر بوثاً من المخطط', 'Pick a booth on the plan')}
                   </p>
                   <p className="text-xs text-foreground mb-4">
                     {isOrganizer 
-                      ? 'انقر على أي بوث لاستعراض تفاصيله وأبعاده وتجهيزاته وسعره.'
-                      : (bookingClosed ? 'انقر على أي بوث لعرض سعره ومساحته وتجهيزاته.' : 'انقر على أي بوث أخضر لعرض سعره ومساحته وتجهيزاته وبدء الحجز.')}
+                      ? tr(lang, 'انقر على أي بوث لاستعراض تفاصيله وأبعاده وتجهيزاته وسعره.', 'Click any booth to see its details, size, amenities and price.')
+                      : (bookingClosed ? tr(lang, 'انقر على أي بوث لعرض سعره ومساحته وتجهيزاته.', 'Click any booth to see its price, size and amenities.') : tr(lang, 'انقر على أي بوث أخضر لعرض سعره ومساحته وتجهيزاته وبدء الحجز.', 'Click any green booth to see its price, size and amenities and start booking.'))}
                   </p>
                   {isOrganizer && (
                     <Link
@@ -806,7 +814,7 @@ export default function Floorplan({
                       className="px-4 py-2 bg-secondary-bg border border-border rounded-xl text-primary font-bold text-xs hover:bg-light-blue-bg transition-colors flex items-center gap-1.5"
                     >
                       <Settings2 size={14} />
-                      <span>إدارة المعرض والبوثات</span>
+                      <span>{tr(lang, 'إدارة المعرض والبوثات', 'Manage exhibition and booths')}</span>
                     </Link>
                   )}
                 </div>
@@ -821,13 +829,13 @@ export default function Floorplan({
               <div 
                 className="fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity animate-in fade-in duration-200"
                 onClick={() => setSelectedBooth(null)}
-                aria-label="إغلاق تفاصيل البوث"
+                aria-label={tr(lang, 'إغلاق تفاصيل البوث', 'Close booth details')}
               />
               
               {/* Bottom Sheet Drawer */}
               <div 
-                className="relative z-10 bg-white rounded-t-[2rem] p-5 sm:p-6 shadow-2xl border-t border-border max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-300 text-right"
-                dir="rtl"
+                className="relative z-10 bg-white rounded-t-[2rem] p-5 sm:p-6 shadow-2xl border-t border-border max-h-[85vh] overflow-y-auto animate-in slide-in-from-bottom duration-300 text-start"
+                dir={dirOf(lang)}
               >
                 {/* Pull Handle */}
                 <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
@@ -835,8 +843,8 @@ export default function Floorplan({
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-border">
                   <div>
-                    <span className="text-xs text-gray-400 font-medium block mb-0.5">تفاصيل البوث المحدد</span>
-                    <h3 className="font-bold text-2xl text-primary-dark font-mono">بوث {selectedBooth.number}</h3>
+                    <span className="text-xs text-gray-400 font-medium block mb-0.5">{tr(lang, 'تفاصيل البوث المحدد', 'Selected booth details')}</span>
+                    <h3 className="font-bold text-2xl text-primary-dark font-mono">{tr(lang, 'بوث', 'Booth')} {selectedBooth.number}</h3>
                     {selectedBooth.name && (
                       <span className="text-xs text-gray-500 font-medium block mt-0.5">{selectedBooth.name}</span>
                     )}
@@ -851,18 +859,12 @@ export default function Floorplan({
                             ? 'bg-red-100 text-red-700 border border-red-200'
                             : 'bg-slate-100 text-slate-700 border border-slate-200'
                     }`}>
-                      {selectedBooth.status === 'available' 
-                        ? (bookingClosed ? 'الحجز مغلق' : 'متاح للحجز')
-                        : selectedBooth.status === 'pending'
-                          ? 'قيد المراجعة'
-                          : selectedBooth.status === 'booked'
-                            ? 'محجوز'
-                            : 'تحت الصيانة'}
+                      {statusBadge(selectedBooth.status)}
                     </span>
                     <button 
                       onClick={() => setSelectedBooth(null)}
                       className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 transition-colors"
-                      aria-label="إغلاق"
+                      aria-label={tr(lang, 'إغلاق', 'Close')}
                     >
                       <X size={18} />
                     </button>
@@ -872,22 +874,22 @@ export default function Floorplan({
                 {/* Quick Specs Grid */}
                 <div className="grid grid-cols-2 gap-3 p-3.5 bg-secondary-bg rounded-2xl mb-4 text-xs">
                   <div>
-                    <span className="text-gray-400 block mb-1">المساحة الإجمالية</span>
-                    <span className="font-bold text-primary-dark text-base">{selectedBooth.size_sqm} م²</span>
+                    <span className="text-gray-400 block mb-1">{tr(lang, 'المساحة الإجمالية', 'Total area')}</span>
+                    <span className="font-bold text-primary-dark text-base">{selectedBooth.size_sqm} {sqm}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400 block mb-1">سعر الحجز</span>
-                    <span className="font-bold text-primary text-base">{selectedBooth.price.toLocaleString()} ريال</span>
+                    <span className="text-gray-400 block mb-1">{tr(lang, 'سعر الحجز', 'Booking price')}</span>
+                    <span className="font-bold text-primary text-base">{fmtSAR(lang, selectedBooth.price)}</span>
                   </div>
                 </div>
 
                 {/* Description / Amenities */}
                 <div className="mb-5">
-                  <h4 className="font-bold text-xs text-primary-dark mb-2">التجهيزات:</h4>
+                  <h4 className="font-bold text-xs text-primary-dark mb-2">{tr(lang, 'التجهيزات:', 'Amenities:')}</h4>
                   <div className="flex flex-wrap gap-2">
                     {(selectedBooth.amenities && selectedBooth.amenities.length > 0 
                       ? selectedBooth.amenities 
-                      : ['تُحدَّد التجهيزات مع المنظم']
+                      : [noAmenities]
                     ).map((item, idx) => (
                       <span key={idx} className="inline-flex items-center gap-1.5 text-xs bg-gray-50 border border-gray-200 text-gray-700 px-2.5 py-1 rounded-xl">
                         <CheckCircle2 size={13} className="text-green-500 shrink-0" />
@@ -905,11 +907,11 @@ export default function Floorplan({
                       className="w-full bg-primary text-white py-3.5 rounded-2xl font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 text-sm flex items-center justify-center gap-2 text-center"
                     >
                       <Settings2 size={16} />
-                      <span>إدارة المعرض والبوثات</span>
+                      <span>{tr(lang, 'إدارة المعرض والبوثات', 'Manage exhibition and booths')}</span>
                     </Link>
                   ) : selectedBooth.status === 'available' && bookingClosed ? (
                     <div className="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-center text-xs font-semibold">
-                      انتهى وقت الحجز لأن المعرض بدأ
+                      {tr(lang, 'انتهى وقت الحجز لأن المعرض بدأ', 'Booking has closed because the exhibition has started')}
                     </div>
                   ) : selectedBooth.status === 'available' ? (
                     <button 
@@ -919,20 +921,20 @@ export default function Floorplan({
                       }}
                       className="w-full bg-primary text-white py-3.5 rounded-2xl font-bold hover:bg-primary/90 active:scale-[0.99] transition-all shadow-lg shadow-primary/25 text-sm flex items-center justify-center gap-2"
                     >
-                      <span>احجز هذا البوث الآن</span>
+                      <span>{tr(lang, 'احجز هذا البوث الآن', 'Book this booth now')}</span>
                       <Store size={18} />
                     </button>
                   ) : selectedBooth.status === 'pending' ? (
                     <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-center text-xs font-semibold">
-                      طلب حجز هذا البوث قيد المراجعة حالياً من قبل المنظم
+                      {tr(lang, 'طلب حجز هذا البوث قيد المراجعة حالياً من قبل المنظم', 'The organizer is reviewing a booking request for this booth')}
                     </div>
                   ) : selectedBooth.status === 'booked' ? (
                     <div className="p-3.5 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-center text-xs font-semibold">
-                      هذا البوث محجوز ومؤكد ولا يمكن حجزه
+                      {tr(lang, 'هذا البوث محجوز ومؤكد ولا يمكن حجزه', 'This booth is booked and confirmed, so it can’t be booked')}
                     </div>
                   ) : (
                     <div className="p-3.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-2xl text-center text-xs font-semibold">
-                      هذا البوث غير متاح حالياً (تحت الصيانة)
+                      {tr(lang, 'هذا البوث غير متاح حالياً (تحت الصيانة)', 'This booth is unavailable right now (under maintenance)')}
                     </div>
                   )}
                 </div>
@@ -957,7 +959,7 @@ export default function Floorplan({
                     : 'bg-secondary-bg text-foreground hover:bg-gray-100'
                 }`}
               >
-                الكل ({booths.length})
+                {tr(lang, 'الكل', 'All')} ({booths.length})
               </button>
 
               <button
@@ -969,7 +971,7 @@ export default function Floorplan({
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                <span>{bookingClosed ? 'غير محجوز' : 'متاح للحجز'} ({counts.available})</span>
+                <span>{bookingClosed ? tr(lang, 'غير محجوز', 'Not booked') : tr(lang, 'متاح للحجز', 'Available to book')} ({counts.available})</span>
               </button>
 
               <button
@@ -981,7 +983,7 @@ export default function Floorplan({
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                <span>قيد المراجعة ({counts.pending})</span>
+                <span>{tr(lang, 'قيد المراجعة', 'Under review')} ({counts.pending})</span>
               </button>
 
               <button
@@ -993,7 +995,7 @@ export default function Floorplan({
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-red-500"></span>
-                <span>محجوز ({counts.booked})</span>
+                <span>{tr(lang, 'محجوز', 'Booked')} ({counts.booked})</span>
               </button>
 
               <button
@@ -1005,7 +1007,7 @@ export default function Floorplan({
                 }`}
               >
                 <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-                <span>تحت الصيانة ({counts.unavailable})</span>
+                <span>{tr(lang, 'تحت الصيانة', 'Under maintenance')} ({counts.unavailable})</span>
               </button>
             </div>
 
@@ -1013,12 +1015,12 @@ export default function Floorplan({
             <div className="relative min-w-[240px]">
               <input
                 type="text"
-                placeholder="ابحث برقم البوث أو الفئة..."
+                placeholder={tr(lang, 'ابحث برقم البوث أو الفئة...', 'Search by booth number or category...')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-secondary-bg border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
+                className="w-full pe-9 ps-4 py-2 bg-secondary-bg border border-border rounded-xl text-xs focus:outline-none focus:border-primary"
               />
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={15} className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400" />
             </div>
           </div>
 
@@ -1026,15 +1028,15 @@ export default function Floorplan({
           {filteredBooths.length === 0 ? (
             <div className="bg-white border border-border rounded-3xl p-12 text-center shadow-sm">
               <Store size={44} className="text-gray-300 mx-auto mb-3" />
-              <h3 className="font-bold text-base text-primary-dark mb-1">لا توجد بوثات مطابقة للبحث</h3>
+              <h3 className="font-bold text-base text-primary-dark mb-1">{tr(lang, 'لا توجد بوثات مطابقة للبحث', 'No booths match your search')}</h3>
               <p className="text-xs text-foreground mb-4">
-                جرب تغيير خيارات الفلترة أو مسح حقل البحث لاستعراض جميع بوثات المعرض.
+                {tr(lang, 'جرب تغيير خيارات الفلترة أو مسح حقل البحث لاستعراض جميع بوثات المعرض.', 'Try different filters or clear the search to see all the booths.')}
               </p>
               <button
                 onClick={() => { setSearchTerm(''); setStatusFilter('all'); }}
                 className="px-4 py-2 bg-light-blue-bg text-primary rounded-xl text-xs font-bold hover:bg-primary hover:text-white transition-all"
               >
-                إعادة ضبط البحث
+                {tr(lang, 'إعادة ضبط البحث', 'Reset search')}
               </button>
             </div>
           ) : (
@@ -1054,7 +1056,7 @@ export default function Floorplan({
                           </div>
                           <div>
                             <h3 className="font-bold text-base text-primary-dark font-mono">
-                              بوث {booth.number}
+                              {tr(lang, 'بوث', 'Booth')} {booth.number}
                             </h3>
                             {booth.name && (
                               <span className="text-xs text-gray-500 font-medium block">
@@ -1074,25 +1076,19 @@ export default function Floorplan({
                                 ? 'bg-red-100 text-red-700 border border-red-200'
                                 : 'bg-slate-100 text-slate-700 border border-slate-200'
                         }`}>
-                          {booth.status === 'available' 
-                            ? (bookingClosed ? 'الحجز مغلق' : 'متاح للحجز')
-                            : booth.status === 'pending'
-                              ? 'قيد المراجعة'
-                              : booth.status === 'booked'
-                                ? 'محجوز'
-                                : 'تحت الصيانة'}
+                          {statusBadge(booth.status)}
                         </span>
                       </div>
 
                       {/* Specs Row */}
                       <div className="grid grid-cols-2 gap-3 p-3 bg-secondary-bg rounded-2xl mb-4 text-xs">
                         <div>
-                          <span className="text-gray-400 block mb-0.5">المساحة الإجمالية</span>
-                          <span className="font-bold text-primary-dark text-sm">{booth.size_sqm} م²</span>
+                          <span className="text-gray-400 block mb-0.5">{tr(lang, 'المساحة الإجمالية', 'Total area')}</span>
+                          <span className="font-bold text-primary-dark text-sm">{booth.size_sqm} {sqm}</span>
                         </div>
                         <div>
-                          <span className="text-gray-400 block mb-0.5">سعر الحجز</span>
-                          <span className="font-bold text-primary text-sm">{booth.price.toLocaleString()} ريال</span>
+                          <span className="text-gray-400 block mb-0.5">{tr(lang, 'سعر الحجز', 'Booking price')}</span>
+                          <span className="font-bold text-primary text-sm">{fmtSAR(lang, booth.price)}</span>
                         </div>
                       </div>
 
@@ -1104,7 +1100,7 @@ export default function Floorplan({
                           </p>
                         )}
                         <ul className="space-y-1.5">
-                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : ['تُحدَّد التجهيزات مع المنظم']).map((item, idx) => (
+                          {(booth.amenities && booth.amenities.length > 0 ? booth.amenities : [noAmenities]).map((item, idx) => (
                             <li key={idx} className="flex items-center gap-2 text-xs">
                               <CheckCircle2 size={13} className="text-green-500 shrink-0" />
                               <span className="line-clamp-1">{item}</span>
@@ -1118,30 +1114,30 @@ export default function Floorplan({
                     <div className="pt-4 border-t border-border/70">
                       {isOrganizer ? (
                         <div className="p-2.5 bg-blue-50/70 border border-blue-100 text-[#0868E9] rounded-xl text-center text-xs font-semibold">
-                          معرض تحت إدارتك
+                          {tr(lang, 'معرض تحت إدارتك', 'You manage this exhibition')}
                         </div>
                       ) : booth.status === 'available' && bookingClosed ? (
                     <div className="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-center text-xs font-semibold">
-                      انتهى وقت الحجز لأن المعرض بدأ
+                      {tr(lang, 'انتهى وقت الحجز لأن المعرض بدأ', 'Booking has closed because the exhibition has started')}
                     </div>
                   ) : booth.status === 'available' ? (
                         <button
                           onClick={() => handleStartBooking(booth)}
                           className="w-full py-3 bg-primary hover:bg-primary/90 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-primary/20"
                         >
-                          احجز هذا البوث الآن
+                          {tr(lang, 'احجز هذا البوث الآن', 'Book this booth now')}
                         </button>
                       ) : booth.status === 'pending' ? (
                         <div className="p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-center text-xs font-semibold">
-                          طلب حجز قيد المراجعة حالياً
+                          {tr(lang, 'طلب حجز قيد المراجعة حالياً', 'Booking request under review')}
                         </div>
                       ) : booth.status === 'booked' ? (
                         <div className="p-2.5 bg-red-50 border border-red-200 text-red-600 rounded-xl text-center text-xs font-semibold">
-                          هذا البوث محجوز ومؤكد
+                          {tr(lang, 'هذا البوث محجوز ومؤكد', 'This booth is booked and confirmed')}
                         </div>
                       ) : (
                         <div className="p-2.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-center text-xs font-semibold">
-                          غير متاح حالياً (تحت الصيانة)
+                          {tr(lang, 'غير متاح حالياً (تحت الصيانة)', 'Unavailable right now (under maintenance)')}
                         </div>
                       )}
                     </div>
@@ -1156,11 +1152,11 @@ export default function Floorplan({
       {/* Booking Form Modal (Unified for both modes) */}
       {isModalOpen && selectedBooth && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-border relative animate-in fade-in zoom-in-95 duration-200 text-right max-h-[92vh] overflow-y-auto my-auto" dir="rtl">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl border border-border relative animate-in fade-in zoom-in-95 duration-200 text-start max-h-[92vh] overflow-y-auto my-auto" dir={dirOf(lang)}>
             <button 
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 left-5 sm:top-6 sm:left-6 text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
-              aria-label="إغلاق النافذة"
+              className="absolute top-5 end-5 sm:top-6 sm:end-6 text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
+              aria-label={tr(lang, 'إغلاق النافذة', 'Close window')}
             >
               <X size={20} />
             </button>
@@ -1170,22 +1166,22 @@ export default function Floorplan({
                 <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3 className="text-2xl font-bold text-primary-dark mb-2">وصل طلبك للمنظم</h3>
+                <h3 className="text-2xl font-bold text-primary-dark mb-2">{tr(lang, 'وصل طلبك للمنظم', 'Your request reached the organizer')}</h3>
                 <p className="text-foreground text-sm mb-6">
-                  تم تسجيل طلب حجز البوث رقم <span className="font-bold text-primary font-mono">{bookingSuccess.boothNumber}</span>.
+                  {tr(lang, 'تم تسجيل طلب حجز البوث رقم', 'We’ve recorded your booking request for booth')} <span className="font-bold text-primary font-mono">{bookingSuccess.boothNumber}</span>.
                 </p>
-                <div className="bg-secondary-bg p-4 rounded-2xl border border-border mb-6 text-right text-sm space-y-2">
+                <div className="bg-secondary-bg p-4 rounded-2xl border border-border mb-6 text-start text-sm space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">رقم الحجز المرجعي:</span>
+                    <span className="text-gray-500">{tr(lang, 'رقم الحجز المرجعي:', 'Booking reference:')}</span>
                     <span className="font-mono font-bold text-primary-dark">{bookingSuccess.reference}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">المبلغ الإجمالي:</span>
-                    <span className="font-bold text-primary">{bookingSuccess.price.toLocaleString()} ريال</span>
+                    <span className="text-gray-500">{tr(lang, 'المبلغ الإجمالي:', 'Total amount:')}</span>
+                    <span className="font-bold text-primary">{fmtSAR(lang, bookingSuccess.price)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">الحالة:</span>
-                    <span className="text-amber-600 font-bold">قيد المراجعة</span>
+                    <span className="text-gray-500">{tr(lang, 'الحالة:', 'Status:')}</span>
+                    <span className="text-amber-600 font-bold">{tr(lang, 'قيد المراجعة', 'Under review')}</span>
                   </div>
                 </div>
                 <div className="flex gap-3">
@@ -1193,20 +1189,20 @@ export default function Floorplan({
                     href="/dashboard/exhibitor"
                     className="flex-1 py-3 bg-primary text-white rounded-xl font-medium text-sm hover:bg-primary/90 text-center"
                   >
-                    عرض في لوحة حجوزاتي
+                    {tr(lang, 'عرض في لوحة حجوزاتي', 'View in my bookings')}
                   </Link>
                   <button 
                     onClick={() => setIsModalOpen(false)}
                     className="px-5 py-3 border border-border rounded-xl font-medium text-sm text-foreground hover:bg-gray-50"
                   >
-                    إغلاق
+                    {tr(lang, 'إغلاق', 'Close')}
                   </button>
                 </div>
               </div>
             ) : (
               <div>
-                <h3 className="text-xl font-bold text-primary-dark mb-1">إكمال طلب حجز بوث {selectedBooth.number}</h3>
-                <p className="text-xs text-foreground mb-6">يرجى تأكيد بيانات الاتصال الخاصة بالعارض لإتمام حجز البوث.</p>
+                <h3 className="text-xl font-bold text-primary-dark mb-1">{tr(lang, 'إكمال طلب حجز بوث', 'Complete booking request for booth')} {selectedBooth.number}</h3>
+                <p className="text-xs text-foreground mb-6">{tr(lang, 'يرجى تأكيد بيانات الاتصال الخاصة بالعارض لإتمام حجز البوث.', 'Please confirm the exhibitor’s contact details to complete the booking.')}</p>
 
                 {bookingError && (
                   <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
@@ -1217,37 +1213,37 @@ export default function Floorplan({
 
                 {!currentUser && (
                   <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs flex items-center justify-between">
-                    <span>لإتمام الحجز، يلزم تسجيل الدخول أو إنشاء حساب عارض.</span>
-                    <Link href="/login" className="font-bold text-primary hover:underline">تسجيل الدخول</Link>
+                    <span>{tr(lang, 'لإتمام الحجز، يلزم تسجيل الدخول أو إنشاء حساب عارض.', 'To complete the booking, sign in or create an exhibitor account.')}</span>
+                    <Link href={localePath(lang, '/login')} className="font-bold text-primary hover:underline">{tr(lang, 'تسجيل الدخول', 'Sign in')}</Link>
                   </div>
                 )}
 
                 <form onSubmit={handleConfirmBooking} className="space-y-4">
                   <div>
-                    <label className="text-xs font-bold text-primary-dark block mb-1">اسم الشركة أو الجهة العارضة</label>
+                    <label className="text-xs font-bold text-primary-dark block mb-1">{tr(lang, 'اسم الشركة أو الجهة العارضة', 'Company or exhibiting organization')}</label>
                     <input 
                       type="text" 
                       value={orgName} 
                       onChange={(e) => setOrgName(e.target.value)}
-                      placeholder="مثال: شركة الحلول المتقدمة"
+                      placeholder={tr(lang, 'مثال: شركة الحلول المتقدمة', 'e.g. Advanced Solutions Co.')}
                       className="w-full px-4 py-2.5 bg-secondary-bg border border-border rounded-xl text-base sm:text-sm focus:outline-none focus:border-primary"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-bold text-primary-dark block mb-1">اسم مسؤول التواصل *</label>
+                      <label className="text-xs font-bold text-primary-dark block mb-1">{tr(lang, 'اسم مسؤول التواصل *', 'Contact person *')}</label>
                       <input 
                         type="text" 
                         required
                         value={contactName} 
                         onChange={(e) => setContactName(e.target.value)}
-                        placeholder="الاسم الثلاثي"
+                        placeholder={tr(lang, 'الاسم الثلاثي', 'Full name')}
                         className="w-full px-4 py-2.5 bg-secondary-bg border border-border rounded-xl text-base sm:text-sm focus:outline-none focus:border-primary"
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-primary-dark block mb-1">رقم الجوال *</label>
+                      <label className="text-xs font-bold text-primary-dark block mb-1">{tr(lang, 'رقم الجوال *', 'Mobile number *')}</label>
                       <input 
                         type="tel" 
                         required
@@ -1261,12 +1257,12 @@ export default function Floorplan({
                   </div>
 
                   <fieldset className="space-y-3 rounded-2xl border border-border p-4">
-                    <legend className="px-1 text-xs font-bold text-primary-dark">وثيقة النشاط *</legend>
+                    <legend className="px-1 text-xs font-bold text-primary-dark">{tr(lang, 'وثيقة النشاط *', 'Business document *')}</legend>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                       {([
-                        ['commercial_register', 'سجل تجاري'],
-                        ['freelance', 'وثيقة عمل حر'],
-                        ['productive_family', 'شهادة أسر منتجة'],
+                        ['commercial_register', tr(lang, 'سجل تجاري', 'Commercial registration')],
+                        ['freelance', tr(lang, 'وثيقة عمل حر', 'Freelance document')],
+                        ['productive_family', tr(lang, 'شهادة أسر منتجة', 'Productive family certificate')],
                       ] as const).map(([value, label]) => (
                         <label key={value} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition ${docType === value ? 'border-primary bg-light-blue-bg text-primary' : 'border-border text-primary-dark hover:border-primary/40'}`}>
                           <input type="radio" name="docType" value={value} checked={docType === value}
@@ -1277,21 +1273,21 @@ export default function Floorplan({
                     </div>
                     {docType && (
                       <DocumentField key={docType} name="exhibitorDoc" required
-                        label={docType === 'commercial_register' ? 'السجل التجاري ساري' : docType === 'freelance' ? 'وثيقة العمل الحر سارية' : 'شهادة الأسر المنتجة'}
+                        label={docType === 'commercial_register' ? tr(lang, 'السجل التجاري ساري', 'Valid commercial registration') : docType === 'freelance' ? tr(lang, 'وثيقة العمل الحر سارية', 'Valid freelance document') : tr(lang, 'شهادة الأسر المنتجة', 'Productive family certificate')}
                         onChange={setDocFile} />
                     )}
                     {docType === 'commercial_register' && (
-                      <DocumentField key="tax" name="taxCert" label="الشهادة الضريبية (إن وجدت)" onChange={setTaxCertFile} />
+                      <DocumentField key="tax" name="taxCert" label={tr(lang, 'الشهادة الضريبية (إن وجدت)', 'Tax certificate (if any)')} onChange={setTaxCertFile} />
                     )}
-                    <p className="text-xs text-gray-500">تظهر الوثيقة للمنظم فقط ليراجع طلبك.</p>
+                    <p className="text-xs text-gray-500">{tr(lang, 'تظهر الوثيقة للمنظم فقط ليراجع طلبك.', 'Only the organizer sees the document, to review your request.')}</p>
                   </fieldset>
 
                   <div className="p-4 bg-light-blue-bg/60 rounded-2xl border border-primary/10 text-xs space-y-1.5 text-primary-dark">
                     <div className="flex justify-between font-bold">
-                      <span>قيمة البوث المستحقة:</span>
-                      <span className="text-primary text-sm">{selectedBooth.price.toLocaleString()} ريال سعودي</span>
+                      <span>{tr(lang, 'قيمة البوث المستحقة:', 'Booth amount due:')}</span>
+                      <span className="text-primary text-sm">{selectedBooth.price.toLocaleString('en-US')} {tr(lang, 'ريال سعودي', 'SAR')}</span>
                     </div>
-                    <p className="text-gray-500">يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.</p>
+                    <p className="text-gray-500">{tr(lang, 'يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.', 'The booking is confirmed once the organizer approves it, and you’ll be notified of the decision.')}</p>
                   </div>
 
                   <button 
@@ -1300,7 +1296,7 @@ export default function Floorplan({
                     className="w-full py-3.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                   >
                     {bookingLoading && <Loader2 size={16} className="animate-spin" />}
-                    <span>{bookingLoading ? 'جاري إرسال الطلب...' : 'تأكيد إرسال طلب الحجز'}</span>
+                    <span>{bookingLoading ? tr(lang, 'جاري إرسال الطلب...', 'Sending request...') : tr(lang, 'تأكيد إرسال طلب الحجز', 'Send booking request')}</span>
                   </button>
                 </form>
               </div>

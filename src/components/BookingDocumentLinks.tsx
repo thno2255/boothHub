@@ -4,16 +4,25 @@ import { useState } from 'react'
 import { FileText, Loader2 } from 'lucide-react'
 import { getBookingDocumentUrl } from '@/app/actions/bookings'
 import { EXHIBITOR_DOC_TYPE } from '@/lib/format'
+import { tr } from '@/lib/i18n'
+import { useLang } from '@/lib/use-lang'
+
+const EXHIBITOR_DOC_TYPE_EN: Record<string, string> = {
+  commercial_register: 'Commercial registration',
+  freelance: 'Freelance document',
+  productive_family: 'Productive family certificate',
+}
 
 export default function BookingDocumentLinks({ bookingId, docType, hasTaxCert }: {
   bookingId: string
   docType?: string | null
   hasTaxCert?: boolean
 }) {
+  const lang = useLang()
   const [busy, setBusy] = useState<'doc' | 'tax' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (!docType) return <p className="text-xs text-slate-400">طلب قديم بدون وثيقة.</p>
+  if (!docType) return <p className="text-xs text-slate-400">{tr(lang, 'طلب قديم بدون وثيقة.', 'Older request with no document.')}</p>
 
   const open = async (kind: 'doc' | 'tax') => {
     // Open the tab synchronously so Safari doesn't block it, then point it at the signed link
@@ -25,7 +34,7 @@ export default function BookingDocumentLinks({ bookingId, docType, hasTaxCert }:
     if (res.url && tab) tab.location.href = res.url
     else {
       tab?.close()
-      setError(res.error || 'تعذّر فتح الملف')
+      setError(res.error || tr(lang, 'تعذّر فتح الملف', 'Couldn’t open the file'))
     }
   }
 
@@ -35,12 +44,12 @@ export default function BookingDocumentLinks({ bookingId, docType, hasTaxCert }:
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => open('doc')} className={btn}>
           {busy === 'doc' ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
-          {EXHIBITOR_DOC_TYPE[docType] || 'الوثيقة'}
+          {tr(lang, EXHIBITOR_DOC_TYPE[docType], EXHIBITOR_DOC_TYPE_EN[docType]) || tr(lang, 'الوثيقة', 'Document')}
         </button>
         {hasTaxCert && (
           <button type="button" onClick={() => open('tax')} className={btn}>
             {busy === 'tax' ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
-            الشهادة الضريبية
+            {tr(lang, 'الشهادة الضريبية', 'Tax certificate')}
           </button>
         )}
       </div>

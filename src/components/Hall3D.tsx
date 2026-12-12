@@ -6,9 +6,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js'
 import { Crosshair, Footprints, Map as MapIcon, Navigation, RotateCcw } from 'lucide-react'
 import {
-  SERVICE_INFO, boothApproach, buildNavGrid, describePath, findPath, inwardHeading, openingPoint,
+  SERVICE_INFO, boothApproach, buildNavGrid, describePath, findPath, inwardHeading, openingLabel, openingPoint, serviceLabel,
   type HallBooth, type HallLayout, type Opening,
 } from '@/lib/hall-layout'
+import { dirOf, fmtSAR, tr } from '@/lib/i18n'
+import { useLang } from '@/lib/use-lang'
 
 export type Hall3DScene = {
   hallW: number
@@ -27,10 +29,10 @@ type Props = {
 }
 
 const STATUS = {
-  available: { carpet: 0xd9f2e3, accent: 0x16a34a, label: 'متاح', dot: '#16A34A' },
-  pending: { carpet: 0xfdf0cf, accent: 0xd97706, label: 'قيد المراجعة', dot: '#D97706' },
-  booked: { carpet: 0xe2e8f0, accent: 0x64748b, label: 'محجوز', dot: '#64748B' },
-  unavailable: { carpet: 0xf1f5f9, accent: 0x94a3b8, label: 'غير متاح', dot: '#94A3B8' },
+  available: { carpet: 0xd9f2e3, accent: 0x16a34a, label: 'متاح', labelEn: 'Available', dot: '#16A34A' },
+  pending: { carpet: 0xfdf0cf, accent: 0xd97706, label: 'قيد المراجعة', labelEn: 'Under review', dot: '#D97706' },
+  booked: { carpet: 0xe2e8f0, accent: 0x64748b, label: 'محجوز', labelEn: 'Booked', dot: '#64748B' },
+  unavailable: { carpet: 0xf1f5f9, accent: 0x94a3b8, label: 'غير متاح', labelEn: 'Unavailable', dot: '#94A3B8' },
 } as const
 const MINE = { carpet: 0xffd9d3, accent: 0xff6d5c }
 const EYE = 1.65
@@ -44,6 +46,7 @@ function label(html: string, className: string) {
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
 export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBoothId, onSelect, className }: Props) {
+  const lang = useLang()
   const mountRef = useRef<HTMLDivElement>(null)
   const api = useRef<{ focus: (id: string) => void; reset: () => void; setWalk: (on: boolean) => void; guide: () => void; joy: (x: number, y: number) => void } | null>(null)
   const onSelectRef = useRef(onSelect)
@@ -65,8 +68,8 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
     if (!entrance) return null
     const grid = buildNavGrid(data.hallW, data.hallH, data.booths, data.layout)
     const path = findPath(grid, openingPoint(entrance, data.hallW, data.hallH), boothApproach(mine))
-    return path ? { path, entrance, steps: describePath(path, inwardHeading(entrance)) } : null
-  }, [data, mine])
+    return path ? { path, entrance, steps: describePath(path, inwardHeading(entrance), lang) } : null
+  }, [data, mine, lang])
 
   useEffect(() => {
     const mount = mountRef.current
@@ -195,7 +198,7 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
       addBox(g, m, 0.3, wallH + 0.4, 0.4, -o.width / 2, (wallH + 0.4) / 2, 0)
       addBox(g, m, 0.3, wallH + 0.4, 0.4, o.width / 2, (wallH + 0.4) / 2, 0)
       addBox(g, m, o.width + 0.3, 0.5, 0.4, 0, wallH + 0.4, 0)
-      const name = o.name || (o.kind === 'entrance' ? 'مدخل' : 'مخرج')
+      const name = openingLabel(o, lang)
       const tag = label(`<span>${esc(name)}</span>`, `h3d-pill ${o.kind === 'entrance' ? 'h3d-pill-in' : 'h3d-pill-out'}`)
       tag.position.set(0, wallH + 1.2, 0)
       g.add(tag)
@@ -257,7 +260,7 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
         addBox(g, tint, s.w, 1.05, s.h * 0.6, 0, 0.525, 0)
       }
       if (s.type !== 'column') {
-        const tag = label(`<span>${esc(s.label || info.label)}</span>`, 'h3d-chip')
+        const tag = label(`<span>${esc(s.label || serviceLabel(s.type, lang))}</span>`, 'h3d-chip')
         tag.position.set(0, s.type === 'stage' ? 3.8 : 3, 0)
         g.add(tag)
       }
@@ -330,7 +333,7 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
       }
 
       const card = label(
-        `<b>${esc(b.number)}</b><i style="background:${isMine ? '#FF6D5C' : st.dot}"></i><span class="h3d-more">${isMine ? 'بوثك' : st.label}${b.sizeSqm ? ` · ${b.sizeSqm} م²` : ''}${b.price && b.status === 'available' ? ` · ${Math.round(b.price).toLocaleString('en-US')} ريال` : ''}</span>`,
+        `<b>${esc(b.number)}</b><i style="background:${isMine ? '#FF6D5C' : st.dot}"></i><span class="h3d-more">${isMine ? tr(lang, 'بوثك', 'Your booth') : tr(lang, st.label, st.labelEn)}${b.sizeSqm ? ` · ${b.sizeSqm} ${tr(lang, 'م²', 'm²')}` : ''}${b.price && b.status === 'available' ? ` · ${fmtSAR(lang, Math.round(b.price))}` : ''}</span>`,
         `h3d-booth${isMine ? ' h3d-mine' : ''}`
       )
       card.position.set(0, pH + 0.75, 0)
@@ -572,7 +575,7 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
     }
     // selectedBoothId only seeds the highlight; taps update it directly
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, highlightKey, route, mine, webglOk])
+  }, [data, highlightKey, route, mine, webglOk, lang])
 
   // Joystick for phones (walk mode)
   const joyRef = useRef<HTMLDivElement>(null)
@@ -588,15 +591,15 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
   const joyEnd = () => { setKnob({ x: 0, y: 0 }); api.current?.joy(0, 0) }
 
   if (!webglOk) {
-    return <div className={`flex items-center justify-center bg-slate-50 p-6 text-center text-sm text-slate-500 ${className || ''}`}>جهازك ما يدعم العرض الثلاثي الأبعاد. استخدم المخطط العادي.</div>
+    return <div className={`flex items-center justify-center bg-slate-50 p-6 text-center text-sm text-slate-500 ${className || ''}`}>{tr(lang, 'جهازك ما يدعم العرض الثلاثي الأبعاد. استخدم المخطط العادي.', 'Your device can’t show the 3D view. Use the regular plan instead.')}</div>
   }
 
   const btn = 'pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-bold shadow-md'
   return (
-    <div className={`relative overflow-hidden ${className || ''}`} dir="rtl">
+    <div className={`relative overflow-hidden ${className || ''}`} dir={dirOf(lang)}>
       <style>{`
         .hall3d-labels>div{left:0;top:0}
-        .h3d-booth{display:flex;direction:rtl;align-items:center;gap:5px;background:rgba(255,255,255,.95);border:1px solid #E2E8F0;border-radius:10px;padding:3px 8px;font:700 12px Alexandria,Tahoma,sans-serif;color:#102E70;box-shadow:0 2px 8px rgba(16,46,112,.12);white-space:nowrap;transform:translateY(-4px)}
+        .h3d-booth{display:flex;direction:${dirOf(lang)};align-items:center;gap:5px;background:rgba(255,255,255,.95);border:1px solid #E2E8F0;border-radius:10px;padding:3px 8px;font:700 12px Alexandria,Tahoma,sans-serif;color:#102E70;box-shadow:0 2px 8px rgba(16,46,112,.12);white-space:nowrap;transform:translateY(-4px)}
         .h3d-booth i{width:7px;height:7px;border-radius:9px;display:inline-block}
         .h3d-booth .h3d-more{display:none;font-weight:600;color:#475569;font-size:11px}
         .h3d-booth.h3d-selected,.h3d-booth.h3d-mine{border-color:#0868E9;box-shadow:0 4px 14px rgba(8,104,233,.25)}
@@ -607,14 +610,14 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
         .h3d-pill-aisle{background:rgba(16,46,112,.82);font-size:11px;padding:3px 10px}
         .h3d-chip{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:3px 8px;font:700 11px Alexandria,Tahoma,sans-serif;color:#334155;white-space:nowrap}
       `}</style>
-      <div ref={mountRef} className="absolute inset-0" role="img" aria-label="القاعة ثلاثية الأبعاد" />
+      <div ref={mountRef} className="absolute inset-0" role="img" aria-label={tr(lang, 'القاعة ثلاثية الأبعاد', '3D view of the hall')} />
 
       {/* Directions */}
       {mine && route && steps && (
-        <div className="absolute inset-x-3 top-3 z-10 max-w-sm rounded-2xl bg-white/95 p-3 text-xs shadow-lg backdrop-blur sm:right-3 sm:left-auto">
+        <div className="absolute inset-x-3 top-3 z-10 max-w-sm rounded-2xl bg-white/95 p-3 text-xs shadow-lg backdrop-blur sm:start-3 sm:end-auto">
           <div className="mb-1.5 flex items-center justify-between">
-            <b className="text-[#102E70]">الطريق لبوث {mine.number}</b>
-            <button type="button" onClick={() => setSteps(null)} className="text-slate-400" aria-label="إخفاء">✕</button>
+            <b className="text-[#102E70]">{tr(lang, 'الطريق لبوث', 'Route to booth')} {mine.number}</b>
+            <button type="button" onClick={() => setSteps(null)} className="text-slate-400" aria-label={tr(lang, 'إخفاء', 'Hide')}>✕</button>
           </div>
           <ol className="list-inside list-decimal space-y-0.5 text-slate-600">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         </div>
@@ -625,26 +628,28 @@ export default function Hall3D({ scene: data, highlightBoothIds = [], selectedBo
         <div className="flex flex-wrap gap-1.5">
           {mine && route && (
             <button type="button" className={`${btn} bg-[#FF6D5C] text-white`} onClick={() => { setWalk(true); setSteps(route.steps); api.current?.guide() }}>
-              <Navigation size={15} />دُلّني على بوثي
+              <Navigation size={15} />{tr(lang, 'دُلّني على بوثي', 'Guide me to my booth')}
             </button>
           )}
           {mine && !walk && (
-            <button type="button" className={`${btn} bg-white text-[#FF6D5C]`} onClick={() => api.current?.focus(mine.id)}><Crosshair size={15} />موقعي</button>
+            <button type="button" className={`${btn} bg-white text-[#FF6D5C]`} onClick={() => api.current?.focus(mine.id)}><Crosshair size={15} />{tr(lang, 'موقعي', 'My spot')}</button>
           )}
           <button type="button" className={`${btn} ${walk ? 'bg-white text-[#102E70]' : 'bg-[#0868E9] text-white'}`} onClick={() => { const on = !walk; setWalk(on); api.current?.setWalk(on) }}>
-            {walk ? <><MapIcon size={15} />عرض من الأعلى</> : <><Footprints size={15} />تجوّل داخل القاعة</>}
+            {walk ? <><MapIcon size={15} />{tr(lang, 'عرض من الأعلى', 'Top view')}</> : <><Footprints size={15} />{tr(lang, 'تجوّل داخل القاعة', 'Walk around the hall')}</>}
           </button>
-          {!walk && <button type="button" className={`${btn} w-10 justify-center bg-white px-0 text-slate-600`} aria-label="إعادة المنظر" onClick={() => api.current?.reset()}><RotateCcw size={15} /></button>}
+          {!walk && <button type="button" className={`${btn} w-10 justify-center bg-white px-0 text-slate-600`} aria-label={tr(lang, 'إعادة المنظر', 'Reset view')} onClick={() => api.current?.reset()}><RotateCcw size={15} /></button>}
         </div>
         {walk && (
           <div ref={joyRef} className="pointer-events-auto relative h-28 w-28 touch-none rounded-full bg-white/70 shadow-lg ring-1 ring-slate-200 backdrop-blur"
-            onPointerDown={e => { (e.target as HTMLElement).setPointerCapture(e.pointerId); joyMove(e) }} onPointerMove={joyMove} onPointerUp={joyEnd} onPointerCancel={joyEnd} aria-label="عصا التحكم بالمشي">
+            onPointerDown={e => { (e.target as HTMLElement).setPointerCapture(e.pointerId); joyMove(e) }} onPointerMove={joyMove} onPointerUp={joyEnd} onPointerCancel={joyEnd} aria-label={tr(lang, 'عصا التحكم بالمشي', 'Walking joystick')}>
             <span className="absolute h-11 w-11 rounded-full bg-[#0868E9] shadow" style={{ left: `calc(50% - 22px + ${knob.x * 34}px)`, top: `calc(50% - 22px + ${knob.y * 34}px)` }} />
           </div>
         )}
       </div>
-      <p className="pointer-events-none absolute left-3 top-3 z-10 hidden rounded-lg bg-white/85 px-2 py-1 text-[11px] text-slate-500 sm:block">
-        {walk ? 'الأسهم أو W A S D للمشي · اسحب للالتفات' : 'اسحب للتدوير · قرّب بالعجلة أو بإصبعين · اضغط بوث'}
+      <p className="pointer-events-none absolute end-3 top-3 z-10 hidden rounded-lg bg-white/85 px-2 py-1 text-[11px] text-slate-500 sm:block">
+        {walk
+          ? tr(lang, 'الأسهم أو W A S D للمشي · اسحب للالتفات', 'Arrow keys or W A S D to walk · drag to look around')
+          : tr(lang, 'اسحب للتدوير · قرّب بالعجلة أو بإصبعين · اضغط بوث', 'Drag to rotate · zoom with the wheel or two fingers · tap a booth')}
       </p>
     </div>
   )

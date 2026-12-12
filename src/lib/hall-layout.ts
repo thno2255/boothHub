@@ -1,3 +1,5 @@
+import type { Lang } from '@/lib/i18n'
+
 /**
  * Hall layout shared by the organizer's designer, the 3D view and the walk mode.
  * All values are meters in plan coordinates: x grows to the right, y grows toward the bottom edge.
@@ -27,24 +29,41 @@ export type HallBooth = {
   sizeSqm?: number
 }
 
-export const SERVICE_INFO: Record<ServiceType, { label: string; w: number; h: number; color: string }> = {
-  stage: { label: 'المسرح', w: 10, h: 5, color: '#6D28D9' },
-  wc: { label: 'دورات المياه', w: 4, h: 3, color: '#0891B2' },
-  prayer: { label: 'المصلى', w: 6, h: 4, color: '#15803D' },
-  cafe: { label: 'المقهى', w: 6, h: 5, color: '#B45309' },
-  reception: { label: 'الاستقبال', w: 4, h: 2, color: '#0868E9' },
-  column: { label: 'عمود', w: 0.8, h: 0.8, color: '#64748B' },
-  info: { label: 'الاستعلامات', w: 3, h: 2, color: '#0868E9' },
-  storage: { label: 'مستودع', w: 4, h: 3, color: '#475569' },
+export const SERVICE_INFO: Record<ServiceType, { label: string; labelEn: string; w: number; h: number; color: string }> = {
+  stage: { label: 'المسرح', labelEn: 'Stage', w: 10, h: 5, color: '#6D28D9' },
+  wc: { label: 'دورات المياه', labelEn: 'Restrooms', w: 4, h: 3, color: '#0891B2' },
+  prayer: { label: 'المصلى', labelEn: 'Prayer room', w: 6, h: 4, color: '#15803D' },
+  cafe: { label: 'المقهى', labelEn: 'Café', w: 6, h: 5, color: '#B45309' },
+  reception: { label: 'الاستقبال', labelEn: 'Reception', w: 4, h: 2, color: '#0868E9' },
+  column: { label: 'عمود', labelEn: 'Column', w: 0.8, h: 0.8, color: '#64748B' },
+  info: { label: 'الاستعلامات', labelEn: 'Information', w: 3, h: 2, color: '#0868E9' },
+  storage: { label: 'مستودع', labelEn: 'Storage', w: 4, h: 3, color: '#475569' },
 }
 
+/** A service's default name in the page language. */
+export const serviceLabel = (type: ServiceType, lang: Lang = 'ar') => (lang === 'en' ? SERVICE_INFO[type].labelEn : SERVICE_INFO[type].label)
+
 export const SIDE_LABEL: Record<Side, string> = { front: 'الأمام', back: 'الخلف', left: 'اليسار', right: 'اليمين' }
+export const SIDE_LABEL_EN: Record<Side, string> = { front: 'Front', back: 'Back', left: 'Left', right: 'Right' }
+export const sideLabel = (side: Side, lang: Lang = 'ar') => (lang === 'en' ? SIDE_LABEL_EN : SIDE_LABEL)[side]
+
+/** Name given to the entrance of older plans that had none. */
+export const DEFAULT_ENTRANCE_NAME = 'المدخل الرئيسي'
+export const defaultEntranceName = (lang: Lang = 'ar') => (lang === 'en' ? 'Main entrance' : DEFAULT_ENTRANCE_NAME)
+
+/** What to show on an opening: its own name, or a generic one. The stored default name follows the page language. */
+export function openingLabel(o: Pick<Opening, 'kind' | 'name'>, lang: Lang = 'ar') {
+  if (o.name && o.name !== DEFAULT_ENTRANCE_NAME) return o.name
+  if (o.name) return defaultEntranceName(lang)
+  if (lang === 'en') return o.kind === 'entrance' ? 'Entrance' : 'Exit'
+  return o.kind === 'entrance' ? 'مدخل' : 'مخرج'
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10)
 export const newId = (prefix: string) => `${prefix}_${uid()}`
 
 /** Older plans have no openings: they had one main entrance in the middle of the bottom edge. */
-export function normalizeLayout(raw: unknown, hallW: number): HallLayout {
+export function normalizeLayout(raw: unknown, hallW: number, lang: Lang = 'ar'): HallLayout {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<HallLayout>
   const num = (v: unknown, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d)
   const aisles = Array.isArray(r.aisles) ? r.aisles.map(a => ({ id: String(a.id || newId('a')), name: String(a.name || ''), x: num(a.x), y: num(a.y), w: num(a.w, 2), h: num(a.h, 2) })) : []
@@ -55,7 +74,7 @@ export function normalizeLayout(raw: unknown, hallW: number): HallLayout {
     ? r.openings.filter(o => o && ['top', 'bottom', 'left', 'right'].includes(o.wall)).map(o => ({ id: String(o.id || newId('o')), kind: o.kind === 'exit' ? 'exit' as const : 'entrance' as const, wall: o.wall as Wall, at: num(o.at), width: num(o.width, 4), name: o.name ? String(o.name) : undefined }))
     : []
   if (!openings.some(o => o.kind === 'entrance')) {
-    openings = [{ id: 'main', kind: 'entrance', wall: 'bottom', at: hallW / 2, width: Math.min(6, hallW * 0.3), name: 'المدخل الرئيسي' }, ...openings]
+    openings = [{ id: 'main', kind: 'entrance', wall: 'bottom', at: hallW / 2, width: Math.min(6, hallW * 0.3), name: defaultEntranceName(lang) }, ...openings]
   }
   return { aisles, openings, services }
 }
@@ -205,8 +224,11 @@ function simplify(pts: { x: number; y: number }[]) {
  * Turn-by-turn directions for someone walking the path, starting while facing into the hall.
  * Plan "up" (smaller y) is forward when entering from the bottom wall.
  */
-export function describePath(path: { x: number; y: number }[], startHeading: { x: number; y: number }): string[] {
-  if (path.length < 2) return ['البوث أمامك مباشرة.']
+export function describePath(path: { x: number; y: number }[], startHeading: { x: number; y: number }, lang: Lang = 'ar'): string[] {
+  const en = lang === 'en'
+  if (path.length < 2) return [en ? 'The booth is right in front of you.' : 'البوث أمامك مباشرة.']
+  const walk = (first: boolean, m: number) =>
+    en ? `${first ? 'Walk' : 'Keep going'} ${m} m straight ahead` : `${first ? 'امشِ' : 'تابع'} ${m} م للأمام`
   const steps: string[] = []
   let heading = Math.atan2(startHeading.y, startHeading.x)
   let pending = 0
@@ -222,16 +244,16 @@ export function describePath(path: { x: number; y: number }[], startHeading: { x
     if (Math.abs(turn) < 0.35) {
       pending += len
     } else {
-      if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'تابع'} ${Math.round(pending)} م للأمام`)
+      if (pending > 0.5) steps.push(walk(first, Math.round(pending)))
       first = false
       // On the plan, y points down, so a positive angle is a turn to the right
-      steps.push(Math.abs(turn) > 2.5 ? 'استدر للخلف' : turn > 0 ? 'انعطف يميناً' : 'انعطف يساراً')
+      steps.push(Math.abs(turn) > 2.5 ? (en ? 'Turn around' : 'استدر للخلف') : turn > 0 ? (en ? 'Turn right' : 'انعطف يميناً') : (en ? 'Turn left' : 'انعطف يساراً'))
       pending = len
     }
     heading = dir
   }
-  if (pending > 0.5) steps.push(`${first ? 'امشِ' : 'تابع'} ${Math.round(pending)} م للأمام`)
-  steps.push('البوث أمامك')
+  if (pending > 0.5) steps.push(walk(first, Math.round(pending)))
+  steps.push(en ? 'The booth is in front of you' : 'البوث أمامك')
   return steps
 }
 
