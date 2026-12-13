@@ -3,7 +3,7 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
-import { setExhibitionPlanMode, resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
+import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { normalizeLayout, parseSides, type HallLayout, type Side } from '@/lib/hall-layout'
 import { getExhibitionBooths, isUserExhibitionManager } from '@/app/actions/bookings'
 import { getBoothLayout } from '@/lib/public-data'
@@ -221,9 +221,6 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       }
     }
 
-    // Register plan mode permanently
-    await setExhibitionPlanMode(exhibitionId, 'floorplan')
-
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)
     revalidatePath('/dashboard/organizer')
@@ -413,9 +410,6 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
       }
     }
 
-    // Register plan mode permanently
-    await setExhibitionPlanMode(exhibitionId, 'list')
-
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)
     revalidatePath('/dashboard/organizer')
@@ -523,12 +517,15 @@ export async function registerExhibitionPlanMode(exhibitionId: string, mode: 'fl
   if (!user || !(await isUserExhibitionManager(user.id, user.email, exhibitionId))) {
     return { success: false, error: tr(lang, 'ليس لديك صلاحية على هذا المعرض', 'You don’t have access to this exhibition') }
   }
-  await setExhibitionPlanMode(exhibitionId, mode)
-  const { data: existing } = await supabase.from('exhibition_plans').select('id').eq('exhibition_id', exhibitionId).maybeSingle()
-  if (existing) {
-    await supabase.from('exhibition_plans').update({ plan_mode: mode }).eq('id', existing.id)
-  } else {
-    await supabase.from('exhibition_plans').insert({ exhibition_id: exhibitionId, title: 'مخطط المعرض', plan_mode: mode })
+  const { data: existing, error: readErr } = await supabase.from('exhibition_plans').select('id').eq('exhibition_id', exhibitionId).maybeSingle()
+  const { error: saveErr } = readErr
+    ? { error: readErr }
+    : existing
+      ? await supabase.from('exhibition_plans').update({ plan_mode: mode }).eq('id', existing.id)
+      : await supabase.from('exhibition_plans').insert({ exhibition_id: exhibitionId, title: 'مخطط المعرض', plan_mode: mode })
+  if (saveErr) {
+    console.error('Error saving exhibition plan mode:', saveErr.message)
+    return { success: false, error: tr(lang, 'تعذّر حفظ نوع المخطط', 'Couldn’t save the plan type') }
   }
   revalidatePath(`/dashboard/organizer/exhibitions/${exhibitionId}/floorplan`)
   refreshPublicExhibitions()
