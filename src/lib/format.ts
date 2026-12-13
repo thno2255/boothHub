@@ -1,4 +1,5 @@
-/** Shared display formats, so dates, money and statuses read the same on every page. */
+/** Shared display formats, so dates, money and statuses read the same on every page. Pass lang for English. */
+import type { Lang } from '@/lib/i18n'
 
 const dateFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
   day: 'numeric',
@@ -15,46 +16,49 @@ const dateTimeFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', 
   timeZone: 'Asia/Riyadh',
 })
 
-export function formatDate(value?: string | null): string {
+const dateFormatterEn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' })
+const dateTimeFormatterEn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' })
+
+export function formatDate(value?: string | null, lang: Lang = 'ar'): string {
   if (!value) return '—'
   const date = new Date(value.length === 10 ? `${value}T12:00:00+03:00` : value)
-  return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date)
+  return Number.isNaN(date.getTime()) ? '—' : (lang === 'en' ? dateFormatterEn : dateFormatter).format(date)
 }
 
-export function formatDateTime(value?: string | null): string {
+export function formatDateTime(value?: string | null, lang: Lang = 'ar'): string {
   if (!value) return '—'
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : dateTimeFormatter.format(date)
+  return Number.isNaN(date.getTime()) ? '—' : (lang === 'en' ? dateTimeFormatterEn : dateTimeFormatter).format(date)
 }
 
-export function formatSAR(amount?: number | string | null): string {
+export function formatSAR(amount?: number | string | null, lang: Lang = 'ar'): string {
   const n = Number(amount || 0)
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ريال`
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${lang === 'en' ? 'SAR' : 'ريال'}`
 }
 
 type Tone = 'green' | 'amber' | 'red' | 'slate' | 'blue'
 
-export const BOOKING_STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: 'قيد المراجعة', tone: 'amber' },
-  confirmed: { label: 'مؤكد', tone: 'green' },
-  rejected: { label: 'مرفوض', tone: 'red' },
-  cancelled: { label: 'ملغي', tone: 'slate' },
-  expired: { label: 'منتهي', tone: 'slate' },
+export const BOOKING_STATUS: Record<string, { label: string; en: string; tone: Tone }> = {
+  pending: { label: 'قيد المراجعة', en: 'Under review', tone: 'amber' },
+  confirmed: { label: 'مؤكد', en: 'Confirmed', tone: 'green' },
+  rejected: { label: 'مرفوض', en: 'Rejected', tone: 'red' },
+  cancelled: { label: 'ملغي', en: 'Cancelled', tone: 'slate' },
+  expired: { label: 'منتهي', en: 'Expired', tone: 'slate' },
 }
 
-export const EXHIBITION_STATUS: Record<string, { label: string; tone: Tone }> = {
-  published: { label: 'منشور', tone: 'green' },
-  draft: { label: 'مسودة', tone: 'slate' },
-  hidden: { label: 'مخفي', tone: 'amber' },
-  cancelled: { label: 'محذوف', tone: 'red' },
-  completed: { label: 'منتهي', tone: 'slate' },
+export const EXHIBITION_STATUS: Record<string, { label: string; en: string; tone: Tone }> = {
+  published: { label: 'منشور', en: 'Published', tone: 'green' },
+  draft: { label: 'مسودة', en: 'Draft', tone: 'slate' },
+  hidden: { label: 'مخفي', en: 'Hidden', tone: 'amber' },
+  cancelled: { label: 'محذوف', en: 'Deleted', tone: 'red' },
+  completed: { label: 'منتهي', en: 'Ended', tone: 'slate' },
 }
 
-export const ORGANIZATION_STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: 'بانتظار الاعتماد', tone: 'amber' },
-  approved: { label: 'معتمدة', tone: 'green' },
-  rejected: { label: 'مرفوضة', tone: 'red' },
-  suspended: { label: 'موقوفة', tone: 'red' },
+export const ORGANIZATION_STATUS: Record<string, { label: string; en: string; tone: Tone }> = {
+  pending: { label: 'بانتظار الاعتماد', en: 'Awaiting approval', tone: 'amber' },
+  approved: { label: 'معتمدة', en: 'Approved', tone: 'green' },
+  rejected: { label: 'مرفوضة', en: 'Rejected', tone: 'red' },
+  suspended: { label: 'موقوفة', en: 'Suspended', tone: 'red' },
 }
 
 export const ACCOUNT_TYPE: Record<string, string> = {
@@ -81,10 +85,10 @@ export const AUDIT_ACTION: Record<string, string> = {
   'user.restored': 'ألغى إيقاف مستخدم',
 }
 
-export const REVIEW_STATUS: Record<string, { label: string; tone: Tone }> = {
-  pending: { label: 'بانتظار المراجعة', tone: 'blue' },
-  approved: { label: 'معتمد', tone: 'green' },
-  rejected: { label: 'لم يُعتمد', tone: 'red' },
+export const REVIEW_STATUS: Record<string, { label: string; en: string; tone: Tone }> = {
+  pending: { label: 'بانتظار المراجعة', en: 'Awaiting review', tone: 'blue' },
+  approved: { label: 'معتمد', en: 'Approved', tone: 'green' },
+  rejected: { label: 'لم يُعتمد', en: 'Not approved', tone: 'red' },
 }
 
 export const EXHIBITOR_DOC_TYPE: Record<string, string> = {
@@ -92,3 +96,30 @@ export const EXHIBITOR_DOC_TYPE: Record<string, string> = {
   freelance: 'وثيقة عمل حر',
   productive_family: 'شهادة أسر منتجة',
 }
+
+export const ACCOUNT_TYPE_EN: Record<string, string> = { exhibitor: 'Exhibitor', organizer: 'Organizer' }
+
+export const AUDIT_ACTION_EN: Record<string, string> = {
+  'organization.approved': 'Approved an organization',
+  'organization.rejected': 'Rejected an organization',
+  'organization.suspended': 'Suspended an organization',
+  'organization.pending': 'Returned an organization to review',
+  'exhibition.hidden': 'Hid an exhibition',
+  'exhibition.unhidden': 'Unhid an exhibition',
+  'user.suspended': 'Suspended a user',
+  'user.restored': 'Restored a user',
+}
+
+export const EXHIBITOR_DOC_TYPE_EN: Record<string, string> = {
+  commercial_register: 'Commercial registration',
+  freelance: 'Freelance document',
+  productive_family: 'Productive family certificate',
+}
+
+/** Label of a status entry ({ label, en }) in the page language. */
+export const statusLabel = (entry: { label: string; en: string } | undefined, lang: Lang, fallback = '') =>
+  entry ? (lang === 'en' ? entry.en : entry.label) : fallback
+
+/** Label from a pair of plain maps (e.g. ACCOUNT_TYPE / ACCOUNT_TYPE_EN). */
+export const mapLabel = (ar: Record<string, string>, en: Record<string, string>, key: string, lang: Lang) =>
+  (lang === 'en' ? en[key] : ar[key]) || key

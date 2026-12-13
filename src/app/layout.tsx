@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme before the first paint, so dark mode doesn't flash white
-const themeScript = `(function(){var h=document.documentElement;try{var p=location.pathname;if(p==='/en'||p.indexOf('/en/')===0){h.lang='en';h.dir='ltr'}}catch(e){}try{var t=localStorage.getItem('bh_theme');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)h.classList.add('dark')}catch(e){}})()`;
+const themeScript = `(function(){var h=document.documentElement;try{var p=location.pathname;if(p==='/en'||p.indexOf('/en/')===0||(/^\\/(dashboard|admin)(\\/|$)/.test(p)&&/(^|; )bh_lang=en(;|$)/.test(document.cookie))){h.lang='en';h.dir='ltr'}}catch(e){}try{var t=localStorage.getItem('bh_theme');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)h.classList.add('dark')}catch(e){}})()`;
 
 export default function RootLayout({
   children,

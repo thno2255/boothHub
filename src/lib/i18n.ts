@@ -4,6 +4,10 @@
  */
 export type Lang = 'ar' | 'en'
 
+/** Dashboards and admin keep their Arabic paths; their language comes from this cookie (set on /en pages or by the switch). */
+export const LANG_COOKIE = 'bh_lang'
+export const isAppPath = (path: string) => /^\/(dashboard|admin)(\/|$)/.test(path)
+
 export const isEnPath = (path: string) => path === '/en' || path.startsWith('/en/')
 export const langFromPath = (path: string | null | undefined): Lang => (path && isEnPath(path) ? 'en' : 'ar')
 
