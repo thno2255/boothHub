@@ -11,6 +11,8 @@ import { dirOf, localePath, tr } from '@/lib/i18n';
 import { StatusBadge } from '@/components/admin/AdminUI';
 import CancelBookingButton from '@/components/ExhibitorBookingActions';
 import ThemeToggle from '@/components/ThemeToggle';
+import LanguageSwitch from '@/components/LanguageSwitch';
+import { notificationText } from '@/lib/notification-text';
 import BoothLocatorButton from '@/components/BoothLocatorButton';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +59,7 @@ export default async function ExhibitorDashboard() {
               <p className="text-xs text-slate-500">{L('حساب عارض', 'Exhibitor account')}</p>
             </div>
             <Link href="/dashboard/account" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{L('حسابي', 'My account')}</Link>
+            <LanguageSwitch />
             <ThemeToggle />
             <form action={signOut}>
               <button type="submit" aria-label={L('تسجيل الخروج', 'Sign out')} className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-red-600 hover:bg-red-50">
@@ -153,8 +156,8 @@ export default async function ExhibitorDashboard() {
                 <li key={n.id} className={`flex gap-3 px-5 py-4 ${n.is_read ? '' : 'bg-[#EDF5FF]/50'}`}>
                   <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${NOTE_DOT[n.type] || NOTE_DOT.info}`} />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#102E70]">{n.title}</p>
-                    <p className="mt-0.5 text-sm leading-relaxed text-slate-600">{n.message}</p>
+                    <p className="text-sm font-bold text-[#102E70]">{notificationText(lang, n.title, n.message).title}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-slate-600">{notificationText(lang, n.title, n.message).message}</p>
                     <p className="mt-1 text-xs text-slate-400">{formatDateTime(n.created_at, lang)}</p>
                   </div>
                 </li>

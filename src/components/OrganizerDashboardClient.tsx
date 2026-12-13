@@ -15,6 +15,8 @@ import { getExhibitionImage } from '@/lib/utils';
 import CreateExhibitionModal from '@/components/CreateExhibitionModal';
 import ResubmitDocumentsButton from '@/components/ResubmitDocumentsButton';
 import ThemeToggle from '@/components/ThemeToggle';
+import LanguageSwitch from '@/components/LanguageSwitch';
+import { notificationText } from '@/lib/notification-text';
 import BookingDocumentLinks from '@/components/BookingDocumentLinks';
 import EditExhibitionModal from '@/components/EditExhibitionModal';
 import OrganizerAIAssistant from '@/components/OrganizerAIAssistant';
@@ -507,6 +509,7 @@ export default function OrganizerDashboardClient({
             {/* Single Prominent Create Exhibition Button */}
             <CreateExhibitionModal />
 
+            <LanguageSwitch />
             <ThemeToggle className="hidden sm:inline-flex" />
             {/* Notification Bell */}
             <button 
@@ -1895,8 +1898,8 @@ export default function OrganizerDashboardClient({
                     <li key={n.id} className={`flex gap-3 px-6 py-4 ${n.is_read ? '' : 'bg-[#EDF5FF]/50'}`}>
                       <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${n.type === 'success' ? 'bg-emerald-500' : n.type === 'error' ? 'bg-red-500' : n.type === 'warning' ? 'bg-amber-500' : 'bg-[#0868E9]'}`} />
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#102E70]">{n.title}</p>
-                        <p className="mt-0.5 text-sm leading-relaxed text-slate-600">{n.message}</p>
+                        <p className="text-sm font-bold text-[#102E70]">{notificationText(lang, n.title, n.message).title}</p>
+                        <p className="mt-0.5 text-sm leading-relaxed text-slate-600">{notificationText(lang, n.title, n.message).message}</p>
                         <p className="mt-1 text-xs text-slate-400">{formatDateTime(n.created_at, lang)}</p>
                       </div>
                     </li>
