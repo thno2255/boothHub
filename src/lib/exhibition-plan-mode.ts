@@ -1,63 +1,35 @@
-import { readFile, writeFile, mkdir } from 'fs/promises'
+import { readFile } from 'fs/promises'
 import path from 'path'
 
+// Legacy, read-only registry. The plan mode now lives in exhibition_plans.plan_mode
+// (migration 016). The deployed file system is read-only, so nothing writes here any more;
+// the bundled file is only read as a fallback for exhibitions saved before that column existed.
 const PLAN_MODES_FILE = path.join(process.cwd(), 'src', 'data', 'exhibition_plan_modes.json')
 
-// In-memory cache for ultra-fast synchronous/async lookups
-let inMemoryPlanModes: Record<string, 'floorplan' | 'list'> | null = null
+let legacyPlanModes: Record<string, 'floorplan' | 'list'> | null = null
 
-export async function getPlanModesRegistry(): Promise<Record<string, 'floorplan' | 'list'>> {
-  if (inMemoryPlanModes) {
-    return inMemoryPlanModes
-  }
-
+async function getLegacyPlanModes(): Promise<Record<string, 'floorplan' | 'list'>> {
+  if (legacyPlanModes) return legacyPlanModes
   try {
-    const raw = await readFile(PLAN_MODES_FILE, 'utf-8')
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed === 'object') {
-      inMemoryPlanModes = parsed as Record<string, 'floorplan' | 'list'>
-      return inMemoryPlanModes
-    }
+    const parsed = JSON.parse(await readFile(PLAN_MODES_FILE, 'utf-8'))
+    legacyPlanModes = parsed && typeof parsed === 'object' ? parsed : {}
   } catch {
-    // If file does not exist, initialize empty registry
-    try {
-      const dir = path.dirname(PLAN_MODES_FILE)
-      await mkdir(dir, { recursive: true })
-      await writeFile(PLAN_MODES_FILE, JSON.stringify({}, null, 2), 'utf-8')
-    } catch (writeErr) {
-      console.warn('Notice initializing exhibition_plan_modes.json:', writeErr)
-    }
+    legacyPlanModes = {}
   }
-
-  inMemoryPlanModes = {}
-  return inMemoryPlanModes
+  return legacyPlanModes!
 }
 
 export async function getExhibitionPlanMode(exhibitionId: string): Promise<'floorplan' | 'list' | null> {
   if (!exhibitionId) return null
-  const registry = await getPlanModesRegistry()
+  const registry = await getLegacyPlanModes()
   return registry[exhibitionId] || null
-}
-
-export async function setExhibitionPlanMode(exhibitionId: string, mode: 'floorplan' | 'list'): Promise<void> {
-  if (!exhibitionId) return
-  const registry = await getPlanModesRegistry()
-  registry[exhibitionId] = mode
-  inMemoryPlanModes = registry
-
-  try {
-    const dir = path.dirname(PLAN_MODES_FILE)
-    await mkdir(dir, { recursive: true })
-    await writeFile(PLAN_MODES_FILE, JSON.stringify(registry, null, 2), 'utf-8')
-  } catch (err) {
-    console.error('Error saving exhibition plan mode to file:', err)
-  }
 }
 
 /**
  * Robust, multifaceted resolver to determine if an exhibition has a visual floorplan or is list-only.
  * Priority:
- * 1. Explicit registered mode in exhibition_plan_modes.json
+ * 0. plan_mode saved on the exhibition_plans row
+ * 1. Legacy mode in the bundled exhibition_plan_modes.json (read-only)
  * 2. Exhibition plan record (plan_file_url === 'no_floorplan' or dimensions == 0x0)
  * 3. Booth coordinate inspection: if exhibition has booths and all are at (0, 0) with no plan_id -> list mode (false)
  * 4. Fallback: true (preserving all legacy exhibitions like Kleija, Tech, Real Estate, etc.)

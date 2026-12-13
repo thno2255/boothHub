@@ -75,12 +75,22 @@ export async function handleAuthConfirmation(request: Request) {
     const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
 
     if (exchangeError) {
-      console.error('exchangeCodeForSession error:', exchangeError.message)
       let msg = exchangeError.message
-      if (msg.includes('code verifier') || msg.includes('storage') || msg.includes('PKCE')) {
-        msg = isRecovery
-          ? 'تم فتح الرابط من جهاز مختلف عن جهاز الطلب. يرجى طلب رابط استعادة جديد من جهازك الحالي.'
-          : 'تم فتح الرابط من جهاز مختلف عن جهاز التسجيل. يرجى تسجيل الدخول مباشرة ببريدك وكلمة المرور، أو طلب رابط تفعيل جديد.'
+      const verifierMissing = msg.includes('code verifier') || msg.includes('storage') || msg.includes('PKCE')
+
+      // Supabase confirms the email before it redirects here with ?code=. When the link is
+      // opened in another browser or the mail app's built-in browser, only the session step
+      // fails (its PKCE verifier cookie is in the browser that signed up). The account is
+      // already active, so send the user to sign in with a success message, not an error.
+      if (verifierMissing && !isRecovery) {
+        console.warn('Email confirmed, but the PKCE verifier was missing; asking the user to sign in.')
+        const okMsg = 'تم تأكيد بريدك الإلكتروني. سجّل الدخول ببريدك وكلمة المرور.'
+        return NextResponse.redirect(`${origin}/login?message=${encodeURIComponent(okMsg)}`)
+      }
+
+      console.error('exchangeCodeForSession error:', exchangeError.message)
+      if (verifierMissing) {
+        msg = 'تم فتح الرابط من جهاز مختلف عن جهاز الطلب. يرجى طلب رابط استعادة جديد من جهازك الحالي.'
       } else if (msg.includes('expired')) {
         msg = isRecovery
           ? 'انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.'
