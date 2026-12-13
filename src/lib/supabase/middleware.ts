@@ -3,21 +3,29 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { sanitizeSupabaseUrl, sanitizeSupabaseKey } from './sanitize'
 import { LANG_COOKIE, hasEnglish, isEnPath } from '@/lib/i18n'
 
-/** Remember the language of the public page being visited, so dashboards and actions follow it. */
-function rememberLang(request: NextRequest, response: NextResponse) {
+/**
+ * Language to remember for this visit (null = keep the cookie as it is): /en pages → en, public Arabic
+ * pages → ar (only once a choice exists), and ?lang=en|ar from email links into dashboards.
+ */
+function langToRemember(request: NextRequest): 'ar' | 'en' | null {
   // Link prefetches (e.g. the language switch) are not visits
   const h = request.headers
-  if (h.get('next-router-prefetch') || h.get('purpose') === 'prefetch' || (h.get('sec-purpose') || '').includes('prefetch')) return response
+  if (h.get('next-router-prefetch') || h.get('purpose') === 'prefetch' || (h.get('sec-purpose') || '').includes('prefetch')) return null
   const path = request.nextUrl.pathname
-  const lang = isEnPath(path) ? 'en' : hasEnglish(path) ? 'ar' : null
-  if (lang && request.cookies.get(LANG_COOKIE)?.value !== lang && !(lang === 'ar' && !request.cookies.get(LANG_COOKIE))) {
-    response.cookies.set(LANG_COOKIE, lang, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
-  }
-  return response
+  const q = request.nextUrl.searchParams.get('lang')
+  const current = request.cookies.get(LANG_COOKIE)?.value
+  const lang = q === 'en' || q === 'ar' ? q : isEnPath(path) ? 'en' : hasEnglish(path) ? 'ar' : null
+  if (!lang || lang === current || (lang === 'ar' && !q && !current)) return null
+  return lang
 }
 
 export async function updateSession(request: NextRequest) {
-  return rememberLang(request, await refreshSession(request))
+  const lang = langToRemember(request)
+  // Set on the request too, so this very render (server components, actions) already sees it
+  if (lang) request.cookies.set(LANG_COOKIE, lang)
+  const response = await refreshSession(request)
+  if (lang) response.cookies.set(LANG_COOKIE, lang, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
+  return response
 }
 
 async function refreshSession(request: NextRequest) {
