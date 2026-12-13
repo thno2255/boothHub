@@ -195,13 +195,19 @@ export default function OrganizerDashboardClient({
     .reduce((acc, b) => acc + b.total_amount, 0);
 
   // Action: Accept / Confirm Booking
-  const handleUpdateStatus = async (bookingId: string, status: 'confirmed' | 'rejected') => {
-    // A rejection reason is optional; it reaches the exhibitor in the notification
+  const handleUpdateStatus = async (bookingId: string, status: 'confirmed' | 'rejected' | 'cancelled') => {
+    // A rejection reason is optional; cancelling an accepted booking needs one. Both reach the exhibitor.
     let note: string | undefined;
     if (status === 'rejected') {
       const r = window.prompt(L('سبب عدم القبول (اختياري، يصل إلى العارض):', 'Reason for rejecting (optional, sent to the exhibitor):'), '');
       if (r === null) return;
       note = r.trim() || undefined;
+    }
+    if (status === 'cancelled') {
+      const r = window.prompt(L('سبب إلغاء الحجز المؤكد (مطلوب، يصل إلى العارض):', 'Reason for cancelling this confirmed booking (required, sent to the exhibitor):'), '');
+      if (r === null) return;
+      if (!r.trim()) { setActionMessage({ text: L('اكتب سبب الإلغاء.', 'Write the reason for cancelling.'), type: 'error' }); return; }
+      note = r.trim();
     }
     setActionLoading(bookingId);
     setActionMessage(null);
@@ -229,7 +235,7 @@ export default function OrganizerDashboardClient({
         }
 
         setActionMessage({
-          text: status === 'confirmed' ? L('تم تأكيد طلب الحجز بنجاح وحجز البوث', 'Booking confirmed and the booth is now booked') : L('تم رفض طلب الحجز', 'Booking request rejected'),
+          text: status === 'confirmed' ? L('تم تأكيد طلب الحجز بنجاح وحجز البوث', 'Booking confirmed and the booth is now booked') : status === 'cancelled' ? L('أُلغي الحجز ووصل السبب إلى العارض، والبوث متاح من جديد', 'Booking cancelled. The exhibitor has the reason and the booth is available again') : L('تم رفض طلب الحجز', 'Booking request rejected'),
           type: 'success'
         });
       } else {
@@ -763,9 +769,10 @@ export default function OrganizerDashboardClient({
                               <td className="py-3.5">
                                 <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                                   b.status === 'confirmed' ? 'bg-green-100 text-green-700' :
-                                  b.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
+                                  b.status === 'pending' ? 'bg-amber-100 text-amber-700' :
+                                  b.status === 'rejected' ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-700'
                                 }`}>
-                                  {b.status === 'confirmed' ? L('مؤكد', 'Confirmed') : b.status === 'pending' ? L('قيد المراجعة', 'Under review') : L('مرفوض', 'Rejected')}
+                                  {b.status === 'confirmed' ? L('مؤكد', 'Confirmed') : b.status === 'pending' ? L('قيد المراجعة', 'Under review') : b.status === 'rejected' ? L('مرفوض', 'Rejected') : b.status === 'expired' ? L('انتهى بلا رد', 'Expired') : L('ملغى', 'Cancelled')}
                                 </span>
                               </td>
                               <td className="py-3.5 text-center">
@@ -1605,7 +1612,8 @@ export default function OrganizerDashboardClient({
                               }`}>
                                 {b.status === 'confirmed' ? L('مؤكد', 'Confirmed') :
                                  b.status === 'pending' ? L('قيد المراجعة', 'Under review') :
-                                 b.status === 'rejected' ? L('مرفوض', 'Rejected') : L('ملغى', 'Cancelled')}
+                                 b.status === 'rejected' ? L('مرفوض', 'Rejected') :
+                                 b.status === 'expired' ? L('انتهى بلا رد', 'Expired') : L('ملغى', 'Cancelled')}
                               </span>
                             </td>
                             <td className="p-4">
@@ -1642,6 +1650,16 @@ export default function OrganizerDashboardClient({
                                       <X size={14} />
                                     </button>
                                   </>
+                                )}
+                                {b.status === 'confirmed' && (
+                                  <button
+                                    disabled={actionLoading === b.id}
+                                    onClick={() => handleUpdateStatus(b.id, 'cancelled')}
+                                    className="px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white rounded-lg font-bold text-[11px] transition-colors"
+                                    title={L('إلغاء الحجز المؤكد مع ذكر السبب', 'Cancel this confirmed booking with a reason')}
+                                  >
+                                    {L('إلغاء', 'Cancel')}
+                                  </button>
                                 )}
                               </div>
                             </td>
@@ -2119,9 +2137,19 @@ export default function OrganizerDashboardClient({
                   </button>
                 </div>
               ) : selectedBooking.status === 'confirmed' ? (
-                <div className="p-3 bg-green-50 text-green-700 text-center rounded-xl font-bold text-xs flex items-center justify-center gap-2">
-                  <CheckCircle2 size={16} />
-                  <span>{L('هذا الحجز مؤكد ولا يوجد تعارض', 'This booking is confirmed with no conflicts')}</span>
+                <div className="space-y-2">
+                  <div className="p-3 bg-green-50 text-green-700 text-center rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+                    <CheckCircle2 size={16} />
+                    <span>{L('هذا الحجز مؤكد ولا يوجد تعارض', 'This booking is confirmed with no conflicts')}</span>
+                  </div>
+                  <button
+                    disabled={actionLoading === selectedBooking.id}
+                    onClick={() => handleUpdateStatus(selectedBooking.id, 'cancelled')}
+                    className="w-full py-3 bg-red-50 text-red-600 border border-red-200 rounded-xl font-bold hover:bg-red-100 transition-colors flex items-center justify-center gap-2 text-xs disabled:opacity-50"
+                  >
+                    <X size={16} />
+                    <span>{L('إلغاء الحجز مع ذكر السبب', 'Cancel booking with a reason')}</span>
+                  </button>
                 </div>
               ) : (
                 <div className="p-3 bg-slate-100 text-slate-500 text-center rounded-xl font-bold text-xs">

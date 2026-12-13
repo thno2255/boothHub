@@ -10,6 +10,7 @@ import { getLang } from '@/lib/lang-server';
 import { dirOf, localePath, tr } from '@/lib/i18n';
 import { StatusBadge } from '@/components/admin/AdminUI';
 import CancelBookingButton from '@/components/ExhibitorBookingActions';
+import { canExhibitorCancelConfirmed } from '@/lib/exhibition-dates';
 import ThemeToggle from '@/components/ThemeToggle';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import { notificationText } from '@/lib/notification-text';
@@ -129,7 +130,11 @@ export default async function ExhibitorDashboard() {
                     {(b.status === 'pending' || b.status === 'confirmed') && (
                       <div className="flex flex-wrap gap-2">
                         <BoothLocatorButton exhibitionId={b.exhibition_id} boothId={b.booth_id} title={b.exhibition_title || L('المعرض', 'Exhibition')} />
-                        <CancelBookingButton bookingId={b.id} reference={b.booking_reference} />
+                        {b.status === 'pending' || canExhibitorCancelConfirmed(b.exhibition_start_date) ? (
+                          <CancelBookingButton bookingId={b.id} reference={b.booking_reference} />
+                        ) : (
+                          <p className="self-center text-xs text-slate-500">{L('الإلغاء متاح حتى 7 أيام قبل بداية المعرض. للإلغاء الآن تواصل مع المنظم.', 'Cancelling closes 7 days before the start. To cancel now, contact the organizer.')}</p>
+                        )}
                       </div>
                     )}
                   </li>

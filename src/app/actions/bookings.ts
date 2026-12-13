@@ -55,6 +55,7 @@ export type BookingRecord = {
   exhibition_city?: string
   exhibition_venue?: string
   exhibition_dates?: string
+  exhibition_start_date?: string
   booth_number?: string
   booth_size_sqm?: number
   booth_price?: number
@@ -361,7 +362,7 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       .from('bookings')
       .select(`
         *,
-        exhibitions (id, title, status),
+        exhibitions (id, title, status, start_date),
         booths (booth_number)
       `)
       .eq('exhibitor_id', user.id)
@@ -369,12 +370,8 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
 
     if (error || !data) return []
 
-    // Strictly exclude bookings belonging to deleted or cancelled exhibitions
-    const activeBookings = data.filter((b: any) => 
-      b.exhibition_id && 
-      !deletedIds.has(b.exhibition_id) && 
-      b.exhibitions?.status !== 'cancelled'
-    )
+    // Old test exhibitions are hidden; bookings of cancelled or ended exhibitions stay as history
+    const activeBookings = data.filter((b: any) => b.exhibition_id && !deletedIds.has(b.exhibition_id))
 
     return activeBookings.map((b: any) => ({
       id: b.id,
@@ -382,6 +379,7 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       booth_id: b.booth_id,
       exhibition_id: b.exhibition_id,
       exhibition_title: b.exhibitions?.title || tr(lang, 'معرض محذوف', 'Deleted exhibition'),
+      exhibition_start_date: b.exhibitions?.start_date || undefined,
       booth_number: b.booths?.booth_number || 'A1',
       organization_name: b.organization_name,
       contact_name: b.contact_name,
@@ -433,12 +431,11 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       return []
     }
 
-    // Fetch active organizer exhibitions only (not cancelled and not deleted)
+    // All the organizer's exhibitions, cancelled and ended included, so their bookings stay as history
     const { data: myExhibitions } = await supabase
       .from('exhibitions')
       .select('id, status')
       .in('organization_id', orgIds)
-      .neq('status', 'cancelled')
 
     const activeExhibitionIds = (myExhibitions || [])
       .filter(e => !deletedIds.has(e.id))
@@ -474,6 +471,7 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       exhibition_city: b.exhibitions?.city,
       exhibition_venue: b.exhibitions?.venue,
       exhibition_dates: b.exhibitions?.start_date && b.exhibitions?.end_date ? `${b.exhibitions.start_date} ${tr(lang, 'إلى', 'to')} ${b.exhibitions.end_date}` : undefined,
+      exhibition_start_date: b.exhibitions?.start_date || undefined,
       booth_number: b.booths?.booth_number || 'B1',
       booth_size_sqm: b.booths?.size_sqm ? Number(b.booths.size_sqm) : undefined,
       booth_price: b.booths?.price ? Number(b.booths.price) : undefined,
@@ -501,7 +499,7 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
  */
 export async function updateBookingStatus(
   bookingId: string, 
-  newStatus: 'confirmed' | 'rejected',
+  newStatus: 'confirmed' | 'rejected' | 'cancelled',
   note?: string
 ) {
   const lang = await getLang()
@@ -521,6 +519,10 @@ export async function updateBookingStatus(
 
     if (fetchErr || !booking) {
       return { success: false, error: tr(lang, 'طلب الحجز غير موجود', 'Booking request not found.') }
+    }
+    // Cancelling an accepted booking always carries a reason for the exhibitor
+    if (newStatus === 'cancelled' && !note?.trim()) {
+      return { success: false, error: tr(lang, 'اكتب سبب الإلغاء، يصل إلى العارض.', 'Write the reason for cancelling. It is sent to the exhibitor.') }
     }
 
     // 2. Who decides: the organizer, or the platform team when the platform manages the bookings
@@ -711,6 +713,9 @@ export async function cancelMyBooking(bookingId: string): Promise<{ success: boo
     .in('status', ['pending', 'confirmed'])
     .select('exhibition_id')
 
+  if (error?.message?.includes('CANCEL_CUTOFF')) {
+    return { success: false, error: tr(lang, 'الإلغاء متاح حتى 7 أيام قبل بداية المعرض. تواصل مع المنظم لإلغاء الحجز.', 'You can cancel up to 7 days before the exhibition starts. Contact the organizer to cancel.') }
+  }
   if (error || !rows?.length) return { success: false, error: tr(lang, 'تعذّر إلغاء الطلب. حدّث الصفحة وحاول مرة ثانية.', 'Couldn’t cancel the booking. Refresh the page and try again.') }
 
   revalidatePath('/dashboard/exhibitor')

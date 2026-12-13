@@ -597,12 +597,22 @@ export async function toggleExhibitionVisibility(
     if (newStatus === 'published') {
       const { data: exh, error: fetchErr } = await supabase
         .from('exhibitions')
-        .select('title, city, venue, start_date, end_date')
+        .select('title, city, venue, start_date, end_date, status')
         .eq('id', id)
         .single()
 
       if (fetchErr || !exh) {
         return { success: false, error: tr(lang, 'تعذر العثور على بيانات المعرض', 'Exhibition not found') }
+      }
+
+      // Migration 019 enforces this too
+      if (exh.status === 'cancelled' || exh.status === 'completed') {
+        return {
+          success: false,
+          error: exh.status === 'cancelled'
+            ? tr(lang, 'المعرض ملغي ولا يعود للنشر. أنشئ معرضاً جديداً.', 'This exhibition is cancelled and can’t be published again. Create a new one.')
+            : tr(lang, 'انتهى المعرض ولا يعود للنشر. أنشئ معرضاً جديداً لدورته القادمة.', 'This exhibition has ended and can’t be published again. Create a new one for its next edition.'),
+        }
       }
 
       if (!exh.title || !exh.city || !exh.venue || !exh.start_date || !exh.end_date) {
