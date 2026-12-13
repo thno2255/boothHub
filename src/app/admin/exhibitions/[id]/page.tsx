@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowRight, ExternalLink, FileText } from 'lucide-react'
 import { one, requirePlatformAdmin } from '@/lib/admin'
-import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, formatDateTime } from '@/lib/format'
+import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, formatDateTime, statusLabel } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { localePath, tr } from '@/lib/i18n'
 import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
 import HallPreviewButton from '@/components/HallPreviewButton'
@@ -17,6 +19,8 @@ type Docs = {
 export default async function AdminExhibitionDetail({ params }: Props) {
   const { id } = await params
   const { supabase } = await requirePlatformAdmin()
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
 
   const [{ data: ex }, { data: docsRow }] = await Promise.all([
     supabase.from('exhibitions')
@@ -29,10 +33,10 @@ export default async function AdminExhibitionDetail({ params }: Props) {
 
   // Short-lived links: the bucket is private and the admin reads through their own session
   const files = docs ? [
-    { label: 'السجل التجاري', path: docs.cr_file },
-    { label: 'شهادة الترخيص', path: docs.license_file },
-    { label: 'إثبات حجز الموقع', path: docs.venue_proof_file },
-    { label: 'التصريح البلدي', path: docs.municipal_permit_file },
+    { label: L('السجل التجاري', 'Commercial registration'), path: docs.cr_file },
+    { label: L('شهادة الترخيص', 'License certificate'), path: docs.license_file },
+    { label: L('إثبات حجز الموقع', 'Venue booking proof'), path: docs.venue_proof_file },
+    { label: L('التصريح البلدي', 'Municipal permit'), path: docs.municipal_permit_file },
   ] : []
   const { data: signed } = files.length
     ? await supabase.storage.from('documents').createSignedUrls(files.map(f => f.path), 600)
@@ -49,27 +53,27 @@ export default async function AdminExhibitionDetail({ params }: Props) {
   return (
     <>
       <Link href="/admin/exhibitions?status=review" className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0868E9]">
-        <ArrowRight size={16} />المعارض
+        <ArrowRight size={16} />{L('المعارض', 'Exhibitions')}
       </Link>
-      <PageHeader title={ex.title as string} description={`${ex.city} · ${ex.venue} · ${formatDate(ex.start_date as string)} إلى ${formatDate(ex.end_date as string)}`}>
+      <PageHeader title={ex.title as string} description={`${ex.city} · ${ex.venue} · ${formatDate(ex.start_date as string, lang)} ${L('إلى', 'to')} ${formatDate(ex.end_date as string, lang)}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge {...review} />
-          <StatusBadge {...status} />
-          {ex.admin_hidden && <StatusBadge label="مخفي من الإدارة" tone="red" />}
+          <StatusBadge label={statusLabel(review, lang)} tone={review.tone} />
+          <StatusBadge label={statusLabel(status, lang)} tone={status.tone} />
+          {ex.admin_hidden && <StatusBadge label={L('مخفي من الإدارة', 'Hidden by admin')} tone="red" />}
         </div>
       </PageHeader>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Panel title="الوثائق">
+          <Panel title={L('الوثائق', 'Documents')}>
             {docs ? (
               <>
-                <div className={row}><span className="text-sm text-slate-500">رقم السجل التجاري</span><span dir="ltr" className="font-mono text-sm font-bold text-[#102E70]">{docs.cr_number}</span></div>
-                <div className={row}><span className="text-sm text-slate-500">رقم الترخيص</span><span dir="ltr" className="font-mono text-sm font-bold text-[#102E70]">{docs.license_number}</span></div>
+                <div className={row}><span className="text-sm text-slate-500">{L('رقم السجل التجاري', 'Commercial registration no.')}</span><span dir="ltr" className="font-mono text-sm font-bold text-[#102E70]">{docs.cr_number}</span></div>
+                <div className={row}><span className="text-sm text-slate-500">{L('رقم الترخيص', 'License no.')}</span><span dir="ltr" className="font-mono text-sm font-bold text-[#102E70]">{docs.license_number}</span></div>
                 <div className={row}>
-                  <span className="text-sm text-slate-500">انتهاء الترخيص</span>
+                  <span className="text-sm text-slate-500">{L('انتهاء الترخيص', 'License expiry')}</span>
                   <span className={`text-sm font-bold ${licenseShort ? 'text-red-600' : 'text-[#102E70]'}`}>
-                    {formatDate(docs.license_expiry)}{licenseShort && ' · قبل نهاية المعرض'}
+                    {formatDate(docs.license_expiry, lang)}{licenseShort && L(' · قبل نهاية المعرض', ' · before the exhibition ends')}
                   </span>
                 </div>
                 <div className="grid gap-2 p-5 sm:grid-cols-2">
@@ -81,38 +85,38 @@ export default async function AdminExhibitionDetail({ params }: Props) {
                         <FileText size={18} className="text-[#0868E9]" /><span className="flex-1">{f.label}</span><ExternalLink size={14} className="text-slate-400" />
                       </a>
                     ) : (
-                      <span key={f.label} className="flex h-12 items-center gap-2 rounded-xl px-3 text-sm text-red-600 ring-1 ring-red-200">{f.label}: الملف غير متاح</span>
+                      <span key={f.label} className="flex h-12 items-center gap-2 rounded-xl px-3 text-sm text-red-600 ring-1 ring-red-200">{f.label}: {L('الملف غير متاح', 'file not available')}</span>
                     )
                   })}
                 </div>
-                <p className="px-5 pb-4 text-xs text-slate-400">آخر تحديث للوثائق: {formatDateTime(docs.updated_at)} · الروابط صالحة 10 دقائق.</p>
+                <p className="px-5 pb-4 text-xs text-slate-400">{L('آخر تحديث للوثائق:', 'Documents last updated:')} {formatDateTime(docs.updated_at, lang)} · {L('الروابط صالحة 10 دقائق.', 'Links are valid for 10 minutes.')}</p>
               </>
             ) : (
-              <p className="px-5 py-10 text-center text-sm text-slate-500">المنظم ما رفع وثائق لهذا المعرض.</p>
+              <p className="px-5 py-10 text-center text-sm text-slate-500">{L('المنظم ما رفع وثائق لهذا المعرض.', "The organizer hasn't uploaded documents for this exhibition.")}</p>
             )}
           </Panel>
         </div>
 
         <div className="space-y-5">
-          <Panel title="القرار">
+          <Panel title={L('القرار', 'Decision')}>
             <div className="space-y-3 p-5">
-              {ex.review_note && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">آخر سبب رفض: {ex.review_note as string}</p>}
+              {ex.review_note && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{L('آخر سبب رفض:', 'Last rejection reason:')} {ex.review_note as string}</p>}
               {docs ? <ExhibitionReviewActions id={ex.id as string} title={ex.title as string} status={ex.review_status as string} />
-                : <p className="text-sm text-slate-500">ينتظر رفع الوثائق.</p>}
+                : <p className="text-sm text-slate-500">{L('ينتظر رفع الوثائق.', 'Waiting for documents.')}</p>}
               <div className="border-t border-slate-100 pt-3">
                 <ExhibitionActions id={ex.id as string} title={ex.title as string} adminHidden={!!ex.admin_hidden} />
               </div>
             </div>
           </Panel>
-          <Panel title="المنظم">
+          <Panel title={L('المنظم', 'Organizer')}>
             <div className="space-y-1 p-5 text-sm">
               <p className="font-bold text-[#102E70]">{org?.name || '—'}</p>
               {org?.contact_email && <p className="text-slate-500">{org.contact_email}</p>}
               {/\d/.test(org?.phone || '') && <p dir="ltr" className="text-right text-slate-500">{org?.phone}</p>}
-              <p className="pt-2 text-slate-500">البوثات المضافة: {booths}</p>
+              <p className="pt-2 text-slate-500">{L('البوثات المضافة:', 'Booths added:')} {booths}</p>
               {booths > 0 && <div className="pt-2"><HallPreviewButton exhibitionId={ex.id as string} title={ex.title as string} /></div>}
               {ex.status === 'published' && (
-                <Link href={`/explore/${ex.id}`} target="_blank" className="inline-flex h-10 items-center gap-1.5 font-semibold text-[#0868E9]">صفحة المعرض<ExternalLink size={14} /></Link>
+                <Link href={localePath(lang, `/explore/${ex.id}`)} target="_blank" className="inline-flex h-10 items-center gap-1.5 font-semibold text-[#0868E9]">{L('صفحة المعرض', 'Exhibition page')}<ExternalLink size={14} /></Link>
               )}
             </div>
           </Panel>

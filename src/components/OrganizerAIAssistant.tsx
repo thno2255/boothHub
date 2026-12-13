@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { Exhibition } from '@/app/actions/exhibitions';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
+import { tr } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
+import { categoryLabel } from '@/lib/categories';
 
 interface OrganizerAIAssistantProps {
   exhibitions: Exhibition[];
@@ -46,6 +49,8 @@ interface ChatMessage {
 }
 
 export default function OrganizerAIAssistant({ exhibitions, profile }: OrganizerAIAssistantProps) {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   // Selected Exhibition Context
   const [selectedExhibitionId, setSelectedExhibitionId] = useState<string>(
     exhibitions.length > 0 ? exhibitions[0].id : ''
@@ -64,9 +69,9 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
   const [descLoading, setDescLoading] = useState(false);
 
   // Tool 2: Pricing Advisor State
-  const [pricingCity, setPricingCity] = useState(selectedExhibition?.city || 'الرياض');
-  const [pricingCategory, setPricingCategory] = useState(selectedExhibition?.category || 'عام');
-  const [pricingSizes, setPricingSizes] = useState('9م² (3×3), 18م² (6×3), 36م² (جزيرة)');
+  const [pricingCity, setPricingCity] = useState(selectedExhibition?.city || L('الرياض', 'Riyadh'));
+  const [pricingCategory, setPricingCategory] = useState(selectedExhibition?.category || L('عام', 'General'));
+  const [pricingSizes, setPricingSizes] = useState(() => L('9م² (3×3), 18م² (6×3), 36م² (جزيرة)', '9 m² (3×3), 18 m² (6×3), 36 m² (island)'));
   const [pricingTier, setPricingTier] = useState('معرض تجاري تخصصي');
   const [pricingNotes, setPricingNotes] = useState('');
   const [pricingResult, setPricingResult] = useState('');
@@ -74,14 +79,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
 
   // Tool 3: Terms Generator State
   const [termsExhTitle, setTermsExhTitle] = useState(selectedExhibition?.title || '');
-  const [termsCity, setTermsCity] = useState(selectedExhibition?.city || 'الرياض');
+  const [termsCity, setTermsCity] = useState(selectedExhibition?.city || L('الرياض', 'Riyadh'));
   const [termsNotes, setTermsNotes] = useState('');
   const [termsResult, setTermsResult] = useState('');
   const [termsLoading, setTermsLoading] = useState(false);
 
   // Tool 4: Naming Generator State
   const [namingCategory, setNamingCategory] = useState('');
-  const [namingCity, setNamingCity] = useState('الرياض');
+  const [namingCity, setNamingCity] = useState(() => L('الرياض', 'Riyadh'));
   const [namingAudience, setNamingAudience] = useState('');
   const [namingTone, setNamingTone] = useState('عصري ومبتكر');
   const [namingNotes, setNamingNotes] = useState('');
@@ -89,14 +94,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
   const [namingLoading, setNamingLoading] = useState(false);
 
   // Tool 5: Booth Marketing Descriptions State
-  const [boothSizes, setBoothSizes] = useState('9م² (قياسي)، 18م² (زاوية)، 36م² (رعاة/جزيرة)');
+  const [boothSizes, setBoothSizes] = useState(() => L('9م² (قياسي)، 18م² (زاوية)، 36م² (رعاة/جزيرة)', '9 m² (standard), 18 m² (corner), 36 m² (sponsor/island)'));
   const [boothNotes, setBoothNotes] = useState('');
   const [boothResult, setBoothResult] = useState('');
   const [boothLoading, setBoothLoading] = useState(false);
 
   // Tool 6: Hall Layout Advice State
-  const [layoutDimensions, setLayoutDimensions] = useState('40م × 30م (1200م²)');
-  const [layoutBoothsCount, setLayoutBoothsCount] = useState('40 إلى 60 بوث');
+  const [layoutDimensions, setLayoutDimensions] = useState(() => L('40م × 30م (1200م²)', '40 m × 30 m (1200 m²)'));
+  const [layoutBoothsCount, setLayoutBoothsCount] = useState(() => L('40 إلى 60 بوث', '40 to 60 booths'));
   const [layoutNotes, setLayoutNotes] = useState('');
   const [layoutResult, setLayoutResult] = useState('');
   const [layoutLoading, setLayoutLoading] = useState(false);
@@ -106,7 +111,10 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
     {
       id: 'welcome',
       sender: 'assistant',
-      text: `مرحباً بك ${profile?.organization_name || profile?.full_name || 'يا منظّم المعارض'}! أنا مستشارك الذكي المخصص لإدارة المعارض وتطوير أعمالك في منصة بوث هب. كيف يمكنني دعمك اليوم في معارضك وبوثاتك؟`
+      text: L(
+        `مرحباً بك ${profile?.organization_name || profile?.full_name || 'يا منظّم المعارض'}! أنا مستشارك الذكي المخصص لإدارة المعارض وتطوير أعمالك في منصة بوث هب. كيف يمكنني دعمك اليوم في معارضك وبوثاتك؟`,
+        `Welcome, ${profile?.organization_name || profile?.full_name || 'organizer'}! I am your exhibition management advisor on Booth Hub. How can I help with your exhibitions and booths today?`
+      )
     }
   ]);
   const [chatInput, setChatInput] = useState('');
@@ -152,10 +160,10 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
       if (data.success && data.result) {
         setResult(data.result);
       } else {
-        setResult(`⚠️ تعذر توليد النتيجة: ${data.error || 'يرجى التحقق من المدخلات والمحاولة لاحقاً.'}`);
+        setResult(L(`⚠️ تعذر توليد النتيجة: ${data.error || 'يرجى التحقق من المدخلات والمحاولة لاحقاً.'}`, `⚠️ Could not generate a result: ${data.error || 'Check your inputs and try again later.'}`));
       }
     } catch (err: any) {
-      setResult(`⚠️ خطأ في الاتصال: ${err.message || 'حدث خطأ أثناء الاتصال بالخادم.'}`);
+      setResult(L(`⚠️ خطأ في الاتصال: ${err.message || 'حدث خطأ أثناء الاتصال بالخادم.'}`, `⚠️ Connection error: ${err.message || 'Could not reach the server.'}`));
     } finally {
       setLoading(false);
     }
@@ -190,14 +198,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
       const assistantMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         sender: 'assistant',
-        text: data.text || 'حدث خطأ أثناء معالجة السؤال، يرجى المحاولة مرة أخرى.'
+        text: data.text || L('حدث خطأ أثناء معالجة السؤال، يرجى المحاولة مرة أخرى.', 'Something went wrong with your question. Please try again.')
       };
       setChatMessages(prev => [...prev, assistantMsg]);
     } catch (err) {
       setChatMessages(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         sender: 'assistant',
-        text: 'تعذر الاتصال بالمستشار الذكي حالياً.'
+        text: L('تعذر الاتصال بالمستشار الذكي حالياً.', 'Cannot reach the advisor right now.')
       }]);
     } finally {
       setChatLoading(false);
@@ -207,44 +215,44 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
   const toolsList = [
     {
       id: 'description' as ToolId,
-      name: 'صياغة وصف المعرض',
-      desc: '3 صيغ لوصف معرضك',
+      name: L('صياغة وصف المعرض', 'Exhibition description'),
+      desc: L('3 صيغ لوصف معرضك', '3 versions of your description'),
       icon: FileText
     },
     {
       id: 'pricing' as ToolId,
-      name: 'اقتراح أسعار البوثات',
-      desc: 'تسعير عادل بالريال حسب السوق والموقع',
+      name: L('اقتراح أسعار البوثات', 'Booth pricing'),
+      desc: L('تسعير عادل بالريال حسب السوق والموقع', 'Fair SAR prices for the market and location'),
       icon: DollarSign
     },
     {
       id: 'terms' as ToolId,
-      name: 'شروط وأحكام المشاركة',
-      desc: 'لوائح نظامية متوافقة مع الأنظمة السعودية',
+      name: L('شروط وأحكام المشاركة', 'Participation terms'),
+      desc: L('لوائح نظامية متوافقة مع الأنظمة السعودية', 'Rules in line with Saudi regulations'),
       icon: ShieldCheck
     },
     {
       id: 'naming' as ToolId,
-      name: 'اقتراح أسماء المعارض',
-      desc: '5 اقتراحات لاسم المعرض',
+      name: L('اقتراح أسماء المعارض', 'Exhibition names'),
+      desc: L('5 اقتراحات لاسم المعرض', '5 name ideas'),
       icon: Lightbulb
     },
     {
       id: 'booth_descriptions' as ToolId,
-      name: 'تسويق الأجنحة',
-      desc: 'نصوص ترويجية للبوثات الزاوية والرئيسية',
+      name: L('تسويق الأجنحة', 'Booth marketing'),
+      desc: L('نصوص ترويجية للبوثات الزاوية والرئيسية', 'Promo copy for corner and main booths'),
       icon: Store
     },
     {
       id: 'layout_advice' as ToolId,
-      name: 'توزيع وتجهيزات القاعة',
-      desc: 'إرشادات الممرات والدفاع المدني والطاقة',
+      name: L('توزيع وتجهيزات القاعة', 'Hall layout'),
+      desc: L('إرشادات الممرات والدفاع المدني والطاقة', 'Aisles, civil defense and power'),
       icon: Maximize2
     },
     {
       id: 'chat' as ToolId,
-      name: 'مستشار إدارة المعارض',
-      desc: 'محادثة تفاعلية فورية مخصصة للمنظم',
+      name: L('مستشار إدارة المعارض', 'Exhibition advisor'),
+      desc: L('محادثة تفاعلية فورية مخصصة للمنظم', 'Live chat for organizers'),
       icon: MessageSquare
     }
   ];
@@ -260,13 +268,13 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-semibold text-blue-100">
               <Sparkles size={14} className="text-[#FF6D5C]" />
-              <span>أدوات كتابة للمنظمين</span>
+              <span>{L('أدوات كتابة للمنظمين', 'Writing tools for organizers')}</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-              مساعد الكتابة لمعرضك
+              {L('مساعد الكتابة لمعرضك', 'Writing assistant for your exhibition')}
             </h2>
             <p className="text-xs md:text-sm text-blue-100/90 max-w-2xl leading-relaxed">
-              مسودات لوصف المعرض، واقتراحات لأسعار البوثات، وشروط للمشاركة. راجع أي نص قبل نشره.
+              {L('مسودات لوصف المعرض، واقتراحات لأسعار البوثات، وشروط للمشاركة. راجع أي نص قبل نشره.', 'Drafts for your description, booth price ideas and participation terms. Review any text before you publish it.')}
             </p>
           </div>
 
@@ -274,7 +282,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
           {exhibitions.length > 0 && (
             <div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl min-w-[280px]">
               <label className="block text-[11px] font-bold text-blue-100 mb-2">
-                اختر معرضاً لتطبيق سياقه تلقائياً:
+                {L('اختر معرضاً لتطبيق سياقه تلقائياً:', 'Pick an exhibition to use its details:')}
               </label>
               <div className="relative">
                 <select
@@ -282,14 +290,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                   onChange={(e) => handleExhibitionChange(e.target.value)}
                   className="w-full bg-white text-[#102E70] text-xs font-bold py-2.5 px-3 rounded-xl appearance-none outline-none focus:ring-2 focus:ring-[#FF6D5C] cursor-pointer"
                 >
-                  <option value="">معرض عام / جديد (بدون تحديد)</option>
+                  <option value="">{L('معرض عام / جديد (بدون تحديد)', 'General / new exhibition (none selected)')}</option>
                   {exhibitions.map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.title} ({e.city})
                     </option>
                   ))}
                 </select>
-                <ChevronDown size={14} className="absolute left-3 top-3 text-slate-500 pointer-events-none" />
+                <ChevronDown size={14} className="absolute end-3 top-3 text-slate-500 pointer-events-none" />
               </div>
               {selectedExhibition && (
                 <div className="flex items-center gap-3 mt-2.5 text-[10px] text-blue-100">
@@ -297,7 +305,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                     <MapPin size={11} /> {selectedExhibition.city}
                   </span>
                   <span className="flex items-center gap-1">
-                    <Tag size={11} /> {selectedExhibition.category}
+                    <Tag size={11} /> {categoryLabel(selectedExhibition.category, lang)}
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar size={11} /> {selectedExhibition.start_date}
@@ -355,43 +363,43 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <FileText size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">صياغة وصف احترافي للمعرض</h3>
-                <p className="text-xs text-slate-400">توليد 3 خيارات متكاملة: تسويقي حماسي، رسمي للمؤسسات والرعاة، ونقاط قوة جاذبة للعارضين.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('صياغة وصف احترافي للمعرض', 'Write a professional exhibition description')}</h3>
+                <p className="text-xs text-slate-400">{L('توليد 3 خيارات متكاملة: تسويقي حماسي، رسمي للمؤسسات والرعاة، ونقاط قوة جاذبة للعارضين.', 'Get 3 versions: upbeat marketing, formal for sponsors, and key selling points for exhibitors.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">اسم المعرض المستهدف</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('اسم المعرض المستهدف', 'Exhibition name')}</label>
                 <input
                   type="text"
                   value={selectedExhibition?.title || descTopic}
                   onChange={(e) => setDescTopic(e.target.value)}
-                  placeholder="مثال: معرض الشرق الأوسط للقهوة المختصة 2026"
+                  placeholder={L('مثال: معرض الشرق الأوسط للقهوة المختصة 2026', 'e.g. Middle East Specialty Coffee Expo 2026')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">نبرة الخطاب المفضلة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('نبرة الخطاب المفضلة', 'Tone')}</label>
                 <select
                   value={descTone}
                   onChange={(e) => setDescTone(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 >
-                  <option value="تسويقي حماسي وجذاب">تسويقي حماسي وجذاب (للشركات والجمهور)</option>
-                  <option value="رسمي مؤسسي وفخم">رسمي مؤسسي وفخم (للكيانات الكبرى والرعاة)</option>
-                  <option value="عصري ومبتكر">عصري ومبتكر (للشركات الناشئة والتقنية)</option>
+                  <option value="تسويقي حماسي وجذاب">{L('تسويقي حماسي وجذاب (للشركات والجمهور)', 'Upbeat marketing (companies and public)')}</option>
+                  <option value="رسمي مؤسسي وفخم">{L('رسمي مؤسسي وفخم (للكيانات الكبرى والرعاة)', 'Formal and premium (large entities and sponsors)')}</option>
+                  <option value="عصري ومبتكر">{L('عصري ومبتكر (للشركات الناشئة والتقنية)', 'Modern and innovative (startups and tech)')}</option>
                 </select>
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">الجمهور والشركات المستهدفة (اختياري)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('الجمهور والشركات المستهدفة (اختياري)', 'Target audience and companies (optional)')}</label>
                 <input
                   type="text"
                   value={descAudience}
                   onChange={(e) => setDescAudience(e.target.value)}
-                  placeholder="مثال: موردي ومصنعي معدات القهوة، المقاهي، المستثمرين، عشاق القهوة"
+                  placeholder={L('مثال: موردي ومصنعي معدات القهوة، المقاهي، المستثمرين، عشاق القهوة', 'e.g. coffee equipment suppliers, cafes, investors, coffee lovers')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -411,7 +419,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {descLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{descLoading ? 'جاري الصياغة بالذكاء الاصطناعي...' : 'صياغة الأوصاف الآن'}</span>
+                <span>{descLoading ? L('جاري الصياغة بالذكاء الاصطناعي...', 'Writing...') : L('صياغة الأوصاف الآن', 'Write descriptions')}</span>
               </button>
             </div>
 
@@ -421,14 +429,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    الأوصاف المقترحة
+                    {L('الأوصاف المقترحة', 'Suggested descriptions')}
                   </span>
                   <button
                     onClick={() => handleCopy(descResult, 'desc')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'desc' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'desc' ? 'تم النسخ!' : 'نسخ النص'}</span>
+                    <span>{copiedKey === 'desc' ? L('تم النسخ!', 'Copied!') : L('نسخ النص', 'Copy text')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -436,7 +444,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 </div>
                 <p className="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center gap-1.5">
                   <Info size={13} className="text-[#0868E9]" />
-                  هذا النص اقتراح ذكي؛ لن يتم تطبيقه على معرضك إلا إذا نسخته ولصقته في نموذج تعديل المعرض.
+                  {L('هذا النص اقتراح ذكي؛ لن يتم تطبيقه على معرضك إلا إذا نسخته ولصقته في نموذج تعديل المعرض.', 'This is a suggestion. It is only used if you copy it into the exhibition edit form.')}
                 </p>
               </div>
             )}
@@ -451,54 +459,54 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <DollarSign size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">اقتراح أسعار البوثات التنافسية</h3>
-                <p className="text-xs text-slate-400">تحليل موقع المعرض والمساحات لاقتراح أسعار عادلة بالريال السعودي لتحقيق أعلى نسبة حجز.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('اقتراح أسعار البوثات التنافسية', 'Suggest competitive booth prices')}</h3>
+                <p className="text-xs text-slate-400">{L('تحليل موقع المعرض والمساحات لاقتراح أسعار عادلة بالريال السعودي لتحقيق أعلى نسبة حجز.', 'Uses the location and booth sizes to suggest fair SAR prices that help fill your booths.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">المدينة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('المدينة', 'City')}</label>
                 <input
                   type="text"
                   value={pricingCity}
                   onChange={(e) => setPricingCity(e.target.value)}
-                  placeholder="الرياض، جدة، القصيم..."
+                  placeholder={L('الرياض، جدة، القصيم...', 'Riyadh, Jeddah, Qassim...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">قطاع المعرض</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('قطاع المعرض', 'Sector')}</label>
                 <input
                   type="text"
                   value={pricingCategory}
                   onChange={(e) => setPricingCategory(e.target.value)}
-                  placeholder="تقنية، عقار، أغذية، صناعة..."
+                  placeholder={L('تقنية، عقار، أغذية، صناعة...', 'Tech, real estate, food, industry...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">تصنيف مستوى المعرض</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('تصنيف مستوى المعرض', 'Exhibition type')}</label>
                 <select
                   value={pricingTier}
                   onChange={(e) => setPricingTier(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 >
-                  <option value="معرض تجاري تخصصي B2B">معرض تجاري تخصصي B2B</option>
-                  <option value="معرض استهلاكي جماهيري B2C">معرض استهلاكي جماهيري B2C</option>
-                  <option value="مؤتمر ومعرض دولي فاخر">مؤتمر ومعرض دولي فاخر</option>
+                  <option value="معرض تجاري تخصصي B2B">{L('معرض تجاري تخصصي B2B', 'Specialized trade show (B2B)')}</option>
+                  <option value="معرض استهلاكي جماهيري B2C">{L('معرض استهلاكي جماهيري B2C', 'Consumer show (B2C)')}</option>
+                  <option value="مؤتمر ومعرض دولي فاخر">{L('مؤتمر ومعرض دولي فاخر', 'Premium international conference and expo')}</option>
                 </select>
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">مساحات البوثات المتوفرة في المخطط</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('مساحات البوثات المتوفرة في المخطط', 'Booth sizes in your plan')}</label>
                 <input
                   type="text"
                   value={pricingSizes}
                   onChange={(e) => setPricingSizes(e.target.value)}
-                  placeholder="9م²، 18م²، 36م²..."
+                  placeholder={L('9م²، 18م²، 36م²...', '9 m², 18 m², 36 m²...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -518,7 +526,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {pricingLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{pricingLoading ? 'جاري تحليل الأسعار...' : 'اقتراح الأسعار بالذكاء الاصطناعي'}</span>
+                <span>{pricingLoading ? L('جاري تحليل الأسعار...', 'Analyzing prices...') : L('اقتراح الأسعار بالذكاء الاصطناعي', 'Suggest prices')}</span>
               </button>
             </div>
 
@@ -527,14 +535,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    تقرير التسعير الموصى به
+                    {L('تقرير التسعير الموصى به', 'Suggested pricing')}
                   </span>
                   <button
                     onClick={() => handleCopy(pricingResult, 'pricing')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'pricing' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'pricing' ? 'تم النسخ!' : 'نسخ جدول الأسعار'}</span>
+                    <span>{copiedKey === 'pricing' ? L('تم النسخ!', 'Copied!') : L('نسخ جدول الأسعار', 'Copy price table')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -542,7 +550,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 </div>
                 <p className="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center gap-1.5">
                   <Info size={13} className="text-[#0868E9] shrink-0" />
-                  <span>تنبيه استرشادي: هذه الأسعار هي مقترحات تقديرية مبنية على متوسطات السوق للمساعدة فقط، وليست تسعيراً إلزامياً أو نهائياً.</span>
+                  <span>{L('تنبيه استرشادي: هذه الأسعار هي مقترحات تقديرية مبنية على متوسطات السوق للمساعدة فقط، وليست تسعيراً إلزامياً أو نهائياً.', 'Guidance only: these are estimates based on market averages, not binding or final prices.')}</span>
                 </p>
               </div>
             )}
@@ -557,41 +565,41 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <ShieldCheck size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">كتابة شروط وأحكام المشاركة</h3>
-                <p className="text-xs text-slate-400">صياغة لائحة تنظيمية وقانونية متكاملة لحماية المنظم والعارض وضمان الالتزام بمعايير المعارض السعودية.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('كتابة شروط وأحكام المشاركة', 'Write participation terms')}</h3>
+                <p className="text-xs text-slate-400">{L('صياغة لائحة تنظيمية وقانونية متكاملة لحماية المنظم والعارض وضمان الالتزام بمعايير المعارض السعودية.', 'A full set of rules that protects organizer and exhibitor and follows Saudi exhibition standards.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">اسم المعرض</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('اسم المعرض', 'Exhibition name')}</label>
                 <input
                   type="text"
                   value={termsExhTitle}
                   onChange={(e) => setTermsExhTitle(e.target.value)}
-                  placeholder="اسم المعرض"
+                  placeholder={L('اسم المعرض', 'Exhibition name')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">المدينة المقامة بها الفعالية</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('المدينة المقامة بها الفعالية', 'Event city')}</label>
                 <input
                   type="text"
                   value={termsCity}
                   onChange={(e) => setTermsCity(e.target.value)}
-                  placeholder="الرياض..."
+                  placeholder={L('الرياض...', 'Riyadh...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">شروط خاصة تود إضافتها (اختياري)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('شروط خاصة تود إضافتها (اختياري)', 'Special terms to add (optional)')}</label>
                 <input
                   type="text"
                   value={termsNotes}
                   onChange={(e) => setTermsNotes(e.target.value)}
-                  placeholder="مثال: يمنع الطهي الحي، الدفع 100% قبل أسبوعين من الافتتاح، حد أقصى للارتفاع 3 أمتار"
+                  placeholder={L('مثال: يمنع الطهي الحي، الدفع 100% قبل أسبوعين من الافتتاح، حد أقصى للارتفاع 3 أمتار', 'e.g. no live cooking, 100% payment two weeks before opening, max height 3 m')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -609,7 +617,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {termsLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{termsLoading ? 'جاري صياغة اللائحة...' : 'توليد الشروط والأحكام'}</span>
+                <span>{termsLoading ? L('جاري صياغة اللائحة...', 'Writing terms...') : L('توليد الشروط والأحكام', 'Generate terms')}</span>
               </button>
             </div>
 
@@ -618,14 +626,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    مسودة شروط المشاركة النظامية
+                    {L('مسودة شروط المشاركة النظامية', 'Draft participation terms')}
                   </span>
                   <button
                     onClick={() => handleCopy(termsResult, 'terms')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'terms' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'terms' ? 'تم النسخ!' : 'نسخ الشروط كاملة'}</span>
+                    <span>{copiedKey === 'terms' ? L('تم النسخ!', 'Copied!') : L('نسخ الشروط كاملة', 'Copy all terms')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -633,7 +641,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 </div>
                 <p className="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center gap-1.5">
                   <Info size={13} className="text-[#0868E9] shrink-0" />
-                  <span>تنبيه نظامي: هذه الشروط هي مسودة استرشادية لتنظيم الفعالية؛ يُرجى مراجعتها وتعديلها وفقاً لسياسات منشأتك واعتمادها قبل نشرها.</span>
+                  <span>{L('تنبيه نظامي: هذه الشروط هي مسودة استرشادية لتنظيم الفعالية؛ يُرجى مراجعتها وتعديلها وفقاً لسياسات منشأتك واعتمادها قبل نشرها.', 'Legal note: this is a draft for guidance. Review and adjust it to your organization policies before publishing.')}</span>
                 </p>
               </div>
             )}
@@ -648,55 +656,55 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <Lightbulb size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">اقتراح أسماء وشعارات تسويقية للمعارض</h3>
-                <p className="text-xs text-slate-400">ابتكار 5 خيارات لأسماء تجارية لافتة مع شعار لفظي (Slogan) وتبرير تسويقي لكل خيار.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('اقتراح أسماء وشعارات تسويقية للمعارض', 'Exhibition names and slogans')}</h3>
+                <p className="text-xs text-slate-400">{L('ابتكار 5 خيارات لأسماء تجارية لافتة مع شعار لفظي (Slogan) وتبرير تسويقي لكل خيار.', '5 catchy names, each with a slogan and the reasoning behind it.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">مجال / نشاط المعرض</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('مجال / نشاط المعرض', 'Exhibition field')}</label>
                 <input
                   type="text"
                   value={namingCategory}
                   onChange={(e) => setNamingCategory(e.target.value)}
-                  placeholder="مثال: الذكاء الاصطناعي، التجارة الإلكترونية، العطور، العقار..."
+                  placeholder={L('مثال: الذكاء الاصطناعي، التجارة الإلكترونية، العطور، العقار...', 'e.g. AI, e-commerce, perfumes, real estate...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">المدينة المستهدفة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('المدينة المستهدفة', 'City')}</label>
                 <input
                   type="text"
                   value={namingCity}
                   onChange={(e) => setNamingCity(e.target.value)}
-                  placeholder="الرياض..."
+                  placeholder={L('الرياض...', 'Riyadh...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">طابع وهوية الاسم</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('طابع وهوية الاسم', 'Name style')}</label>
                 <select
                   value={namingTone}
                   onChange={(e) => setNamingTone(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 >
-                  <option value="عصري ومبتكر">عصري ومبتكر (Modern & Innovative)</option>
-                  <option value="عربي أصيل وفخم">عربي أصيل وفخم (Heritage & Premium)</option>
-                  <option value="عالمي ثنائي اللغة">عالمي ثنائي اللغة (Global & Bilingual)</option>
-                  <option value="تجاري مباشر وقوي">تجاري مباشر وقوي (Direct Commercial)</option>
+                  <option value="عصري ومبتكر">{L('عصري ومبتكر (Modern & Innovative)', 'Modern and innovative')}</option>
+                  <option value="عربي أصيل وفخم">{L('عربي أصيل وفخم (Heritage & Premium)', 'Arabic heritage and premium')}</option>
+                  <option value="عالمي ثنائي اللغة">{L('عالمي ثنائي اللغة (Global & Bilingual)', 'Global and bilingual')}</option>
+                  <option value="تجاري مباشر وقوي">{L('تجاري مباشر وقوي (Direct Commercial)', 'Direct and commercial')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">الجمهور المستهدف</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('الجمهور المستهدف', 'Target audience')}</label>
                 <input
                   type="text"
                   value={namingAudience}
                   onChange={(e) => setNamingAudience(e.target.value)}
-                  placeholder="رواد الأعمال، الشركات، العائلات..."
+                  placeholder={L('رواد الأعمال، الشركات، العائلات...', 'Entrepreneurs, companies, families...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -715,7 +723,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {namingLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{namingLoading ? 'جاري ابتكار الأسماء...' : 'اقتراح الأسماء والشعارات'}</span>
+                <span>{namingLoading ? L('جاري ابتكار الأسماء...', 'Coming up with names...') : L('اقتراح الأسماء والشعارات', 'Suggest names and slogans')}</span>
               </button>
             </div>
 
@@ -724,14 +732,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    الأسماء المقترحة
+                    {L('الأسماء المقترحة', 'Suggested names')}
                   </span>
                   <button
                     onClick={() => handleCopy(namingResult, 'naming')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'naming' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'naming' ? 'تم النسخ!' : 'نسخ القائمة'}</span>
+                    <span>{copiedKey === 'naming' ? L('تم النسخ!', 'Copied!') : L('نسخ القائمة', 'Copy list')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -750,30 +758,30 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <Store size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">تحسين وصف وتسويق الأجنحة</h3>
-                <p className="text-xs text-slate-400">صياغة نصوص تسويقية للبوثات حسب مساحتها وموقعها بالمخطط لإبراز قيمتها للعارض.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('تحسين وصف وتسويق الأجنحة', 'Booth descriptions and marketing')}</h3>
+                <p className="text-xs text-slate-400">{L('صياغة نصوص تسويقية للبوثات حسب مساحتها وموقعها بالمخطط لإبراز قيمتها للعارض.', 'Promo copy for booths by size and location, showing their value to exhibitors.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">مساحات وتصنيفات البوثات</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('مساحات وتصنيفات البوثات', 'Booth sizes and types')}</label>
                 <input
                   type="text"
                   value={boothSizes}
                   onChange={(e) => setBoothSizes(e.target.value)}
-                  placeholder="مثال: 9م² قياسي، 18م² ركنية، 36م² جزيرة..."
+                  placeholder={L('مثال: 9م² قياسي، 18م² ركنية، 36م² جزيرة...', 'e.g. 9 m² standard, 18 m² corner, 36 m² island...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">مزايا أو تجهيزات متوفرة تود إبرازها</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('مزايا أو تجهيزات متوفرة تود إبرازها', 'Features or amenities to highlight')}</label>
                 <input
                   type="text"
                   value={boothNotes}
                   onChange={(e) => setBoothNotes(e.target.value)}
-                  placeholder="مثال: كهرباء 220 فولت مجانية، إنترنت عالي السرعة، بالقرب من المسرح الرئيسي..."
+                  placeholder={L('مثال: كهرباء 220 فولت مجانية، إنترنت عالي السرعة، بالقرب من المسرح الرئيسي...', 'e.g. free 220V power, fast internet, near the main stage...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -790,7 +798,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {boothLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{boothLoading ? 'جاري تحسين النصوص...' : 'توليد نصوص البوثات التسويقية'}</span>
+                <span>{boothLoading ? L('جاري تحسين النصوص...', 'Writing copy...') : L('توليد نصوص البوثات التسويقية', 'Generate booth copy')}</span>
               </button>
             </div>
 
@@ -799,14 +807,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    نصوص الأجنحة التسويقية
+                    {L('نصوص الأجنحة التسويقية', 'Booth marketing copy')}
                   </span>
                   <button
                     onClick={() => handleCopy(boothResult, 'booth')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'booth' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'booth' ? 'تم النسخ!' : 'نسخ النصوص'}</span>
+                    <span>{copiedKey === 'booth' ? L('تم النسخ!', 'Copied!') : L('نسخ النصوص', 'Copy text')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -825,41 +833,41 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <Maximize2 size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">اقتراح توزيع البوثات وتجهيزات القاعة</h3>
-                <p className="text-xs text-slate-400">إرشادات هندسية وتنظيمية لعرض الممرات، ومسارات الدفاع المدني، وتوزيع الأجنحة ومصادر الكهرباء.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('اقتراح توزيع البوثات وتجهيزات القاعة', 'Booth layout and hall setup')}</h3>
+                <p className="text-xs text-slate-400">{L('إرشادات هندسية وتنظيمية لعرض الممرات، ومسارات الدفاع المدني، وتوزيع الأجنحة ومصادر الكهرباء.', 'Guidance on aisle widths, civil defense routes, booth placement and power points.')}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">أبعاد القاعة أو المساحة الإجمالية</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('أبعاد القاعة أو المساحة الإجمالية', 'Hall size or total area')}</label>
                 <input
                   type="text"
                   value={layoutDimensions}
                   onChange={(e) => setLayoutDimensions(e.target.value)}
-                  placeholder="مثال: 40م × 30م، أو 1500م²..."
+                  placeholder={L('مثال: 40م × 30م، أو 1500م²...', 'e.g. 40 m × 30 m, or 1500 m²...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">العدد التقديري للبوثات المستهدفة</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('العدد التقديري للبوثات المستهدفة', 'Approximate number of booths')}</label>
                 <input
                   type="text"
                   value={layoutBoothsCount}
                   onChange={(e) => setLayoutBoothsCount(e.target.value)}
-                  placeholder="مثال: 50 بوث..."
+                  placeholder={L('مثال: 50 بوث...', 'e.g. 50 booths...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">ملاحظات عن المداخل أو منصات المسرح (اختياري)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">{L('ملاحظات عن المداخل أو منصات المسرح (اختياري)', 'Notes on entrances or stages (optional)')}</label>
                 <input
                   type="text"
                   value={layoutNotes}
                   onChange={(e) => setLayoutNotes(e.target.value)}
-                  placeholder="مثال: المدخل الرئيسي في الجهة الجنوبية، مسرح الفعاليات في المنتصف..."
+                  placeholder={L('مثال: المدخل الرئيسي في الجهة الجنوبية، مسرح الفعاليات في المنتصف...', 'e.g. main entrance on the south side, event stage in the middle...')}
                   className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
                 />
               </div>
@@ -878,7 +886,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {layoutLoading ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                <span>{layoutLoading ? 'جاري إعداد الدليل التنظيمي...' : 'توليد توصيات التوزيع والتجهيز'}</span>
+                <span>{layoutLoading ? L('جاري إعداد الدليل التنظيمي...', 'Preparing guidance...') : L('توليد توصيات التوزيع والتجهيز', 'Generate layout advice')}</span>
               </button>
             </div>
 
@@ -887,14 +895,14 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
                   <span className="text-xs font-bold text-[#102E70] flex items-center gap-2">
                     <Sparkles size={14} className="text-[#FF6D5C]" />
-                    دليل توزيع المخطط والتجهيزات
+                    {L('دليل توزيع المخطط والتجهيزات', 'Layout and setup guide')}
                   </span>
                   <button
                     onClick={() => handleCopy(layoutResult, 'layout')}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 hover:text-[#0868E9] transition-colors"
                   >
                     {copiedKey === 'layout' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-                    <span>{copiedKey === 'layout' ? 'تم النسخ!' : 'نسخ التوصيات'}</span>
+                    <span>{copiedKey === 'layout' ? L('تم النسخ!', 'Copied!') : L('نسخ التوصيات', 'Copy advice')}</span>
                   </button>
                 </div>
                 <div className="prose prose-sm max-w-none text-xs text-slate-700 leading-relaxed whitespace-pre-line">
@@ -914,20 +922,20 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                   <Bot size={20} className="text-[#FF6D5C]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-[#102E70]">مستشار إدارة المعارض الفوري</h3>
-                  <p className="text-xs text-slate-400">استشارات تشغيلية، استراتيجيات إشغال، وإدارة العارضين بمعرفة تامة بمعارضك المسجلة.</p>
+                  <h3 className="font-bold text-base text-[#102E70]">{L('مستشار إدارة المعارض الفوري', 'Exhibition advisor')}</h3>
+                  <p className="text-xs text-slate-400">{L('استشارات تشغيلية، استراتيجيات إشغال، وإدارة العارضين بمعرفة تامة بمعارضك المسجلة.', 'Advice on operations, filling booths and managing exhibitors, based on your exhibitions.')}</p>
                 </div>
               </div>
             </div>
 
             {/* Quick Questions Chips */}
             <div className="flex flex-wrap gap-2 pt-2">
-              <span className="text-[11px] font-bold text-slate-400 self-center">أسئلة سريعة:</span>
+              <span className="text-[11px] font-bold text-slate-400 self-center">{L('أسئلة سريعة:', 'Quick questions:')}</span>
               {[
-                'كيف أزيد نسبة حجز البوثات في معرضي الحالي؟',
-                'ما أفضل وقت لفتح باب التسجيل المبكر؟',
-                'كيف أتعامل مع طلبات إلغاء الحجز من العارضين؟',
-                'ما اشتراطات الدفاع المدني لممرات المعارض؟'
+                L('كيف أزيد نسبة حجز البوثات في معرضي الحالي؟', 'How can I get more booths booked in my current exhibition?'),
+                L('ما أفضل وقت لفتح باب التسجيل المبكر؟', 'When is the best time to open early registration?'),
+                L('كيف أتعامل مع طلبات إلغاء الحجز من العارضين؟', 'How should I handle cancellation requests from exhibitors?'),
+                L('ما اشتراطات الدفاع المدني لممرات المعارض؟', 'What are the civil defense rules for exhibition aisles?')
               ].map((q, idx) => (
                 <button
                   key={idx}
@@ -965,7 +973,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                           className="inline-flex items-center gap-1 text-[10px] text-slate-400 hover:text-[#0868E9] transition-colors"
                         >
                           {copiedKey === msg.id ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
-                          <span>{copiedKey === msg.id ? 'تم النسخ' : 'نسخ الإجابة'}</span>
+                          <span>{copiedKey === msg.id ? L('تم النسخ', 'Copied') : L('نسخ الإجابة', 'Copy answer')}</span>
                         </button>
                       </div>
                     )}
@@ -983,7 +991,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                     <Loader2 size={14} className="animate-spin text-[#FF6D5C]" />
                   </div>
                   <div className="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 text-xs text-slate-400">
-                    جاري التفكير وصياغة الرد الإداري...
+                    {L('جاري التفكير وصياغة الرد الإداري...', 'Thinking...')}
                   </div>
                 </div>
               )}
@@ -995,7 +1003,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="اكتب استفسارك الإداري أو التسويقي حول معرضك..."
+                placeholder={L('اكتب استفسارك الإداري أو التسويقي حول معرضك...', 'Ask a question about running or marketing your exhibition...')}
                 disabled={chatLoading}
                 className="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0868E9] outline-none"
               />
@@ -1005,7 +1013,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                 className="px-5 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 disabled:opacity-50 transition-colors flex items-center gap-2"
               >
                 <Send size={15} />
-                <span className="hidden sm:inline">إرسال</span>
+                <span className="hidden sm:inline">{L('إرسال', 'Send')}</span>
               </button>
             </form>
           </div>

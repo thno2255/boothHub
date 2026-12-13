@@ -15,6 +15,8 @@ import HallDesigner from '@/components/HallDesigner';
 import BoothsListEditor from '@/components/BoothsListEditor';
 import { HallDimensions, BoothInput, SimpleBoothInput, registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { parseSides, type HallLayout, type HallBooth } from '@/lib/hall-layout';
+import { dirOf, tr } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
 
 interface OrganizerBoothManagerProps {
   exhibition: any;
@@ -40,6 +42,8 @@ export default function OrganizerBoothManager({
   const [hasFloorplan, setHasFloorplan] = useState<boolean>(initialHasFloorplan);
   const [show3d, setShow3d] = useState(false);
   const router = useRouter();
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
 
   // Saved hall in the shape the 3D view expects
   const scene3d = useMemo(() => ({
@@ -87,7 +91,7 @@ export default function OrganizerBoothManager({
   };
 
   return (
-    <div className="h-screen flex flex-col font-sans select-none overflow-hidden" dir="rtl">
+    <div className="h-screen flex flex-col font-sans select-none overflow-hidden" dir={dirOf(lang)}>
       {/* Top Header Bar */}
       <div className="bg-[#102E70] text-white px-4 sm:px-6 py-2.5 flex items-center justify-between text-xs shrink-0 z-30 shadow-md">
         <div className="flex items-center gap-3">
@@ -96,7 +100,7 @@ export default function OrganizerBoothManager({
             className="flex items-center gap-1.5 text-blue-200 hover:text-white transition-colors py-1 px-2.5 rounded-lg hover:bg-white/10"
           >
             <ArrowRight size={14} />
-            <span>العودة للوحة التحكم</span>
+            <span>{L('العودة للوحة التحكم', 'Back to dashboard')}</span>
           </Link>
           <span className="text-blue-400">|</span>
           <span className="font-bold text-sm text-white truncate max-w-[200px] sm:max-w-md">
@@ -108,7 +112,7 @@ export default function OrganizerBoothManager({
               ? 'bg-[#0868E9]/40 text-blue-200 border border-blue-400/30' 
               : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
           }`}>
-            {hasFloorplan ? 'مخطط تفاعلي' : 'معرض بدون مخطط (قائمة منظمة)'}
+            {hasFloorplan ? L('مخطط تفاعلي', 'Interactive plan') : L('معرض بدون مخطط (قائمة منظمة)', 'No hall plan (booth list)')}
           </span>
         </div>
 
@@ -118,24 +122,24 @@ export default function OrganizerBoothManager({
             <button
               onClick={handleSwitchToInteractive}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-all text-xs border border-white/20"
-              title="التحويل إلى تصميم مخطط بصري وتحديد مواقع البوثات هندسياً"
+              title={L('التحويل إلى تصميم مخطط بصري وتحديد مواقع البوثات هندسياً', 'Switch to a visual hall plan and place booths on it')}
             >
               <Layers size={13} className="text-[#0868E9]" />
-              <span>التحويل إلى مخطط تفاعلي</span>
+              <span>{L('التحويل إلى مخطط تفاعلي', 'Switch to interactive plan')}</span>
             </button>
           ) : (
             <div className="flex items-center bg-white/10 p-1 rounded-xl">
               <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold bg-[#0868E9] text-white text-xs">
                 <Layers size={13} />
-                <span>محرر المخطط التفاعلي</span>
+                <span>{L('محرر المخطط التفاعلي', 'Hall plan editor')}</span>
               </span>
               <button
                 onClick={handleSwitchToListMode}
                 className="flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold text-blue-200 hover:text-white text-xs transition-colors"
-                title="إدارة البوثات عبر قائمة منظمة"
+                title={L('إدارة البوثات عبر قائمة منظمة', 'Manage booths as a list')}
               >
                 <LayoutList size={13} />
-                <span>قائمة البوثات</span>
+                <span>{L('قائمة البوثات', 'Booth list')}</span>
               </button>
             </div>
           )}
@@ -147,15 +151,15 @@ export default function OrganizerBoothManager({
         {show3d && (
           <div className="absolute inset-0 z-40 flex flex-col bg-white">
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
-              <span className="text-xs text-slate-500 sm:text-sm">معاينة القاعة كما يراها العارض. تعرض آخر مخطط محفوظ، فاحفظ تعديلاتك قبل المعاينة.</span>
+              <span className="text-xs text-slate-500 sm:text-sm">{L('معاينة القاعة كما يراها العارض. تعرض آخر مخطط محفوظ، فاحفظ تعديلاتك قبل المعاينة.', 'Preview of the hall as exhibitors see it. It shows the last saved plan, so save your changes first.')}</span>
               <button type="button" onClick={() => setShow3d(false)} className="inline-flex h-9 items-center gap-1 rounded-xl px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
-                <X size={14} />رجوع للمحرر
+                <X size={14} />{L('رجوع للمحرر', 'Back to editor')}
               </button>
             </div>
             {scene3d.booths.length > 0 ? (
               <Hall3D className="min-h-0 flex-1" scene={scene3d} />
             ) : (
-              <p className="flex flex-1 items-center justify-center text-sm text-slate-500">أضف بوثات واحفظ المخطط أولاً.</p>
+              <p className="flex flex-1 items-center justify-center text-sm text-slate-500">{L('أضف بوثات واحفظ المخطط أولاً.', 'Add booths and save the plan first.')}</p>
             )}
           </div>
         )}

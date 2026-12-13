@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { getLang } from '@/lib/lang-server'
+import { localePath } from '@/lib/i18n'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,7 +10,7 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) {
-    redirect('/login')
+    redirect(localePath(await getLang(), '/login'))
   }
 
   const { data: profile } = await supabase

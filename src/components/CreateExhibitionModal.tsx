@@ -22,15 +22,19 @@ import { todayInRiyadh } from '@/lib/validation';
 import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
-import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict } from '@/lib/categories';
+import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict, categoryLabel } from '@/lib/categories';
 import HallDesigner from '@/components/HallDesigner';
 import { normalizeLayout } from '@/lib/hall-layout';
 import BoothsListEditor from '@/components/BoothsListEditor';
 import ImageUploadArea from '@/components/ImageUploadArea';
+import { dirOf, tr } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
 
 type WizardStep = 'basic' | 'choose_method' | 'interactive_floorplan' | 'list_booths';
 
 export default function CreateExhibitionModal() {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -73,13 +77,15 @@ export default function CreateExhibitionModal() {
     formData.set('city', selectedCity);
     formData.set('region', currentRegion.shortName);
 
-    const titleVal = (formData.get('title') as string) || 'معرض جديد';
+    const titleVal = (formData.get('title') as string) || L('معرض جديد', 'New exhibition');
     const descVal = (formData.get('description') as string) || '';
     const catVal = (formData.get('category') as string) || selectedCategory;
 
     const conflict = checkCategoryDescriptionConflict(catVal, titleVal, descVal);
     if (conflict.hasConflict && conflict.message) {
-      setCategoryWarning(conflict.message);
+      setCategoryWarning(lang === 'en'
+        ? `Heads up: the description seems to focus on "${categoryLabel(conflict.suggestedCategory, 'en')}" while the chosen category is "${categoryLabel(catVal, 'en')}". Picking the closer category improves AI suggestions and search results.`
+        : conflict.message);
     } else {
       setCategoryWarning(null);
     }
@@ -89,13 +95,13 @@ export default function CreateExhibitionModal() {
         formData.set('id', createdExhibitionId);
         const upd = await updateExhibition(formData);
         const docs = upd.success ? await resubmitExhibitionDocuments(createdExhibitionId, formData) : upd;
-        if (!docs.success) setError(docs.error || 'تعذّر حفظ التعديلات');
+        if (!docs.success) setError(docs.error || L('تعذّر حفظ التعديلات', 'Could not save the changes'));
         else { setCreatedExhibitionTitle(titleVal); setStep('choose_method'); }
         return;
       }
       const res = await createExhibition(formData);
       if (!res.success) {
-        setError(res.error || 'فشل حفظ بيانات المعرض الأساسية');
+        setError(res.error || L('فشل حفظ بيانات المعرض الأساسية', 'Could not save the exhibition details'));
       } else if (res.exhibitionId) {
         setCreatedExhibitionId(res.exhibitionId);
         setCreatedExhibitionTitle(titleVal);
@@ -103,7 +109,7 @@ export default function CreateExhibitionModal() {
         setStep('choose_method');
       }
     } catch (err: any) {
-      setError(err.message || 'حدث خطأ غير متوقع');
+      setError(err.message || L('حدث خطأ غير متوقع', 'Something went wrong'));
     } finally {
       setLoading(false);
     }
@@ -120,7 +126,7 @@ export default function CreateExhibitionModal() {
   // The exhibition was saved as a draft in step 1 together with its documents.
   const handleSaved = async () => {
     // New exhibitions wait for the admin to review their documents; approval publishes them.
-    setNotice({ ok: true, text: 'وصلت وثائق المعرض لإدارة المنصة. ويُنشر تلقائياً بعد الاعتماد، ويصلك إشعار بذلك.' });
+    setNotice({ ok: true, text: L('وصلت وثائق المعرض لإدارة المنصة. ويُنشر تلقائياً بعد الاعتماد، ويصلك إشعار بذلك.', 'Booth Hub has your exhibition documents. It will be published automatically once approved, and we’ll notify you.') });
     setTimeout(() => {
       handleClose();
       window.location.reload();
@@ -139,11 +145,11 @@ export default function CreateExhibitionModal() {
         className="flex items-center gap-2 bg-[#0868E9] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#0868E9]/90 transition-all shadow-md shadow-[#0868E9]/20"
       >
         <Plus size={16} />
-        <span>إنشاء معرض جديد</span>
+        <span>{L('إنشاء معرض جديد', 'New exhibition')}</span>
       </button>
 
       {notice && mounted && createPortal(
-        <div role="status" className={`fixed bottom-6 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl px-5 py-4 text-center text-sm font-bold text-white shadow-2xl ${notice.ok ? 'bg-emerald-600' : 'bg-[#102E70]'}`} dir="rtl">
+        <div role="status" className={`fixed bottom-6 left-1/2 z-[120] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl px-5 py-4 text-center text-sm font-bold text-white shadow-2xl ${notice.ok ? 'bg-emerald-600' : 'bg-[#102E70]'}`} dir={dirOf(lang)}>
           {notice.text}
         </div>,
         document.body
@@ -154,10 +160,10 @@ export default function CreateExhibitionModal() {
           {/* Step 1 stays mounted (hidden) so going back keeps the typed values and uploaded files */}
           <div className={step === 'basic' ? 'contents' : 'hidden'}>
             {/* STEP 1: Basic Exhibition Information */}
-            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-right my-auto" dir="rtl">
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-right my-auto" dir={dirOf(lang)}>
               <button 
                 onClick={handleClose}
-                className="absolute top-6 left-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+                className="absolute top-6 end-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
               >
                 <X size={20} />
               </button>
@@ -168,8 +174,8 @@ export default function CreateExhibitionModal() {
                   1
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-[#102E70]">الخطوة 1: البيانات الأساسية للمعرض</h2>
-                  <p className="text-xs text-[#65789A]">أدخل تفاصيل المعرض أولاً، ثم سنختار طريقة تجهيز المخطط والبوثات.</p>
+                  <h2 className="text-xl font-bold text-[#102E70]">{L('الخطوة 1: البيانات الأساسية للمعرض', 'Step 1: Exhibition details')}</h2>
+                  <p className="text-xs text-[#65789A]">{L('أدخل تفاصيل المعرض أولاً، ثم سنختار طريقة تجهيز المخطط والبوثات.', 'Enter the exhibition details first, then choose how to set up the plan and booths.')}</p>
                 </div>
               </div>
 
@@ -182,30 +188,30 @@ export default function CreateExhibitionModal() {
 
               <form onSubmit={handleBasicSubmit} className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-[#102E70] block mb-1">اسم المعرض *</label>
+                  <label className="text-xs font-bold text-[#102E70] block mb-1">{L('اسم المعرض *', 'Exhibition name *')}</label>
                   <input 
                     type="text" 
                     name="title" 
                     required 
-                    placeholder="مثال: معرض الابتكار والذكاء الاصطناعي 2026"
+                    placeholder={L('مثال: معرض الابتكار والذكاء الاصطناعي 2026', 'e.g. Innovation & AI Expo 2026')}
                     className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-[#102E70] block mb-1">وصف المعرض *</label>
+                  <label className="text-xs font-bold text-[#102E70] block mb-1">{L('وصف المعرض *', 'Description *')}</label>
                   <textarea 
                     name="description" 
                     rows={3}
                     required 
-                    placeholder="نبذة شاملة عن أهداف المعرض والفئات المستهدفة للمستأجرين والزوار..."
+                    placeholder={L('نبذة شاملة عن أهداف المعرض والفئات المستهدفة للمستأجرين والزوار...', 'What the exhibition is about and who it’s for, exhibitors and visitors...')}
                     className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9] resize-none"
                   />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold text-[#102E70] block">التصنيف *</label>
+                    <label className="text-xs font-bold text-[#102E70] block">{L('التصنيف *', 'Category *')}</label>
                     
                   </div>
                   <select 
@@ -220,7 +226,7 @@ export default function CreateExhibitionModal() {
                   >
                     {EXHIBITION_CATEGORIES.map((cat) => (
                       <option key={cat.id} value={cat.name}>
-                        {cat.name}
+                        {categoryLabel(cat.name, lang)}
                       </option>
                     ))}
                   </select>
@@ -237,7 +243,7 @@ export default function CreateExhibitionModal() {
                   <div>
                     <label className="text-xs font-bold text-[#102E70] flex items-center gap-1.5 mb-1">
                       <MapPin size={14} className="text-[#0868E9]" />
-                      <span>المنطقة *</span>
+                      <span>{L('المنطقة *', 'Region *')}</span>
                     </label>
                     <select 
                       value={selectedRegionId} 
@@ -255,7 +261,7 @@ export default function CreateExhibitionModal() {
                   <div>
                     <label className="text-xs font-bold text-[#102E70] flex items-center gap-1.5 mb-1">
                       <MapPin size={14} className="text-[#FF6D5C]" />
-                      <span>المدينة / المحافظة *</span>
+                      <span>{L('المدينة / المحافظة *', 'City / governorate *')}</span>
                     </label>
                     <select 
                       name="city"
@@ -276,19 +282,19 @@ export default function CreateExhibitionModal() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-[#102E70] block mb-1">موقع القاعة أو المركز *</label>
+                  <label className="text-xs font-bold text-[#102E70] block mb-1">{L('موقع القاعة أو المركز *', 'Hall or venue *')}</label>
                   <input 
                     type="text" 
                     name="venue" 
                     required 
-                    placeholder="مثال: مركز القصيم الدولي للمؤتمرات والمعارض - بريدة"
+                    placeholder={L('مثال: مركز القصيم الدولي للمؤتمرات والمعارض - بريدة', 'e.g. Qassim International Convention & Exhibition Center, Buraydah')}
                     className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:border-[#0868E9]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-[#102E70] block mb-1">تاريخ البداية *</label>
+                    <label className="text-xs font-bold text-[#102E70] block mb-1">{L('تاريخ البداية *', 'Start date *')}</label>
                     <input 
                       type="date" 
                       name="startDate" 
@@ -299,7 +305,7 @@ export default function CreateExhibitionModal() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-[#102E70] block mb-1">تاريخ النهاية *</label>
+                    <label className="text-xs font-bold text-[#102E70] block mb-1">{L('تاريخ النهاية *', 'End date *')}</label>
                     <input 
                       type="date" 
                       name="endDate" 
@@ -314,10 +320,10 @@ export default function CreateExhibitionModal() {
                 <ImageUploadArea name="cover_image" />
 
                 <fieldset className="space-y-2">
-                  <legend className="mb-1 text-sm font-extrabold text-[#102E70]">مين يدير الحجوزات؟</legend>
+                  <legend className="mb-1 text-sm font-extrabold text-[#102E70]">{L('مين يدير الحجوزات؟', 'Who manages bookings?')}</legend>
                   {[
-                    { v: 'organizer', t: 'أديرها بنفسي', d: 'تستقبل طلبات العارضين وتقبلها أو ترفضها من لوحتك.' },
-                    { v: 'platform', t: 'فريق بوث هب يديرها عنك', d: 'نراجع الطلبات ونتواصل مع العارضين نيابة عنك. الخدمة عليها رسوم إضافية، ويتواصل معك فريقنا لتحديدها.' },
+                    { v: 'organizer', t: L('أديرها بنفسي', 'I manage bookings'), d: L('تستقبل طلبات العارضين وتقبلها أو ترفضها من لوحتك.', 'You receive exhibitor requests and accept or reject them from your dashboard.') },
+                    { v: 'platform', t: L('فريق بوث هب يديرها عنك', 'Booth Hub manages bookings (extra fees)'), d: L('نراجع الطلبات ونتواصل مع العارضين نيابة عنك. الخدمة عليها رسوم إضافية، ويتواصل معك فريقنا لتحديدها.', 'We review requests and contact exhibitors for you. This service has extra fees; our team will contact you to set them.') },
                   ].map((o, i) => (
                     <label key={o.v} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] p-3 has-[:checked]:border-[#0868E9] has-[:checked]:bg-[#EDF5FF]">
                       <input type="radio" name="bookingManagement" value={o.v} defaultChecked={i === 0} className="mt-1 accent-[#0868E9]" />
@@ -339,11 +345,11 @@ export default function CreateExhibitionModal() {
                   {loading ? (
                     <>
                       <Loader2 size={16} className="animate-spin" />
-                      <span>جاري حفظ البيانات الأساسية...</span>
+                      <span>{L('جاري حفظ البيانات الأساسية...', 'Saving details...')}</span>
                     </>
                   ) : (
                     <>
-                      <span>التالي: اختيار طريقة تجهيز مخطط المعرض</span>
+                      <span>{L('التالي: اختيار طريقة تجهيز مخطط المعرض', 'Next: choose how to set up the hall plan')}</span>
                       <ArrowLeft size={16} />
                     </>
                   )}
@@ -353,10 +359,10 @@ export default function CreateExhibitionModal() {
           </div>
           {step === 'basic' ? null : step === 'choose_method' ? (
             /* STEP 2: Choose Floorplan Method */
-            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 text-right my-auto" dir="rtl">
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 text-right my-auto" dir={dirOf(lang)}>
               <button 
                 onClick={handleClose}
-                className="absolute top-6 left-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+                className="absolute top-6 end-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
               >
                 <X size={20} />
               </button>
@@ -367,8 +373,8 @@ export default function CreateExhibitionModal() {
                   2
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-[#102E70]">كيف ترغب في تجهيز مخطط معرضك؟</h2>
-                  <p className="text-xs text-[#65789A]">اختر الطريقة الأنسب لطبيعة معرضك، ويمكنك دائماً تعديل البوثات لاحقاً.</p>
+                  <h2 className="text-xl font-bold text-[#102E70]">{L('كيف ترغب في تجهيز مخطط معرضك؟', 'How do you want to set up your exhibition plan?')}</h2>
+                  <p className="text-xs text-[#65789A]">{L('اختر الطريقة الأنسب لطبيعة معرضك، ويمكنك دائماً تعديل البوثات لاحقاً.', 'Pick what suits your exhibition. You can always edit booths later.')}</p>
                 </div>
               </div>
 
@@ -398,25 +404,25 @@ export default function CreateExhibitionModal() {
                     </div>
 
                     <h3 className="font-bold text-base text-[#102E70] mb-1.5">
-                      إنشاء مخطط تفاعلي
+                      {L('إنشاء مخطط تفاعلي', 'Create an interactive plan')}
                     </h3>
                     <p className="text-xs text-[#65789A] leading-relaxed mb-4">
-                      ترسم القاعة وتوزّع البوثات والمداخل والممرات عليها.
+                      {L('ترسم القاعة وتوزّع البوثات والمداخل والممرات عليها.', 'Draw the hall and place booths, entrances and aisles on it.')}
                     </p>
                   </div>
 
                   <ul className="space-y-1.5 text-[11px] text-[#102E70]/80 pt-3 border-t border-[#E2E8F0]/70">
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>تحديد مساحة القاعة والممرات</span>
+                      <span>{L('تحديد مساحة القاعة والممرات', 'Set the hall size and aisles')}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>توزيع البوثات وأبعادها بصرياً</span>
+                      <span>{L('توزيع البوثات وأبعادها بصرياً', 'Place booths and size them visually')}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>عرض خريطة تفاعلية للعارضين</span>
+                      <span>{L('عرض خريطة تفاعلية للعارضين', 'Show exhibitors an interactive map')}</span>
                     </li>
                   </ul>
                 </div>
@@ -445,25 +451,25 @@ export default function CreateExhibitionModal() {
                     </div>
 
                     <h3 className="font-bold text-base text-[#102E70] mb-1.5">
-                      إنشاء معرض بدون مخطط
+                      {L('إنشاء معرض بدون مخطط', 'Create without a plan')}
                     </h3>
                     <p className="text-xs text-[#65789A] leading-relaxed mb-4">
-                      يختاره المنظم إذا لم يكن لديه مخطط أو لا يحتاج إلى عرض بصري، لإدارة البوثات عبر جدول منظم.
+                      {L('يختاره المنظم إذا لم يكن لديه مخطط أو لا يحتاج إلى عرض بصري، لإدارة البوثات عبر جدول منظم.', 'For organizers without a plan or who don’t need a visual one: manage booths in a table.')}
                     </p>
                   </div>
 
                   <ul className="space-y-1.5 text-[11px] text-[#102E70]/80 pt-3 border-t border-[#E2E8F0]/70">
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>إدارة البوثات من خلال قائمة منظمة</span>
+                      <span>{L('إدارة البوثات من خلال قائمة منظمة', 'Manage booths in a simple list')}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>تحديد المساحات والأسعار والمواصفات</span>
+                      <span>{L('تحديد المساحات والأسعار والمواصفات', 'Set sizes, prices and specs')}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>عرض بطاقات واضحة للعارضين</span>
+                      <span>{L('عرض بطاقات واضحة للعارضين', 'Show exhibitors clear booth cards')}</span>
                     </li>
                   </ul>
                 </div>
@@ -487,8 +493,8 @@ export default function CreateExhibitionModal() {
                 >
                   <span>
                     {selectedMethod === 'floorplan' 
-                      ? 'متابعة إلى محرر المخطط التفاعلي' 
-                      : 'متابعة إلى قائمة البوثات'}
+                      ? L('متابعة إلى محرر المخطط التفاعلي', 'Continue to the plan editor') 
+                      : L('متابعة إلى قائمة البوثات', 'Continue to the booth list')}
                   </span>
                   <ArrowLeft size={16} />
                 </button>
@@ -498,18 +504,18 @@ export default function CreateExhibitionModal() {
                   onClick={() => setStep('basic')}
                   className="px-5 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-sm transition-all"
                 >
-                  العودة للبيانات
+                  {L('العودة للبيانات', 'Back to details')}
                 </button>
               </div>
             </div>
           ) : step === 'interactive_floorplan' ? (
             /* STEP 3A: Interactive Floor Plan Designer (Embedded full modal view) */
-            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir="rtl">
+            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir={dirOf(lang)}>
               <HallDesigner
                 exhibitionId={createdExhibitionId!}
                 initialHall={{ width_m: 40, height_m: 30, total_area_sqm: 1200 }}
                 initialBooths={[]}
-                initialLayout={normalizeLayout({}, 40)}
+                initialLayout={normalizeLayout({}, 40, lang)}
                 initialBackground={{ url: null, opacity: 0.55 }}
                 onSaved={handleSaved}
                 onCancel={handleClose}
@@ -517,7 +523,7 @@ export default function CreateExhibitionModal() {
             </div>
           ) : (
             /* STEP 3B: List-Based Booths Editor */
-            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir="rtl">
+            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir={dirOf(lang)}>
               <BoothsListEditor
                 exhibitionId={createdExhibitionId!}
                 exhibitionTitle={createdExhibitionTitle}

@@ -6,6 +6,8 @@ import {
   Maximize2, ArrowRight, ShieldCheck, Sparkles, RefreshCw
 } from 'lucide-react';
 import { BoothInput, HallDimensions, saveExhibitionFloorplan } from '@/app/actions/floorplan';
+import { dirOf, tr, type Lang } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
 
 interface FloorplanEditorProps {
   exhibitionId: string
@@ -31,6 +33,7 @@ interface GenerateBoothsOptions {
   pricingMode?: 'per_sqm' | 'uniform' | 'custom';
   uniformPrice?: number;
   pricePerSqm?: number;
+  lang?: Lang;
 }
 
 // Pure auto-layout generator independent of React component scope (No TDZ, no uninitialized state access)
@@ -68,7 +71,7 @@ function generateDefaultBooths(
 
     list.push({
       booth_number: `B-${i < 10 ? '0' + i : i}`,
-      name: `بوث رقم ${i}`,
+      name: options?.lang === 'en' ? `Booth ${i}` : `بوث رقم ${i}`,
       width_m: bW,
       height_m: bH,
       size_sqm: area,
@@ -94,6 +97,8 @@ export default function FloorplanEditor({
   onSaved,
   onCancel
 }: FloorplanEditorProps) {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   // 1. Hall Dimensions State
   const [hall, setHall] = useState<HallDimensions>(initialHall);
 
@@ -113,7 +118,8 @@ export default function FloorplanEditor({
       boothHeight: DEFAULT_BOOTH_HEIGHT,
       pricingMode: DEFAULT_PRICING_MODE,
       uniformPrice: DEFAULT_UNIFORM_PRICE,
-      pricePerSqm: DEFAULT_PRICE_PER_SQM
+      pricePerSqm: DEFAULT_PRICE_PER_SQM,
+      lang
     });
   });
 
@@ -186,7 +192,8 @@ export default function FloorplanEditor({
       boothHeight: defaultBoothHeight,
       pricingMode: pricingMode,
       uniformPrice: uniformPrice,
-      pricePerSqm: defaultPricePerSqm
+      pricePerSqm: defaultPricePerSqm,
+      lang
     });
     
     // Merge: keep booked ones if present
@@ -199,7 +206,7 @@ export default function FloorplanEditor({
     }
     setBooths(combined);
     setSelectedBoothIndex(0);
-    setSuccessMsg(`تم توليد ${combined.length} بوث وتوزيعها بنجاح داخل القاعة.`);
+    setSuccessMsg(L(`تم توليد ${combined.length} بوث وتوزيعها بنجاح داخل القاعة.`, `Generated ${combined.length} booths and placed them in the hall.`));
   };
 
   // Add a single new booth
@@ -217,7 +224,7 @@ export default function FloorplanEditor({
 
     const newBooth: BoothInput = {
       booth_number: `A-${nextNum < 10 ? '0' + nextNum : nextNum}`,
-      name: `بوث ${nextNum}`,
+      name: L(`بوث ${nextNum}`, `Booth ${nextNum}`),
       width_m: bW,
       height_m: bH,
       size_sqm: area,
@@ -241,7 +248,7 @@ export default function FloorplanEditor({
     const newBooth: BoothInput = {
       ...target,
       id: undefined, // Fresh booth
-      booth_number: `${target.booth_number}-نسخة`,
+      booth_number: `${target.booth_number}-${L('نسخة', 'copy')}`,
       x: Math.min(target.x + target.width_m + 1, hall.width_m - target.width_m),
       y: Math.min(target.y + 1, hall.height_m - target.height_m),
       operational_status: 'operational'
@@ -256,7 +263,7 @@ export default function FloorplanEditor({
     const target = booths[index];
     if (!target) return;
     if (target.id && bookedSet.has(target.id)) {
-      setErrorMsg(`لا يمكن حذف البوث (${target.booth_number}) لوجود حجز مؤكد أو جاري عليه!`);
+      setErrorMsg(L(`لا يمكن حذف البوث (${target.booth_number}) لوجود حجز مؤكد أو جاري عليه!`, `Booth (${target.booth_number}) can’t be deleted because it has a confirmed or pending booking.`));
       return;
     }
     pushHistory();
@@ -324,7 +331,7 @@ export default function FloorplanEditor({
       }
       return { ...b, price: newPrice };
     }));
-    setSuccessMsg('تم تحديث أسعار البوثات بنجاح وفق آلية التسعير المحددة.');
+    setSuccessMsg(L('تم تحديث أسعار البوثات بنجاح وفق آلية التسعير المحددة.', 'Booth prices were updated using the chosen pricing method.'));
   };
 
   // Hall Dimensions update
@@ -412,9 +419,9 @@ export default function FloorplanEditor({
       });
 
       if (!res.success) {
-        setErrorMsg(res.error || 'فشل حفظ المخطط');
+        setErrorMsg(res.error || L('فشل حفظ المخطط', 'Couldn’t save the plan'));
       } else {
-        setSuccessMsg(res.message || 'تم حفظ المخطط بنجاح!');
+        setSuccessMsg(res.message || L('تم حفظ المخطط بنجاح!', 'Plan saved.'));
         if (onSaved) {
           setTimeout(() => {
             onSaved();
@@ -422,7 +429,7 @@ export default function FloorplanEditor({
         }
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'حدث خطأ غير متوقع');
+      setErrorMsg(err.message || L('حدث خطأ غير متوقع', 'Something went wrong'));
     } finally {
       setSaving(false);
     }
@@ -455,7 +462,7 @@ export default function FloorplanEditor({
   };
 
   return (
-    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-right select-none overflow-hidden" dir="rtl">
+    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-start select-none overflow-hidden" dir={dirOf(lang)}>
       {/* Top Header Bar */}
       <header className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0 z-20 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
@@ -464,13 +471,13 @@ export default function FloorplanEditor({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-[#102E70] truncate">محرر مخطط المعرض والبوثات</h1>
+              <h1 className="text-base sm:text-lg font-bold text-[#102E70] truncate">{L('محرر مخطط المعرض والبوثات', 'Hall plan and booth editor')}</h1>
               <span className="text-xs bg-[#EDF5FF] text-[#0868E9] px-2.5 py-0.5 rounded-full font-semibold truncate max-w-[160px]">
                 {exhibitionTitle}
               </span>
             </div>
             <p className="text-[11px] text-[#65789A] hidden sm:block truncate">
-              تحكم كامل في أبعاد القاعة وتوزيع البوثات ومساحاتها وأسعارها بدقة هندسية بالمتر.
+              {L('تحكم كامل في أبعاد القاعة وتوزيع البوثات ومساحاتها وأسعارها بدقة هندسية بالمتر.', 'Set the hall size and place, size and price every booth, to the metre.')}
             </p>
           </div>
         </div>
@@ -482,7 +489,7 @@ export default function FloorplanEditor({
               onClick={onCancel}
               className="px-3.5 py-2 border border-[#E2E8F0] hover:bg-gray-50 text-[#65789A] rounded-xl text-xs font-semibold transition-colors"
             >
-              إلغاء
+              {L('إلغاء', 'Cancel')}
             </button>
           )}
 
@@ -496,7 +503,7 @@ export default function FloorplanEditor({
             ) : (
               <Save size={15} />
             )}
-            <span>{saving ? 'جاري الحفظ...' : 'حفظ ونشر المخطط'}</span>
+            <span>{saving ? L('جاري الحفظ...', 'Saving…') : L('حفظ ونشر المخطط', 'Save and publish plan')}</span>
           </button>
         </div>
       </header>
@@ -537,25 +544,25 @@ export default function FloorplanEditor({
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-[#0868E9] text-white hover:bg-[#0868E9]/90 rounded-lg font-semibold shadow-sm transition-colors"
               >
                 <Plus size={14} />
-                <span>إضافة بوث</span>
+                <span>{L('إضافة بوث', 'Add booth')}</span>
               </button>
 
               <button
                 onClick={handleUndo}
                 disabled={history.length === 0}
                 className="px-2.5 py-1.5 bg-white border border-[#E2E8F0] text-[#65789A] hover:text-[#102E70] rounded-lg disabled:opacity-40"
-                title="تراجع"
+                title={L('تراجع', 'Undo')}
               >
-                تراجع
+                {L('تراجع', 'Undo')}
               </button>
 
               <button
                 onClick={handleRedo}
                 disabled={redoStack.length === 0}
                 className="px-2.5 py-1.5 bg-white border border-[#E2E8F0] text-[#65789A] hover:text-[#102E70] rounded-lg disabled:opacity-40"
-                title="إعادة"
+                title={L('إعادة', 'Redo')}
               >
-                إعادة
+                {L('إعادة', 'Redo')}
               </button>
 
               <div className="h-4 w-px bg-gray-300 mx-1"></div>
@@ -567,7 +574,7 @@ export default function FloorplanEditor({
                 }`}
               >
                 <Grid size={14} />
-                <span>الشبكة</span>
+                <span>{L('الشبكة', 'Grid')}</span>
               </button>
 
               <button
@@ -576,22 +583,22 @@ export default function FloorplanEditor({
                   snapToGrid ? 'bg-[#EDF5FF] border-[#0868E9] text-[#0868E9] font-bold' : 'bg-white border-[#E2E8F0] text-[#65789A]'
                 }`}
               >
-                <span>محاذاة تلقائية (Snap)</span>
+                <span>{L('محاذاة تلقائية (Snap)', 'Snap to grid')}</span>
               </button>
             </div>
 
             {/* Viewport Zoom & Stats */}
             <div className="flex items-center gap-3">
               <span className="text-[#65789A]">
-                إجمالي: <strong className="text-[#102E70]">{booths.length}</strong> بوث (
-                <span className="text-green-600 font-bold">{booths.filter(b => !bookedSet.has(b.id || '')).length} متاح</span>)
+                {L('إجمالي:', 'Total:')} <strong className="text-[#102E70]">{booths.length}</strong> {L('بوث', 'booths')} (
+                <span className="text-green-600 font-bold">{booths.filter(b => !bookedSet.has(b.id || '')).length} {L('متاح', 'available')}</span>)
               </span>
 
               <div className="flex items-center bg-white border border-[#E2E8F0] rounded-lg p-0.5">
                 <button
                   onClick={() => setZoom(prev => Math.min(prev + 0.15, 2.5))}
                   className="p-1 hover:bg-gray-100 rounded text-[#65789A]"
-                  title="تكبير"
+                  title={L('تكبير', 'Zoom in')}
                 >
                   <ZoomIn size={14} />
                 </button>
@@ -599,14 +606,14 @@ export default function FloorplanEditor({
                 <button
                   onClick={() => setZoom(prev => Math.max(prev - 0.15, 0.4))}
                   className="p-1 hover:bg-gray-100 rounded text-[#65789A]"
-                  title="تصغير"
+                  title={L('تصغير', 'Zoom out')}
                 >
                   <ZoomOut size={14} />
                 </button>
                 <button
                   onClick={() => setZoom(1)}
                   className="p-1 hover:bg-gray-100 rounded text-[#65789A]"
-                  title="إعادة ضبط"
+                  title={L('إعادة ضبط', 'Reset zoom')}
                 >
                   <RotateCcw size={14} />
                 </button>
@@ -630,8 +637,8 @@ export default function FloorplanEditor({
             >
               {/* Hall Header & Ruler */}
               <div className="absolute -top-7 right-0 left-0 flex justify-between text-[11px] font-bold text-[#65789A]">
-                <span>أبعاد القاعة: {hall.width_m}م عرض × {hall.height_m}م طول</span>
-                <span>المساحة الإجمالية: {hall.total_area_sqm} م²</span>
+                <span>{L(`أبعاد القاعة: ${hall.width_m}م عرض × ${hall.height_m}م طول`, `Hall: ${hall.width_m} m wide × ${hall.height_m} m long`)}</span>
+                <span>{L(`المساحة الإجمالية: ${hall.total_area_sqm} م²`, `Total area: ${hall.total_area_sqm} m²`)}</span>
               </div>
 
               {/* SVG Canvas Map */}
@@ -679,7 +686,7 @@ export default function FloorplanEditor({
                   fontWeight="bold" 
                   fill="#0868E9"
                 >
-                  المدخل الرئيسي
+                  {L('المدخل الرئيسي', 'Main entrance')}
                 </text>
 
                 {/* Emergency Exit (Top) */}
@@ -698,7 +705,7 @@ export default function FloorplanEditor({
                   fontSize="9" 
                   fill="#FF6D5C"
                 >
-                  مخرج طوارئ
+                  {L('مخرج طوارئ', 'Emergency exit')}
                 </text>
 
                 {/* Interactive Booths Rendering */}
@@ -762,7 +769,7 @@ export default function FloorplanEditor({
                         fill={isSelected ? '#E0E7FF' : '#475569'}
                         className="pointer-events-none"
                       >
-                        {booth.size_sqm}م²
+                        {booth.size_sqm}{L('م²', 'm²')}
                       </text>
                     </g>
                   );
@@ -776,45 +783,45 @@ export default function FloorplanEditor({
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 bg-[#DCFCE7] border border-[#22C55E] rounded"></span>
-                <span>أخضر: متاح للحجز</span>
+                <span>{L('أخضر: متاح للحجز', 'Green: available')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 bg-[#FEE2E2] border border-[#EF4444] rounded"></span>
-                <span>أحمر: محجوز ومؤكد</span>
+                <span>{L('أحمر: محجوز ومؤكد', 'Red: booked and confirmed')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 bg-[#FEF3C7] border border-[#F59E0B] rounded"></span>
-                <span>برتقالي: قيد المراجعة</span>
+                <span>{L('برتقالي: قيد المراجعة', 'Orange: under review')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 bg-[#F1F5F9] border border-[#94A3B8] rounded"></span>
-                <span>رمادي: غير متاح أو تحت الصيانة</span>
+                <span>{L('رمادي: غير متاح أو تحت الصيانة', 'Grey: unavailable or under maintenance')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3.5 h-3.5 bg-[#0868E9] border border-[#102E70] rounded"></span>
-                <span>أزرق: محدد حالياً للتعديل</span>
+                <span>{L('أزرق: محدد حالياً للتعديل', 'Blue: selected for editing')}</span>
               </div>
             </div>
 
             <span className="text-[11px] text-gray-400">
-              * مقياس الرسم: 1 متر مربع = 1 م × 1 م داخل المخطط
+              {L('* مقياس الرسم: 1 متر مربع = 1 م × 1 م داخل المخطط', '* Scale: 1 m² = 1 m × 1 m on the plan')}
             </span>
           </div>
         </div>
 
         {/* Right Sidebar: Selected Booth Properties & Mass Generator Controls */}
-        <div className="w-full lg:w-80 xl:w-84 flex flex-col gap-4 overflow-y-auto shrink-0 min-h-0 pr-0.5">
+        <div className="w-full lg:w-80 xl:w-84 flex flex-col gap-4 overflow-y-auto shrink-0 min-h-0 ps-0.5">
           
           {/* Panel 1: Hall Dimensions Settings */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm">
             <h3 className="font-bold text-sm text-[#102E70] mb-3 flex items-center gap-2">
               <Maximize2 size={16} className="text-[#0868E9]" />
-              <span>أبعاد قاعة المعرض</span>
+              <span>{L('أبعاد قاعة المعرض', 'Hall size')}</span>
             </h3>
 
             <div className="grid grid-cols-2 gap-3 mb-3">
               <div>
-                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">عرض القاعة (متر)</label>
+                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('عرض القاعة (متر)', 'Hall width (m)')}</label>
                 <input
                   type="number"
                   min="10"
@@ -826,7 +833,7 @@ export default function FloorplanEditor({
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">طول القاعة (متر)</label>
+                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('طول القاعة (متر)', 'Hall length (m)')}</label>
                 <input
                   type="number"
                   min="10"
@@ -839,17 +846,17 @@ export default function FloorplanEditor({
             </div>
 
             <div className="p-2.5 bg-[#EDF5FF] rounded-xl text-xs flex justify-between items-center text-[#0868E9] font-medium">
-              <span>إجمالي مساحة القاعة:</span>
-              <strong className="font-bold text-sm">{hall.total_area_sqm} م²</strong>
+              <span>{L('إجمالي مساحة القاعة:', 'Total hall area:')}</span>
+              <strong className="font-bold text-sm">{hall.total_area_sqm} {L('م²', 'm²')}</strong>
             </div>
           </div>
 
           {/* Panel 2: Selected Booth Properties */}
           {selectedBooth && selectedBoothIndex !== null ? (
-            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm border-r-4 border-r-[#0868E9]">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm border-s-4 border-s-[#0868E9]">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E2E8F0]">
                 <div>
-                  <span className="text-[11px] text-[#65789A]">خصائص البوث المحدد</span>
+                  <span className="text-[11px] text-[#65789A]">{L('خصائص البوث المحدد', 'Selected booth')}</span>
                   <h3 className="font-bold text-lg text-[#102E70] font-mono">{selectedBooth.booth_number}</h3>
                 </div>
 
@@ -857,14 +864,14 @@ export default function FloorplanEditor({
                   <button
                     onClick={() => handleRotateBooth(selectedBoothIndex)}
                     className="p-1.5 hover:bg-gray-100 rounded-lg text-[#65789A] border border-[#E2E8F0]"
-                    title="تدوير 90 درجة"
+                    title={L('تدوير 90 درجة', 'Rotate 90°')}
                   >
                     <RotateCw size={14} />
                   </button>
                   <button
                     onClick={() => handleDuplicateBooth(selectedBoothIndex)}
                     className="p-1.5 hover:bg-gray-100 rounded-lg text-[#65789A] border border-[#E2E8F0]"
-                    title="نسخ البوث"
+                    title={L('نسخ البوث', 'Duplicate booth')}
                   >
                     <Copy size={14} />
                   </button>
@@ -872,7 +879,7 @@ export default function FloorplanEditor({
                     onClick={() => handleDeleteBooth(selectedBoothIndex)}
                     disabled={Boolean(selectedBooth.id && bookedSet.has(selectedBooth.id))}
                     className="p-1.5 hover:bg-red-50 text-red-500 rounded-lg border border-red-200 disabled:opacity-30"
-                    title="حذف البوث"
+                    title={L('حذف البوث', 'Delete booth')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -883,7 +890,7 @@ export default function FloorplanEditor({
                 {/* Booth Number & Optional Name */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">رقم البوث *</label>
+                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('رقم البوث *', 'Booth number *')}</label>
                     <input
                       type="text"
                       value={selectedBooth.booth_number}
@@ -892,10 +899,10 @@ export default function FloorplanEditor({
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">اسم/فئة البوث</label>
+                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('اسم/فئة البوث', 'Booth name/type')}</label>
                     <input
                       type="text"
-                      placeholder="اختياري (VIP / قياسي)"
+                      placeholder={L('اختياري (VIP / قياسي)', 'Optional (VIP / Standard)')}
                       value={selectedBooth.name || ''}
                       onChange={(e) => updateBooth(selectedBoothIndex, { name: e.target.value })}
                       className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs text-[#102E70] focus:outline-none focus:border-[#0868E9]"
@@ -906,7 +913,7 @@ export default function FloorplanEditor({
                 {/* Dimensions: Width & Height */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">العرض (متر)</label>
+                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('العرض (متر)', 'Width (m)')}</label>
                     <input
                       type="number"
                       step="0.5"
@@ -918,7 +925,7 @@ export default function FloorplanEditor({
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">الطول (متر)</label>
+                    <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('الطول (متر)', 'Length (m)')}</label>
                     <input
                       type="number"
                       step="0.5"
@@ -933,15 +940,15 @@ export default function FloorplanEditor({
 
                 {/* Auto-calculated Area */}
                 <div className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex items-center justify-between">
-                  <span className="text-[#65789A]">المساحة الإجمالية:</span>
+                  <span className="text-[#65789A]">{L('المساحة الإجمالية:', 'Total area:')}</span>
                   <span className="font-bold text-[#102E70] text-sm font-mono">
-                    {selectedBooth.size_sqm} متر مربع
+                    {selectedBooth.size_sqm} {L('متر مربع', 'm²')}
                   </span>
                 </div>
 
                 {/* Price in SAR */}
                 <div>
-                  <label className="text-[11px] font-semibold text-[#65789A] block mb-1">سعر البوث (ريال سعودي) *</label>
+                  <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('سعر البوث (ريال سعودي) *', 'Booth price (SAR) *')}</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -949,24 +956,24 @@ export default function FloorplanEditor({
                       step="100"
                       value={selectedBooth.price}
                       onChange={(e) => updateBooth(selectedBoothIndex, { price: Number(e.target.value) })}
-                      className="w-full pl-12 pr-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-bold text-[#102E70] focus:outline-none focus:border-[#0868E9]"
+                      className="w-full pe-12 ps-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-bold text-[#102E70] focus:outline-none focus:border-[#0868E9]"
                     />
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">ر.س</span>
+                    <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">{L('ر.س', 'SAR')}</span>
                   </div>
                 </div>
 
                 {/* Status Selection */}
                 <div>
-                  <label className="text-[11px] font-semibold text-[#65789A] block mb-1">حالة توفر البوث</label>
+                  <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('حالة توفر البوث', 'Availability')}</label>
                   <select
                     value={selectedBooth.operational_status || 'operational'}
                     onChange={(e) => updateBooth(selectedBoothIndex, { operational_status: e.target.value as any })}
                     disabled={Boolean(selectedBooth.id && bookedSet.has(selectedBooth.id))}
                     className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs font-medium text-[#102E70] focus:outline-none focus:border-[#0868E9]"
                   >
-                    <option value="operational">متاح للحجز (جاهز)</option>
-                    <option value="maintenance">تحت الصيانة</option>
-                    <option value="disabled">غير متاح للحجز</option>
+                    <option value="operational">{L('متاح للحجز (جاهز)', 'Available to book')}</option>
+                    <option value="maintenance">{L('تحت الصيانة', 'Under maintenance')}</option>
+                    <option value="disabled">{L('غير متاح للحجز', 'Not available to book')}</option>
                   </select>
                 </div>
               </div>
@@ -974,7 +981,7 @@ export default function FloorplanEditor({
           ) : (
             <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 text-center text-xs text-[#65789A] shadow-sm">
               <Info size={24} className="mx-auto mb-2 text-gray-400" />
-              <p>اضغط على أي بوث داخل المخطط لتعديل أبعاده ومساحته وسعره.</p>
+              <p>{L('اضغط على أي بوث داخل المخطط لتعديل أبعاده ومساحته وسعره.', 'Click any booth on the plan to edit its size and price.')}</p>
             </div>
           )}
 
@@ -982,13 +989,13 @@ export default function FloorplanEditor({
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm">
             <h3 className="font-bold text-sm text-[#102E70] mb-3 flex items-center gap-2">
               <DollarSign size={16} className="text-[#FF6D5C]" />
-              <span>نظام البوثات والتسعير الذكي</span>
+              <span>{L('نظام البوثات والتسعير الذكي', 'Booths and pricing')}</span>
             </h3>
 
             <div className="space-y-3.5 text-xs">
               {/* Target Booth Count */}
               <div>
-                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">عدد البوثات المطلوب</label>
+                <label className="text-[11px] font-semibold text-[#65789A] block mb-1">{L('عدد البوثات المطلوب', 'Number of booths')}</label>
                 <div className="flex gap-2">
                   <input
                     type="number"
@@ -1002,15 +1009,15 @@ export default function FloorplanEditor({
                     onClick={handleApplyCount}
                     className="px-3.5 py-2 bg-[#0868E9] text-white rounded-xl text-xs font-bold hover:bg-[#0868E9]/90 shadow-sm"
                   >
-                    توليد وتوزيع
+                    {L('توليد وتوزيع', 'Generate')}
                   </button>
                 </div>
-                <span className="text-[10px] text-gray-400 mt-1 block">ينشئ العدد المطلوب تلقائياً مع حماية البوثات المحجوزة.</span>
+                <span className="text-[10px] text-gray-400 mt-1 block">{L('ينشئ العدد المطلوب تلقائياً مع حماية البوثات المحجوزة.', 'Creates that many booths automatically; booked booths are kept.')}</span>
               </div>
 
               {/* Pricing Mode Radio */}
               <div className="pt-2 border-t border-[#E2E8F0]">
-                <label className="text-[11px] font-semibold text-[#65789A] block mb-2">طريقة التسعير:</label>
+                <label className="text-[11px] font-semibold text-[#65789A] block mb-2">{L('طريقة التسعير:', 'Pricing method:')}</label>
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -1020,20 +1027,20 @@ export default function FloorplanEditor({
                       onChange={() => setPricingMode('per_sqm')}
                       className="text-[#0868E9] focus:ring-[#0868E9]"
                     />
-                    <span>حساب السعر بالمتر المربع (مساحة × سعر المتر)</span>
+                    <span>{L('حساب السعر بالمتر المربع (مساحة × سعر المتر)', 'Price per m² (area × price per m²)')}</span>
                   </label>
 
                   {pricingMode === 'per_sqm' && (
-                    <div className="pr-5">
+                    <div className="ps-5">
                       <div className="relative">
                         <input
                           type="number"
                           value={defaultPricePerSqm}
                           onChange={(e) => setDefaultPricePerSqm(Number(e.target.value))}
-                          placeholder="سعر المتر المربع"
-                          className="w-full pl-12 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs font-bold"
+                          placeholder={L('سعر المتر المربع', 'Price per m²')}
+                          className="w-full pe-12 ps-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs font-bold"
                         />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">ر.س/م²</span>
+                        <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">{L('ر.س/م²', 'SAR/m²')}</span>
                       </div>
                     </div>
                   )}
@@ -1046,20 +1053,20 @@ export default function FloorplanEditor({
                       onChange={() => setPricingMode('uniform')}
                       className="text-[#0868E9] focus:ring-[#0868E9]"
                     />
-                    <span>سعر موحد لجميع البوثات</span>
+                    <span>{L('سعر موحد لجميع البوثات', 'Same price for all booths')}</span>
                   </label>
 
                   {pricingMode === 'uniform' && (
-                    <div className="pr-5">
+                    <div className="ps-5">
                       <div className="relative">
                         <input
                           type="number"
                           value={uniformPrice}
                           onChange={(e) => setUniformPrice(Number(e.target.value))}
-                          placeholder="السعر الموحد"
-                          className="w-full pl-12 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs font-bold"
+                          placeholder={L('السعر الموحد', 'Uniform price')}
+                          className="w-full pe-12 ps-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs font-bold"
                         />
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">ر.س</span>
+                        <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 text-[10px]">{L('ر.س', 'SAR')}</span>
                       </div>
                     </div>
                   )}
@@ -1072,7 +1079,7 @@ export default function FloorplanEditor({
                       onChange={() => setPricingMode('custom')}
                       className="text-[#0868E9] focus:ring-[#0868E9]"
                     />
-                    <span>تحديد سعر مخصص لكل بوث على حدة</span>
+                    <span>{L('تحديد سعر مخصص لكل بوث على حدة', 'Set a custom price per booth')}</span>
                   </label>
                 </div>
 
@@ -1081,7 +1088,7 @@ export default function FloorplanEditor({
                     onClick={handleApplyPricingToAll}
                     className="w-full mt-3 py-2 bg-[#F8FAFC] hover:bg-gray-100 text-[#102E70] border border-[#E2E8F0] rounded-xl text-xs font-bold transition-colors"
                   >
-                    تطبيق على جميع البوثات غير المحجوزة
+                    {L('تطبيق على جميع البوثات غير المحجوزة', 'Apply to all unbooked booths')}
                   </button>
                 )}
               </div>

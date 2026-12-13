@@ -3,16 +3,18 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Building2, CalendarDays, Home, Inbox, Mail, ScrollText, Ticket, Users } from 'lucide-react'
+import { tr } from '@/lib/i18n'
+import { useLang } from '@/lib/use-lang'
 
 const ITEMS = [
-  { href: '/admin', label: 'نظرة عامة', icon: Home },
-  { href: '/admin/organizations', label: 'الجهات المنظمة', icon: Building2, badgeKey: 'pending' as const } as { href: string; label: string; icon: typeof Home; badgeKey?: 'pending' | 'review' },
-  { href: '/admin/exhibitions', label: 'المعارض', icon: CalendarDays, badgeKey: 'review' as const },
-  { href: '/admin/bookings', label: 'الحجوزات', icon: Ticket },
-  { href: '/admin/users', label: 'المستخدمون', icon: Users },
-  { href: '/admin/messages', label: 'رسائل التواصل', icon: Inbox },
-  { href: '/admin/newsletter', label: 'النشرة البريدية', icon: Mail },
-  { href: '/admin/audit', label: 'سجل العمليات', icon: ScrollText },
+  { href: '/admin', label: 'نظرة عامة', en: 'Overview', icon: Home },
+  { href: '/admin/organizations', label: 'الجهات المنظمة', en: 'Organizations', icon: Building2, badgeKey: 'pending' as const } as { href: string; label: string; en: string; icon: typeof Home; badgeKey?: 'pending' | 'review' },
+  { href: '/admin/exhibitions', label: 'المعارض', en: 'Exhibitions', icon: CalendarDays, badgeKey: 'review' as const },
+  { href: '/admin/bookings', label: 'الحجوزات', en: 'Bookings', icon: Ticket },
+  { href: '/admin/users', label: 'المستخدمون', en: 'Users', icon: Users },
+  { href: '/admin/messages', label: 'رسائل التواصل', en: 'Messages', icon: Inbox },
+  { href: '/admin/newsletter', label: 'النشرة البريدية', en: 'Newsletter', icon: Mail },
+  { href: '/admin/audit', label: 'سجل العمليات', en: 'Audit log', icon: ScrollText },
 ]
 
 function isActive(pathname: string, href: string) {
@@ -21,9 +23,10 @@ function isActive(pathname: string, href: string) {
 
 export function AdminSidebarNav({ pending, review = 0 }: { pending: number; review?: number }) {
   const pathname = usePathname()
+  const lang = useLang()
   return (
-    <nav className="space-y-1" aria-label="أقسام لوحة الإدارة">
-      {ITEMS.map(({ href, label, icon: Icon, badgeKey }) => {
+    <nav className="space-y-1" aria-label={tr(lang, 'أقسام لوحة الإدارة', 'Admin sections')}>
+      {ITEMS.map(({ href, label, en, icon: Icon, badgeKey }) => {
         const active = isActive(pathname, href)
         return (
           <Link
@@ -35,7 +38,7 @@ export function AdminSidebarNav({ pending, review = 0 }: { pending: number; revi
             }`}
           >
             <Icon size={18} className={active ? '' : 'text-slate-400'} />
-            <span className="flex-1">{label}</span>
+            <span className="flex-1">{tr(lang, label, en)}</span>
             {badgeKey && (badgeKey === 'pending' ? pending : review) > 0 && (
               <span className="rounded-full bg-[#FF6D5C] px-2 py-0.5 text-xs font-bold text-white">{badgeKey === 'pending' ? pending : review}</span>
             )}
@@ -48,9 +51,10 @@ export function AdminSidebarNav({ pending, review = 0 }: { pending: number; revi
 
 export function AdminMobileNav({ pending, review = 0 }: { pending: number; review?: number }) {
   const pathname = usePathname()
+  const lang = useLang()
   return (
-    <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden" aria-label="أقسام لوحة الإدارة">
-      {ITEMS.map(({ href, label, badgeKey }) => {
+    <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-3 lg:hidden" aria-label={tr(lang, 'أقسام لوحة الإدارة', 'Admin sections')}>
+      {ITEMS.map(({ href, label, en, badgeKey }) => {
         const active = isActive(pathname, href)
         return (
           <Link
@@ -61,7 +65,7 @@ export function AdminMobileNav({ pending, review = 0 }: { pending: number; revie
               active ? 'bg-[#0868E9] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
             }`}
           >
-            {label}
+            {tr(lang, label, en)}
             {badgeKey && (badgeKey === 'pending' ? pending : review) > 0 && (
               <span className={`rounded-full px-1.5 text-xs font-bold ${active ? 'bg-white/25' : 'bg-[#FF6D5C] text-white'}`}>{badgeKey === 'pending' ? pending : review}</span>
             )}

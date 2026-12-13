@@ -7,9 +7,11 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { saveExhibitionFloorplan, type BoothInput, type HallDimensions } from '@/app/actions/floorplan'
 import {
-  SERVICE_INFO, SIDE_LABEL, newId, normalizeLayout,
+  SERVICE_INFO, defaultEntranceName, newId, normalizeLayout, serviceLabel, sideLabel,
   type Aisle, type HallLayout, type Opening, type Service, type ServiceType, type Side, type Wall,
 } from '@/lib/hall-layout'
+import { dirOf, tr } from '@/lib/i18n'
+import { useLang } from '@/lib/use-lang'
 
 type Sel = { kind: 'booth' | 'aisle' | 'service' | 'opening'; id: string } | null
 type Tool = 'select' | 'booth' | 'aisle' | 'opening' | `service:${ServiceType}`
@@ -36,12 +38,14 @@ export default function HallDesigner({
   onSaved?: () => void
   onCancel?: () => void
 }) {
+  const lang = useLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
   const [hall, setHall] = useState<HallDimensions>(() => ({
     width_m: initialHall.width_m || 40, height_m: initialHall.height_m || 30,
     total_area_sqm: (initialHall.width_m || 40) * (initialHall.height_m || 30),
   }))
   const [booths, setBooths] = useState<BoothInput[]>(() => initialBooths.map(b => ({ ...b, open_sides: b.open_sides?.length ? b.open_sides : ['front'] })))
-  const [layout, setLayout] = useState<HallLayout>(() => normalizeLayout(initialLayout, initialHall.width_m || 40))
+  const [layout, setLayout] = useState<HallLayout>(() => normalizeLayout(initialLayout, initialHall.width_m || 40, lang))
   const [background, setBackground] = useState(initialBackground)
   const [sel, setSel] = useState<Sel>(null)
   const [tool, setTool] = useState<Tool>('select')
@@ -217,7 +221,7 @@ export default function HallDesigner({
     drag.current = null
     if (d?.kind === 'draw' && draft) {
       if (draft.w >= 1 && draft.h >= 1) {
-        const a: Aisle = { id: newId('a'), name: `ممر ${layout.aisles.length + 1}`, ...draft }
+        const a: Aisle = { id: newId('a'), name: L(`ممر ${layout.aisles.length + 1}`, `Aisle ${layout.aisles.length + 1}`), ...draft }
         commit({ layout: { ...layout, aisles: [...layout.aisles, a] } })
         setSel({ kind: 'aisle', id: a.id })
       }
@@ -256,7 +260,7 @@ export default function HallDesigner({
   const removeSelected = () => {
     if (!sel) return
     if (sel.kind === 'booth') {
-      if (selBooth && locked(selBooth)) return setMsg({ ok: false, text: 'على هذا البوث حجز، فلا يمكن حذفه.' })
+      if (selBooth && locked(selBooth)) return setMsg({ ok: false, text: L('على هذا البوث حجز، فلا يمكن حذفه.', 'This booth has a booking, so it can’t be deleted.') })
       commit({ booths: booths.filter((_, i) => i !== selBoothIndex) })
     } else {
       const k = sel.kind === 'aisle' ? 'aisles' : sel.kind === 'service' ? 'services' : 'openings'
@@ -287,12 +291,12 @@ export default function HallDesigner({
   // ── Generate rows of booths with aisles between them ───────────────────────
   const generate = () => {
     const kept = booths.filter(locked)
-    if (booths.length > kept.length && !window.confirm('يستبدل البوثات والممرات الحالية (عدا المحجوزة) بصفوف جديدة. نكمّل؟')) return
+    if (booths.length > kept.length && !window.confirm(L('يستبدل البوثات والممرات الحالية (عدا المحجوزة) بصفوف جديدة. نكمّل؟', 'This replaces the current booths and aisles (except booked ones) with new rows. Continue?'))) return
     const margin = 2, entranceZone = 4
     const { w, d, aisle, pricePerSqm } = gen
     const midX = W / 2
     const nb: BoothInput[] = [...kept]
-    const aisles: Aisle[] = [{ id: newId('a'), name: 'الممر الرئيسي', x: snap(midX - aisle / 2), y: margin, w: aisle, h: H - margin - entranceZone + 1 }]
+    const aisles: Aisle[] = [{ id: newId('a'), name: L('الممر الرئيسي', 'Main aisle'), x: snap(midX - aisle / 2), y: margin, w: aisle, h: H - margin - entranceZone + 1 }]
     let y = margin + aisle
     let row = 0
     const overlaps = (x: number, yy: number) => kept.some(k => !(x + w <= k.x || k.x + k.width_m <= x || yy + d <= k.y || k.y + k.height_m <= yy))
@@ -307,34 +311,34 @@ export default function HallDesigner({
           nb.push({ booth_number: `${letter}${n++}`, width_m: w, height_m: d, size_sqm: w * d, price: Math.round(w * d * pricePerSqm), x, y: y + dy, rotation: 0, operational_status: 'operational', open_sides: [side] })
         }
       }
-      aisles.push({ id: newId('a'), name: `ممر ${aisles.length}`, x: margin, y: y + d * 2, w: W - margin * 2, h: aisle })
+      aisles.push({ id: newId('a'), name: L(`ممر ${aisles.length}`, `Aisle ${aisles.length}`), x: margin, y: y + d * 2, w: W - margin * 2, h: aisle })
       y += d * 2 + aisle
     }
-    aisles.push({ id: newId('a'), name: `ممر ${aisles.length}`, x: margin, y: margin, w: W - margin * 2, h: aisle })
+    aisles.push({ id: newId('a'), name: L(`ممر ${aisles.length}`, `Aisle ${aisles.length}`), x: margin, y: margin, w: W - margin * 2, h: aisle })
     commit({ booths: nb, layout: { ...layout, aisles } })
     setSel(null)
-    setMsg({ ok: true, text: `تم توليد ${nb.length - kept.length} بوث. عدّل ما تريد ثم احفظ.` })
+    setMsg({ ok: true, text: L(`تم توليد ${nb.length - kept.length} بوث. عدّل ما تريد ثم احفظ.`, `Generated ${nb.length - kept.length} booths. Adjust what you like, then save.`) })
   }
 
   // ── Background plan ─────────────────────────────────────────────────────────
   const uploadBackground = async (file?: File) => {
     if (!file) return
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return setMsg({ ok: false, text: 'ارفع المخطط كصورة (PNG أو JPG). إذا كان PDF صدّره صورة أول.' })
-    if (file.size > 10 * 1024 * 1024) return setMsg({ ok: false, text: 'الصورة أكبر من 10 ميجابايت.' })
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) return setMsg({ ok: false, text: L('ارفع المخطط كصورة (PNG أو JPG). إذا كان PDF صدّره صورة أول.', 'Upload the plan as an image (PNG or JPG). If it’s a PDF, export it as an image first.') })
+    if (file.size > 10 * 1024 * 1024) return setMsg({ ok: false, text: L('الصورة أكبر من 10 ميجابايت.', 'The image is larger than 10 MB.') })
     setUploading(true)
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('سجّل دخولك أولاً')
+      if (!user) throw new Error(L('سجّل دخولك أولاً', 'Please sign in first'))
       const path = `${user.id}/${exhibitionId}-${Date.now()}.${file.type.split('/')[1]}`
       const { error } = await supabase.storage.from('hall-plans').upload(path, file)
       if (error) throw error
       const url = supabase.storage.from('hall-plans').getPublicUrl(path).data.publicUrl
       setBackground(b => ({ ...b, url }))
       setDirty(true)
-      setMsg({ ok: true, text: 'تم رفع المخطط. اكتب أبعاد القاعة الحقيقية لتتطابق الصورة، ثم ارسم البوثات فوقها.' })
+      setMsg({ ok: true, text: L('تم رفع المخطط. اكتب أبعاد القاعة الحقيقية لتتطابق الصورة، ثم ارسم البوثات فوقها.', 'Plan uploaded. Enter the real hall size so the image lines up, then draw the booths on top.') })
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : 'تعذّر رفع الصورة' })
+      setMsg({ ok: false, text: e instanceof Error ? e.message : L('تعذّر رفع الصورة', 'Couldn’t upload the image') })
     } finally {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''
@@ -348,8 +352,8 @@ export default function HallDesigner({
       exhibitionId, hall: { ...hall, total_area_sqm: W * H }, booths, layout, background,
     })
     setSaving(false)
-    if (res.success) { setDirty(false); setMsg({ ok: true, text: 'تم حفظ المخطط.' }); if (onSaved) onSaved(); else window.location.reload() }
-    else setMsg({ ok: false, text: res.error || 'تعذّر الحفظ' })
+    if (res.success) { setDirty(false); setMsg({ ok: true, text: L('تم حفظ المخطط.', 'Plan saved.') }); if (onSaved) onSaved(); else window.location.reload() }
+    else setMsg({ ok: false, text: res.error || L('تعذّر الحفظ', 'Couldn’t save') })
   }
 
   const stats = useMemo(() => ({
@@ -385,54 +389,54 @@ export default function HallDesigner({
     </label>
   )
 
-  const hint = tool === 'booth' ? 'اضغط مكان البوث في القاعة'
-    : tool === 'aisle' ? 'اسحب لترسم الممر'
-    : tool === 'opening' ? 'اضغط على جدار القاعة لإضافة مدخل أو مخرج'
-    : tool.startsWith('service:') ? `اضغط مكان ${SERVICE_INFO[tool.split(':')[1] as ServiceType].label}`
-    : 'اضغط على عنصر لتعديله، واسحبه لتحريكه'
+  const hint = tool === 'booth' ? L('اضغط مكان البوث في القاعة', 'Tap where the booth goes in the hall')
+    : tool === 'aisle' ? L('اسحب لترسم الممر', 'Drag to draw the aisle')
+    : tool === 'opening' ? L('اضغط على جدار القاعة لإضافة مدخل أو مخرج', 'Tap a hall wall to add an entrance or exit')
+    : tool.startsWith('service:') ? L(`اضغط مكان ${SERVICE_INFO[tool.split(':')[1] as ServiceType].label}`, `Tap where the ${serviceLabel(tool.split(':')[1] as ServiceType, 'en').toLowerCase()} goes`)
+    : L('اضغط على عنصر لتعديله، واسحبه لتحريكه', 'Tap an item to edit it, drag it to move it')
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-slate-100" dir="rtl">
+    <div className="flex h-full min-h-0 flex-col bg-slate-100" dir={dirOf(lang)}>
       {/* Tools */}
       <div className="flex shrink-0 gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2">
-        {toolBtn('select', 'تحديد', <MousePointer2 size={15} />)}
-        {toolBtn('booth', 'بوث', <Square size={15} />)}
-        {toolBtn('aisle', 'ممر', <Grid3x3 size={15} />)}
-        {toolBtn('opening', 'مدخل/مخرج', <DoorOpen size={15} />)}
+        {toolBtn('select', L('تحديد', 'Select'), <MousePointer2 size={15} />)}
+        {toolBtn('booth', L('بوث', 'Booth'), <Square size={15} />)}
+        {toolBtn('aisle', L('ممر', 'Aisle'), <Grid3x3 size={15} />)}
+        {toolBtn('opening', L('مدخل/مخرج', 'Entrance/exit'), <DoorOpen size={15} />)}
         <select value={tool.startsWith('service:') ? tool : ''} onChange={e => { if (e.target.value) { setTool(e.target.value as Tool); setSel(null) } }}
-          className="h-10 shrink-0 rounded-xl bg-white px-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200" aria-label="إضافة خدمة">
-          <option value="">+ خدمة</option>
-          {(Object.keys(SERVICE_INFO) as ServiceType[]).map(t => <option key={t} value={`service:${t}`}>{SERVICE_INFO[t].label}</option>)}
+          className="h-10 shrink-0 rounded-xl bg-white px-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200" aria-label={L('إضافة خدمة', 'Add a facility')}>
+          <option value="">{L('+ خدمة', '+ Facility')}</option>
+          {(Object.keys(SERVICE_INFO) as ServiceType[]).map(t => <option key={t} value={`service:${t}`}>{serviceLabel(t, lang)}</option>)}
         </select>
         <span className="mx-1 w-px shrink-0 bg-slate-200" />
         <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
           className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-          {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImageUp size={15} />}مخطط جاهز
+          {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImageUp size={15} />}{L('مخطط جاهز', 'Upload plan')}
         </button>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => uploadBackground(e.target.files?.[0])} />
-        <button type="button" onClick={undo} disabled={!past.length} aria-label="تراجع" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Undo2 size={16} /></button>
-        <button type="button" onClick={redo} disabled={!future.length} aria-label="إعادة" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Redo2 size={16} /></button>
-        <button type="button" onClick={() => setZoom(z => Math.min(4, z * 1.25))} aria-label="تقريب" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomIn size={16} /></button>
-        <button type="button" onClick={() => setZoom(z => Math.max(0.5, z / 1.25))} aria-label="تبعيد" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomOut size={16} /></button>
+        <button type="button" onClick={undo} disabled={!past.length} aria-label={L('تراجع', 'Undo')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Undo2 size={16} /></button>
+        <button type="button" onClick={redo} disabled={!future.length} aria-label={L('إعادة', 'Redo')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Redo2 size={16} /></button>
+        <button type="button" onClick={() => setZoom(z => Math.min(4, z * 1.25))} aria-label={L('تقريب', 'Zoom in')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomIn size={16} /></button>
+        <button type="button" onClick={() => setZoom(z => Math.max(0.5, z / 1.25))} aria-label={L('تبعيد', 'Zoom out')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomOut size={16} /></button>
         <span className="flex-1" />
         {onPreview3d && (
-          <button type="button" onClick={() => { if (dirty) setMsg({ ok: false, text: 'احفظ أولاً لتظهر تعديلاتك في المعاينة.' }); else onPreview3d() }}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FF6D5C] px-3 text-xs font-bold text-white"><Box size={15} />معاينة 3D</button>
+          <button type="button" onClick={() => { if (dirty) setMsg({ ok: false, text: L('احفظ أولاً لتظهر تعديلاتك في المعاينة.', 'Save first so your changes show in the preview.') }); else onPreview3d() }}
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#FF6D5C] px-3 text-xs font-bold text-white"><Box size={15} />{L('معاينة 3D', '3D preview')}</button>
         )}
         {onCancel && (
-          <button type="button" onClick={() => { if (!dirty || window.confirm('لديك تعديلات لم تُحفظ. هل تريد الخروج؟')) onCancel() }}
-            className="inline-flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200">إغلاق</button>
+          <button type="button" onClick={() => { if (!dirty || window.confirm(L('لديك تعديلات لم تُحفظ. هل تريد الخروج؟', 'You have unsaved changes. Leave anyway?'))) onCancel() }}
+            className="inline-flex h-10 shrink-0 items-center rounded-xl px-3 text-xs font-bold text-slate-600 ring-1 ring-slate-200">{L('إغلاق', 'Close')}</button>
         )}
         <button type="button" onClick={save} disabled={saving}
           className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#0868E9] px-4 text-xs font-bold text-white disabled:opacity-60">
-          {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}حفظ{dirty ? ' *' : ''}
+          {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}{L('حفظ', 'Save')}{dirty ? ' *' : ''}
         </button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Canvas */}
         <div ref={wrapRef} className="relative min-h-[50vh] flex-1 overflow-auto lg:min-h-0">
-          <p className="pointer-events-none sticky right-3 top-3 z-10 m-3 inline-block rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm">{hint}</p>
+          <p className="pointer-events-none sticky start-3 top-3 z-10 m-3 inline-block rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm">{hint}</p>
           <svg
             ref={svgRef}
             width={(W + 2) * ppm}
@@ -463,7 +467,7 @@ export default function HallDesigner({
               return (
                 <g key={s.id} onPointerDown={e => onDownItem(e, 'service', s.id, s.x, s.y)} className="cursor-move">
                   <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={s.type === 'column' ? s.w / 2 : 0.2} fill={info.color} fillOpacity={0.18} stroke={sel?.id === s.id ? '#0868E9' : info.color} strokeWidth={sel?.id === s.id ? 0.18 : 0.08} />
-                  {s.type !== 'column' && <text x={s.x + s.w / 2} y={s.y + s.h / 2} fontSize={Math.min(0.8, s.h * 0.35, s.w * 0.18)} textAnchor="middle" dominantBaseline="middle" fill={info.color} fontWeight={800}>{s.label || info.label}</text>}
+                  {s.type !== 'column' && <text x={s.x + s.w / 2} y={s.y + s.h / 2} fontSize={Math.min(0.8, s.h * 0.35, s.w * 0.18)} textAnchor="middle" dominantBaseline="middle" fill={info.color} fontWeight={800}>{s.label || serviceLabel(s.type, lang)}</text>}
                 </g>
               )
             })}
@@ -501,7 +505,7 @@ export default function HallDesigner({
                     y={o.wall === 'bottom' ? H + 0.75 : o.wall === 'top' ? -0.45 : r.y + r.h / 2}
                     textAnchor={o.wall === 'left' ? 'start' : o.wall === 'right' ? 'end' : 'middle'}
                     fontSize={0.6} dominantBaseline="middle" fill={c} fontWeight={800}>
-                    {o.name || (o.kind === 'entrance' ? 'مدخل' : 'مخرج')}
+                    {o.name || (o.kind === 'entrance' ? L('مدخل', 'Entrance') : L('مخرج', 'Exit'))}
                   </text>
                 </g>
               )
@@ -511,143 +515,143 @@ export default function HallDesigner({
         </div>
 
         {/* Properties */}
-        <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 lg:max-h-none lg:w-80 lg:border-r lg:border-t-0">
+        <aside className="max-h-[45vh] shrink-0 overflow-y-auto border-t border-slate-200 bg-white p-4 lg:max-h-none lg:w-80 lg:border-s lg:border-t-0">
           {msg && (
             <p className={`mb-3 flex items-start justify-between gap-2 rounded-xl px-3 py-2 text-xs leading-relaxed ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>
-              {msg.text}<button type="button" onClick={() => setMsg(null)} aria-label="إغلاق"><X size={14} /></button>
+              {msg.text}<button type="button" onClick={() => setMsg(null)} aria-label={L('إغلاق', 'Close')}><X size={14} /></button>
             </p>
           )}
 
           {selBooth ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold text-[#102E70]">بوث {selBooth.booth_number}</h3>
-                {locked(selBooth) && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700"><Lock size={11} />عليه حجز</span>}
+                <h3 className="text-sm font-extrabold text-[#102E70]">{L('بوث', 'Booth')} {selBooth.booth_number}</h3>
+                {locked(selBooth) && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700"><Lock size={11} />{L('عليه حجز', 'Booked')}</span>}
               </div>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-bold text-slate-500">رقم البوث</span>
+                <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('رقم البوث', 'Booth number')}</span>
                 <input value={selBooth.booth_number} onChange={e => updateBooth({ booth_number: e.target.value })} className={input} dir="ltr" />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {numField('العرض (م)', selBooth.width_m, v => updateBooth({ width_m: v }))}
-                {numField('العمق (م)', selBooth.height_m, v => updateBooth({ height_m: v }))}
-                {numField('السعر (ريال)', selBooth.price, v => updateBooth({ price: v }), 50)}
+                {numField(L('العرض (م)', 'Width (m)'), selBooth.width_m, v => updateBooth({ width_m: v }))}
+                {numField(L('العمق (م)', 'Depth (m)'), selBooth.height_m, v => updateBooth({ height_m: v }))}
+                {numField(L('السعر (ريال)', 'Price (SAR)'), selBooth.price, v => updateBooth({ price: v }), 50)}
                 <label className="block">
-                  <span className="mb-1 block text-[11px] font-bold text-slate-500">الحالة</span>
+                  <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('الحالة', 'Status')}</span>
                   <select value={selBooth.operational_status || 'operational'} onChange={e => updateBooth({ operational_status: e.target.value as BoothInput['operational_status'] })} className={input}>
-                    <option value="operational">متاح</option>
-                    <option value="maintenance">صيانة</option>
-                    <option value="disabled">موقوف</option>
+                    <option value="operational">{L('متاح', 'Available')}</option>
+                    <option value="maintenance">{L('صيانة', 'Maintenance')}</option>
+                    <option value="disabled">{L('موقوف', 'Disabled')}</option>
                   </select>
                 </label>
               </div>
               <div>
-                <span className="mb-1.5 block text-[11px] font-bold text-slate-500">الأضلاع المفتوحة: اضغط الضلع لتفتحه أو تقفله</span>
+                <span className="mb-1.5 block text-[11px] font-bold text-slate-500">{L('الأضلاع المفتوحة: اضغط الضلع لتفتحه أو تقفله', 'Open sides: tap a side to open or close it')}</span>
                 <div className="relative mx-auto h-32 w-32">
                   <div className="absolute inset-5 rounded bg-green-50 text-center text-xs font-bold leading-[5.5rem] text-[#102E70]">{selBooth.booth_number}</div>
                   {(['back', 'front', 'right', 'left'] as Side[]).map(side => {
                     const on = (selBooth.open_sides || ['front']).includes(side)
                     const pos = side === 'back' ? 'top-0 inset-x-5 h-5' : side === 'front' ? 'bottom-0 inset-x-5 h-5' : side === 'right' ? 'right-0 inset-y-5 w-5' : 'left-0 inset-y-5 w-5'
                     return (
-                      <button key={side} type="button" onClick={() => toggleSide(side)} aria-pressed={on} aria-label={`${on ? 'إقفال' : 'فتح'} ${SIDE_LABEL[side]}`}
+                      <button key={side} type="button" onClick={() => toggleSide(side)} aria-pressed={on} aria-label={L(`${on ? 'إقفال' : 'فتح'} ${sideLabel(side)}`, `${on ? 'Close' : 'Open'} ${sideLabel(side, 'en').toLowerCase()} side`)}
                         className={`absolute ${pos} rounded text-[10px] font-bold ${on ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-white/80'}`}>
-                        {on ? 'مفتوح' : 'جدار'}
+                        {on ? L('مفتوح', 'Open') : L('جدار', 'Wall')}
                       </button>
                     )
                   })}
                 </div>
-                <p className="mt-1 text-center text-[11px] text-slate-400">الضلع المفتوح هو واجهة البوث على الممر</p>
+                <p className="mt-1 text-center text-[11px] text-slate-400">{L('الضلع المفتوح هو واجهة البوث على الممر', 'An open side is the booth’s front onto the aisle')}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={duplicateBooth} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30"><Copy size={14} />نسخ</button>
-                <button type="button" onClick={removeSelected} disabled={locked(selBooth)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200 disabled:opacity-40"><Trash2 size={14} />حذف</button>
+                <button type="button" onClick={duplicateBooth} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30"><Copy size={14} />{L('نسخ', 'Duplicate')}</button>
+                <button type="button" onClick={removeSelected} disabled={locked(selBooth)} className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200 disabled:opacity-40"><Trash2 size={14} />{L('حذف', 'Delete')}</button>
               </div>
             </div>
           ) : selAisle ? (
             <div className="space-y-3">
-              <h3 className="text-sm font-extrabold text-[#102E70]">ممر</h3>
+              <h3 className="text-sm font-extrabold text-[#102E70]">{L('ممر', 'Aisle')}</h3>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-bold text-slate-500">اسم الممر</span>
+                <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('اسم الممر', 'Aisle name')}</span>
                 <input value={selAisle.name} onChange={e => updateLayout('aisles', selAisle.id, { name: e.target.value })} className={input} />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {numField('العرض (م)', selAisle.w, v => updateLayout('aisles', selAisle.id, { w: clamp(v, 1, W) }))}
-                {numField('الطول (م)', selAisle.h, v => updateLayout('aisles', selAisle.id, { h: clamp(v, 1, H) }))}
+                {numField(L('العرض (م)', 'Width (m)'), selAisle.w, v => updateLayout('aisles', selAisle.id, { w: clamp(v, 1, W) }))}
+                {numField(L('الطول (م)', 'Length (m)'), selAisle.h, v => updateLayout('aisles', selAisle.id, { h: clamp(v, 1, H) }))}
               </div>
-              <button type="button" onClick={removeSelected} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200"><Trash2 size={14} />حذف الممر</button>
+              <button type="button" onClick={removeSelected} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200"><Trash2 size={14} />{L('حذف الممر', 'Delete aisle')}</button>
             </div>
           ) : selService ? (
             <div className="space-y-3">
-              <h3 className="text-sm font-extrabold text-[#102E70]">{SERVICE_INFO[selService.type].label}</h3>
+              <h3 className="text-sm font-extrabold text-[#102E70]">{serviceLabel(selService.type, lang)}</h3>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-bold text-slate-500">الاسم الظاهر</span>
-                <input value={selService.label || ''} placeholder={SERVICE_INFO[selService.type].label} onChange={e => updateLayout('services', selService.id, { label: e.target.value || undefined })} className={input} />
+                <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('الاسم الظاهر', 'Display name')}</span>
+                <input value={selService.label || ''} placeholder={serviceLabel(selService.type, lang)} onChange={e => updateLayout('services', selService.id, { label: e.target.value || undefined })} className={input} />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {numField('العرض (م)', selService.w, v => updateLayout('services', selService.id, { w: clamp(v, 0.5, W) }))}
-                {numField('العمق (م)', selService.h, v => updateLayout('services', selService.id, { h: clamp(v, 0.5, H) }))}
+                {numField(L('العرض (م)', 'Width (m)'), selService.w, v => updateLayout('services', selService.id, { w: clamp(v, 0.5, W) }))}
+                {numField(L('العمق (م)', 'Depth (m)'), selService.h, v => updateLayout('services', selService.id, { h: clamp(v, 0.5, H) }))}
               </div>
-              <button type="button" onClick={removeSelected} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200"><Trash2 size={14} />حذف</button>
+              <button type="button" onClick={removeSelected} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200"><Trash2 size={14} />{L('حذف', 'Delete')}</button>
             </div>
           ) : selOpening ? (
             <div className="space-y-3">
-              <h3 className="text-sm font-extrabold text-[#102E70]">{selOpening.kind === 'entrance' ? 'مدخل' : 'مخرج'}</h3>
+              <h3 className="text-sm font-extrabold text-[#102E70]">{selOpening.kind === 'entrance' ? L('مدخل', 'Entrance') : L('مخرج', 'Exit')}</h3>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">
-                  <span className="mb-1 block text-[11px] font-bold text-slate-500">النوع</span>
+                  <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('النوع', 'Type')}</span>
                   <select value={selOpening.kind} onChange={e => updateLayout('openings', selOpening.id, { kind: e.target.value as Opening['kind'] })} className={input}>
-                    <option value="entrance">مدخل</option><option value="exit">مخرج</option>
+                    <option value="entrance">{L('مدخل', 'Entrance')}</option><option value="exit">{L('مخرج', 'Exit')}</option>
                   </select>
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[11px] font-bold text-slate-500">الجدار</span>
+                  <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('الجدار', 'Wall')}</span>
                   <select value={selOpening.wall} onChange={e => updateLayout('openings', selOpening.id, { wall: e.target.value as Wall })} className={input}>
-                    <option value="bottom">السفلي</option><option value="top">العلوي</option><option value="right">الأيمن</option><option value="left">الأيسر</option>
+                    <option value="bottom">{L('السفلي', 'Bottom')}</option><option value="top">{L('العلوي', 'Top')}</option><option value="right">{L('الأيمن', 'Right')}</option><option value="left">{L('الأيسر', 'Left')}</option>
                   </select>
                 </label>
-                {numField('الموقع على الجدار (م)', selOpening.at, v => updateLayout('openings', selOpening.id, { at: v }))}
-                {numField('العرض (م)', selOpening.width, v => updateLayout('openings', selOpening.id, { width: clamp(v, 1, 20) }))}
+                {numField(L('الموقع على الجدار (م)', 'Position on wall (m)'), selOpening.at, v => updateLayout('openings', selOpening.id, { at: v }))}
+                {numField(L('العرض (م)', 'Width (m)'), selOpening.width, v => updateLayout('openings', selOpening.id, { width: clamp(v, 1, 20) }))}
               </div>
               <label className="block">
-                <span className="mb-1 block text-[11px] font-bold text-slate-500">الاسم</span>
-                <input value={selOpening.name || ''} placeholder={selOpening.kind === 'entrance' ? 'المدخل الرئيسي' : 'مخرج الطوارئ'} onChange={e => updateLayout('openings', selOpening.id, { name: e.target.value || undefined })} className={input} />
+                <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('الاسم', 'Name')}</span>
+                <input value={selOpening.name || ''} placeholder={selOpening.kind === 'entrance' ? defaultEntranceName(lang) : L('مخرج الطوارئ', 'Emergency exit')} onChange={e => updateLayout('openings', selOpening.id, { name: e.target.value || undefined })} className={input} />
               </label>
               <button type="button" onClick={removeSelected} disabled={selOpening.kind === 'entrance' && layout.openings.filter(o => o.kind === 'entrance').length === 1}
-                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200 disabled:opacity-40"><Trash2 size={14} />حذف</button>
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-red-600 ring-1 ring-red-200 disabled:opacity-40"><Trash2 size={14} />{L('حذف', 'Delete')}</button>
             </div>
           ) : (
             <div className="space-y-5">
               <div>
-                <h3 className="mb-2 text-sm font-extrabold text-[#102E70]">القاعة</h3>
+                <h3 className="mb-2 text-sm font-extrabold text-[#102E70]">{L('القاعة', 'Hall')}</h3>
                 <div className="grid grid-cols-2 gap-2">
-                  {numField('العرض (م)', W, v => commit({ hall: { ...hall, width_m: clamp(v, 5, 400) } }), 1)}
-                  {numField('العمق (م)', H, v => commit({ hall: { ...hall, height_m: clamp(v, 5, 400) } }), 1)}
+                  {numField(L('العرض (م)', 'Width (m)'), W, v => commit({ hall: { ...hall, width_m: clamp(v, 5, 400) } }), 1)}
+                  {numField(L('العمق (م)', 'Depth (m)'), H, v => commit({ hall: { ...hall, height_m: clamp(v, 5, 400) } }), 1)}
                 </div>
-                <p className="mt-2 text-xs text-slate-500">{stats.count} بوث · {stats.area} م² ({stats.pct}% من القاعة)</p>
+                <p className="mt-2 text-xs text-slate-500">{L(`${stats.count} بوث · ${stats.area} م² (${stats.pct}% من القاعة)`, `${stats.count} booths · ${stats.area} m² (${stats.pct}% of the hall)`)}</p>
                 {background.url && (
                   <div className="mt-3 space-y-2 rounded-xl bg-slate-50 p-3">
-                    <span className="block text-[11px] font-bold text-slate-500">وضوح المخطط الجاهز</span>
+                    <span className="block text-[11px] font-bold text-slate-500">{L('وضوح المخطط الجاهز', 'Uploaded plan opacity')}</span>
                     <input type="range" min={0.1} max={1} step={0.05} value={background.opacity} onChange={e => { setBackground(b => ({ ...b, opacity: Number(e.target.value) })); setDirty(true) }} className="w-full" />
-                    <button type="button" onClick={() => { setBackground(b => ({ ...b, url: null })); setDirty(true) }} className="text-xs font-bold text-red-600">إزالة المخطط الجاهز</button>
+                    <button type="button" onClick={() => { setBackground(b => ({ ...b, url: null })); setDirty(true) }} className="text-xs font-bold text-red-600">{L('إزالة المخطط الجاهز', 'Remove uploaded plan')}</button>
                   </div>
                 )}
               </div>
               <div>
-                <h3 className="mb-1 text-sm font-extrabold text-[#102E70]">توليد صفوف تلقائياً</h3>
-                <p className="mb-2 text-xs leading-relaxed text-slate-500">صفوف بوثات متقابلة بينها ممرات، وممر رئيسي بالنص. البوثات المحجوزة تبقى مكانها.</p>
+                <h3 className="mb-1 text-sm font-extrabold text-[#102E70]">{L('توليد صفوف تلقائياً', 'Generate rows automatically')}</h3>
+                <p className="mb-2 text-xs leading-relaxed text-slate-500">{L('صفوف بوثات متقابلة بينها ممرات، وممر رئيسي بالنص. البوثات المحجوزة تبقى مكانها.', 'Back-to-back booth rows with aisles between them and a main aisle down the middle. Booked booths stay where they are.')}</p>
                 <div className="grid grid-cols-2 gap-2">
-                  {numField('عرض البوث (م)', gen.w, v => setGen(g => ({ ...g, w: clamp(v, 1, 20) })))}
-                  {numField('عمق البوث (م)', gen.d, v => setGen(g => ({ ...g, d: clamp(v, 1, 20) })))}
-                  {numField('عرض الممر (م)', gen.aisle, v => setGen(g => ({ ...g, aisle: clamp(v, 1.5, 10) })))}
-                  {numField('سعر المتر (ريال)', gen.pricePerSqm, v => setGen(g => ({ ...g, pricePerSqm: Math.max(0, v) })), 10)}
+                  {numField(L('عرض البوث (م)', 'Booth width (m)'), gen.w, v => setGen(g => ({ ...g, w: clamp(v, 1, 20) })))}
+                  {numField(L('عمق البوث (م)', 'Booth depth (m)'), gen.d, v => setGen(g => ({ ...g, d: clamp(v, 1, 20) })))}
+                  {numField(L('عرض الممر (م)', 'Aisle width (m)'), gen.aisle, v => setGen(g => ({ ...g, aisle: clamp(v, 1.5, 10) })))}
+                  {numField(L('سعر المتر (ريال)', 'Price per m² (SAR)'), gen.pricePerSqm, v => setGen(g => ({ ...g, pricePerSqm: Math.max(0, v) })), 10)}
                 </div>
-                <button type="button" onClick={generate} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#EDF5FF] text-xs font-bold text-[#0868E9]"><Wand2 size={14} />ولّد الصفوف</button>
+                <button type="button" onClick={generate} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#EDF5FF] text-xs font-bold text-[#0868E9]"><Wand2 size={14} />{L('ولّد الصفوف', 'Generate rows')}</button>
               </div>
               <div className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
-                <p className="mb-1 font-bold text-slate-600">الألوان</p>
-                <p><span className="font-bold text-emerald-600">خط أخضر متقطع</span>: واجهة مفتوحة على الممر</p>
-                <p><span className="font-bold text-slate-700">خط غامق</span>: جدار</p>
-                <p><span className="font-bold text-[#0868E9]">أزرق</span> مدخل · <span className="font-bold text-[#FF6D5C]">أحمر</span> مخرج</p>
+                <p className="mb-1 font-bold text-slate-600">{L('الألوان', 'Colours')}</p>
+                <p><span className="font-bold text-emerald-600">{L('خط أخضر متقطع', 'Dashed green line')}</span>: {L('واجهة مفتوحة على الممر', 'open front onto the aisle')}</p>
+                <p><span className="font-bold text-slate-700">{L('خط غامق', 'Dark line')}</span>: {L('جدار', 'wall')}</p>
+                <p><span className="font-bold text-[#0868E9]">{L('أزرق', 'Blue')}</span> {L('مدخل', 'entrance')} · <span className="font-bold text-[#FF6D5C]">{L('أحمر', 'Red')}</span> {L('مخرج', 'exit')}</p>
               </div>
             </div>
           )}

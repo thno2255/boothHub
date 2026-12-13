@@ -1,5 +1,7 @@
 import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type OrganizationRow } from '@/lib/admin'
-import { ORGANIZATION_STATUS, formatDate, formatDateTime } from '@/lib/format'
+import { ORGANIZATION_STATUS, formatDate, formatDateTime, statusLabel } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge } from '@/components/admin/AdminUI'
 import { OrganizationActions } from '@/components/admin/AdminActions'
 
@@ -8,6 +10,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function AdminOrganizations({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
   const p = await readListParams(searchParams)
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
 
   let query = supabase
     .from('organizations')
@@ -26,16 +30,16 @@ export default async function AdminOrganizations({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="الجهات المنظمة" description="لا تستطيع الجهة نشر معارضها حتى تعتمدها.">
-        <SearchBox placeholder="ابحث بالاسم أو البريد أو الجوال" q={p.q} hidden={{ status: p.status }} />
+      <PageHeader title={L('الجهات المنظمة', 'Organizations')} description={L('لا تستطيع الجهة نشر معارضها حتى تعتمدها.', 'An organization cannot publish its exhibitions until you approve it.')}>
+        <SearchBox placeholder={L('ابحث بالاسم أو البريد أو الجوال', 'Search by name, email or mobile')} q={p.q} hidden={{ status: p.status }} />
       </PageHeader>
 
       <FilterTabs base="/admin/organizations" current={p.status} keep={{ q: p.q }} options={[
-        { value: '', label: 'الكل', count: pending + approved + rejected + suspended },
-        { value: 'pending', label: 'بانتظار الاعتماد', count: pending },
-        { value: 'approved', label: 'معتمدة', count: approved },
-        { value: 'rejected', label: 'مرفوضة', count: rejected },
-        { value: 'suspended', label: 'موقوفة', count: suspended },
+        { value: '', label: L('الكل', 'All'), count: pending + approved + rejected + suspended },
+        { value: 'pending', label: L('بانتظار الاعتماد', 'Awaiting approval'), count: pending },
+        { value: 'approved', label: L('معتمدة', 'Approved'), count: approved },
+        { value: 'rejected', label: L('مرفوضة', 'Rejected'), count: rejected },
+        { value: 'suspended', label: L('موقوفة', 'Suspended'), count: suspended },
       ]} />
 
       <Panel>
@@ -48,17 +52,20 @@ export default async function AdminOrganizations({ searchParams }: Props) {
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-bold text-[#102E70]">{org.name}</p>
-                      <StatusBadge {...s} />
+                      <StatusBadge label={statusLabel(s, lang)} tone={s.tone} />
                     </div>
                     <p className="text-sm text-slate-600">
-                      <span dir="ltr">{org.contact_email || 'بدون بريد'}</span>
+                      <span dir="ltr">{org.contact_email || L('بدون بريد', 'No email')}</span>
                       {/\d/.test(org.phone || '') && <> · <span dir="ltr">{org.phone}</span></>}
                     </p>
                     <p className="text-xs text-slate-400">
-                      سجّلت {formatDate(org.created_at)} · {countOf(org.exhibitions)} معرض · {countOf(org.organization_members)} عضو
+                      {L(
+                        `سجّلت ${formatDate(org.created_at)} · ${countOf(org.exhibitions)} معرض · ${countOf(org.organization_members)} عضو`,
+                        `Registered ${formatDate(org.created_at, 'en')} · ${countOf(org.exhibitions)} exhibitions · ${countOf(org.organization_members)} members`
+                      )}
                     </p>
                     {org.review_note && (
-                      <p className="text-xs text-slate-500">ملاحظة الإدارة ({formatDateTime(org.reviewed_at)}): {org.review_note}</p>
+                      <p className="text-xs text-slate-500">{L('ملاحظة الإدارة', 'Admin note')} ({formatDateTime(org.reviewed_at, lang)}): {org.review_note}</p>
                     )}
                   </div>
                   <OrganizationActions id={org.id} name={org.name} status={org.approval_status} />
@@ -66,7 +73,7 @@ export default async function AdminOrganizations({ searchParams }: Props) {
               )
             })}
           </ul>
-        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا توجد جهات في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? L('لا توجد نتائج لبحثك.', 'No results for your search.') : L('لا توجد جهات في هذه القائمة.', 'No organizations in this list.')} />}
         <Pagination base="/admin/organizations" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

@@ -6,11 +6,13 @@ import { emailExhibitionHidden, emailExhibitionReviewed, emailOrganizationStatus
 import { createAdminClient } from '@/lib/supabase/server'
 import { requirePlatformAdmin } from '@/lib/admin'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 
 export type AdminActionResult = { ok: true } | { ok: false; error: string }
 
-function failure(error: { message?: string } | null | undefined): AdminActionResult {
-  return { ok: false, error: error?.message || 'تعذر تنفيذ الإجراء' }
+async function failure(error: { message?: string } | null | undefined): Promise<AdminActionResult> {
+  return { ok: false, error: error?.message || tr(await getLang(), 'تعذر تنفيذ الإجراء', "Couldn't complete the action") }
 }
 
 export async function setOrganizationStatus(
@@ -73,7 +75,7 @@ export async function setUserSuspended(
     })
     if (banError) {
       revalidatePath('/admin', 'layout')
-      return { ok: false, error: `حُفظ الإيقاف في الملف، لكن تعذر منع الدخول: ${banError.message}` }
+      return { ok: false, error: tr(await getLang(), `حُفظ الإيقاف في الملف، لكن تعذر منع الدخول: ${banError.message}`, `The suspension was saved to the profile, but sign-in couldn't be blocked: ${banError.message}`) }
     }
   }
 

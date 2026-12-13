@@ -7,6 +7,8 @@ import { setExhibitionPlanMode, resolveExhibitionHasFloorplan } from '@/lib/exhi
 import { normalizeLayout, parseSides, type HallLayout, type Side } from '@/lib/hall-layout'
 import { getExhibitionBooths, isUserExhibitionManager } from '@/app/actions/bookings'
 import { getBoothLayout } from '@/lib/public-data'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 
 export type BoothInput = {
   id?: string
@@ -42,18 +44,19 @@ export type SaveFloorplanInput = {
  * Validates ownership, bounds, non-overlap, and preserves booked booths.
  */
 export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً لحفظ المخطط' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً لحفظ المخطط', 'Sign in as an organizer to save the plan') }
     }
 
     const { exhibitionId, hall, booths } = input
 
     if (!exhibitionId) {
-      return { success: false, error: 'معرّف المعرض غير محدد' }
+      return { success: false, error: tr(lang, 'معرّف المعرض غير محدد', 'No exhibition was specified') }
     }
 
     // 1. Verify exhibition ownership / organization access
@@ -64,7 +67,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       .maybeSingle()
 
     if (exhError || !exhibition) {
-      return { success: false, error: 'المعرض غير موجود أو ليس لديك صلاحية للوصول إليه' }
+      return { success: false, error: tr(lang, 'المعرض غير موجود أو ليس لديك صلاحية للوصول إليه', 'The exhibition doesn’t exist or you don’t have access to it') }
     }
 
     // 2. Fetch existing booths and active bookings for this exhibition
@@ -90,14 +93,14 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         const bookedRecord = existingBoothsMap.get(bookedId)
         return {
           success: false,
-          error: `لا يمكن حذف البوث رقم (${bookedRecord?.booth_number || bookedId}) لوجود حجز مؤكد أو قيد المعالجة عليه.`
+          error: tr(lang, `لا يمكن حذف البوث رقم (${bookedRecord?.booth_number || bookedId}) لوجود حجز مؤكد أو قيد المعالجة عليه.`, `Booth (${bookedRecord?.booth_number || bookedId}) can’t be deleted because it has a confirmed or pending booking.`)
         }
       }
     }
 
     // 4. Validate hall dimensions
     if (hall.width_m <= 0 || hall.height_m <= 0) {
-      return { success: false, error: 'أبعاد القاعة يجب أن تكون أرقاماً موجبة بالمتر' }
+      return { success: false, error: tr(lang, 'أبعاد القاعة يجب أن تكون أرقاماً موجبة بالمتر', 'Hall dimensions must be positive numbers in metres') }
     }
 
     // 5. Server-side validation for booths:
@@ -108,25 +111,25 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
     for (const b of booths) {
       const num = b.booth_number.trim()
       if (!num) {
-        return { success: false, error: 'يجب تحديد رقم لكل بوث داخل المخطط' }
+        return { success: false, error: tr(lang, 'يجب تحديد رقم لكل بوث داخل المخطط', 'Every booth on the plan needs a number') }
       }
       if (!(Number(b.price) >= 0)) {
-        return { success: false, error: `سعر البوث (${num}) لازم يكون صفر أو أكثر.` }
+        return { success: false, error: tr(lang, `سعر البوث (${num}) لازم يكون صفر أو أكثر.`, `The price of booth (${num}) must be zero or more.`) }
       }
       if (numbersSet.has(num.toUpperCase())) {
-        return { success: false, error: `رقم البوث (${num}) مكرر، يجب أن يكون لكل بوث رقم فريد.` }
+        return { success: false, error: tr(lang, `رقم البوث (${num}) مكرر، يجب أن يكون لكل بوث رقم فريد.`, `Booth number (${num}) is repeated; each booth needs a unique number.`) }
       }
       numbersSet.add(num.toUpperCase())
 
       if (b.width_m <= 0 || b.height_m <= 0) {
-        return { success: false, error: `أبعاد البوث (${num}) يجب أن تكون أكبر من الصفر.` }
+        return { success: false, error: tr(lang, `أبعاد البوث (${num}) يجب أن تكون أكبر من الصفر.`, `The size of booth (${num}) must be greater than zero.`) }
       }
 
       // Check within hall bounds (allow small epsilon for precision)
       if (b.x < 0 || b.y < 0 || (b.x + b.width_m) > hall.width_m + 0.1 || (b.y + b.height_m) > hall.height_m + 0.1) {
         return {
           success: false,
-          error: `البوث رقم (${num}) يقع خارج حدود قاعة المعرض (${hall.width_m}م × ${hall.height_m}م).`
+          error: tr(lang, `البوث رقم (${num}) يقع خارج حدود قاعة المعرض (${hall.width_m}م × ${hall.height_m}م).`, `Booth (${num}) is outside the hall (${hall.width_m} m × ${hall.height_m} m).`)
         }
       }
     }
@@ -145,7 +148,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         if (overlap) {
           return {
             success: false,
-            error: `يوجد تداخل بين البوث (${b1.booth_number}) والبوث (${b2.booth_number}). يرجى تعديل مواقعهما.`
+            error: tr(lang, `يوجد تداخل بين البوث (${b1.booth_number}) والبوث (${b2.booth_number}). يرجى تعديل مواقعهما.`, `Booth (${b1.booth_number}) overlaps booth (${b2.booth_number}). Please move them apart.`)
           }
         }
       }
@@ -170,7 +173,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       .select('id')
       .maybeSingle()
     if (planErr || !savedPlan) {
-      return { success: false, error: planErr?.message || 'تعذّر حفظ أبعاد القاعة وعناصرها' }
+      return { success: false, error: planErr?.message || tr(lang, 'تعذّر حفظ أبعاد القاعة وعناصرها', 'Couldn’t save the hall size and its elements') }
     }
     const planId: string = savedPlan.id
 
@@ -214,7 +217,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         ? await supabase.from('booths').update(boothRow).eq('id', b.id)
         : await supabase.from('booths').insert(boothRow)
       if (boothErr) {
-        return { success: false, error: `تعذّر حفظ البوث (${boothRow.booth_number}): ${boothErr.message}` }
+        return { success: false, error: tr(lang, `تعذّر حفظ البوث (${boothRow.booth_number}): ${boothErr.message}`, `Couldn’t save booth (${boothRow.booth_number}): ${boothErr.message}`) }
       }
     }
 
@@ -228,11 +231,11 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
 
     return {
       success: true,
-      message: 'تم حفظ مخطط المعرض والبوثات بنجاح!'
+      message: tr(lang, 'تم حفظ مخطط المعرض والبوثات بنجاح!', 'The hall plan and booths were saved.')
     }
   } catch (err: any) {
     console.error('Error saving floor plan:', err)
-    return { success: false, error: err.message || 'حدث خطأ غير متوقع أثناء حفظ المخطط' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء حفظ المخطط', 'Something went wrong while saving the plan') }
   }
 }
 
@@ -273,18 +276,19 @@ export type SaveBoothsListInput = {
  * Validates ownership, ensures unique numbers, and strictly protects booked booths.
  */
 export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
 
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً لحفظ البوثات' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً لحفظ البوثات', 'Sign in as an organizer to save the booths') }
     }
 
     const { exhibitionId, booths } = input
 
     if (!exhibitionId) {
-      return { success: false, error: 'معرّف المعرض غير محدد' }
+      return { success: false, error: tr(lang, 'معرّف المعرض غير محدد', 'No exhibition was specified') }
     }
 
     // 1. Verify exhibition ownership / organization access
@@ -295,7 +299,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
       .maybeSingle()
 
     if (exhError || !exhibition) {
-      return { success: false, error: 'المعرض غير موجود أو ليس لديك صلاحية للوصول إليه' }
+      return { success: false, error: tr(lang, 'المعرض غير موجود أو ليس لديك صلاحية للوصول إليه', 'The exhibition doesn’t exist or you don’t have access to it') }
     }
 
     // 2. Fetch existing booths and active bookings for this exhibition
@@ -323,7 +327,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
         const bookedRecord = existingBoothsMap.get(bookedId)
         return {
           success: false,
-          error: `لا يمكن حذف البوث رقم (${bookedRecord?.booth_number || bookedId}) لوجود حجز مؤكد أو قيد المعالجة عليه.`
+          error: tr(lang, `لا يمكن حذف البوث رقم (${bookedRecord?.booth_number || bookedId}) لوجود حجز مؤكد أو قيد المعالجة عليه.`, `Booth (${bookedRecord?.booth_number || bookedId}) can’t be deleted because it has a confirmed or pending booking.`)
         }
       }
     }
@@ -333,18 +337,18 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
     for (const b of booths) {
       const num = b.booth_number?.trim()
       if (!num) {
-        return { success: false, error: 'يجب تحديد رقم لكل بوث داخل المعرض' }
+        return { success: false, error: tr(lang, 'يجب تحديد رقم لكل بوث داخل المعرض', 'Every booth in the exhibition needs a number') }
       }
       if (numbersSet.has(num)) {
-        return { success: false, error: `رقم البوث (${num}) مكرر، يجب أن يكون لكل بوث رقم فريد.` }
+        return { success: false, error: tr(lang, `رقم البوث (${num}) مكرر، يجب أن يكون لكل بوث رقم فريد.`, `Booth number (${num}) is repeated; each booth needs a unique number.`) }
       }
       numbersSet.add(num)
 
       if (Number(b.size_sqm) <= 0) {
-        return { success: false, error: `مساحة البوث (${num}) يجب أن تكون أكبر من الصفر.` }
+        return { success: false, error: tr(lang, `مساحة البوث (${num}) يجب أن تكون أكبر من الصفر.`, `The area of booth (${num}) must be greater than zero.`) }
       }
       if (Number(b.price) < 0) {
-        return { success: false, error: `سعر البوث (${num}) لا يمكن أن يكون سالباً.` }
+        return { success: false, error: tr(lang, `سعر البوث (${num}) لا يمكن أن يكون سالباً.`, `The price of booth (${num}) can’t be negative.`) }
       }
     }
 
@@ -359,7 +363,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
         width: 0,
         height: 0,
       }, { onConflict: 'exhibition_id' })
-    if (planErr) return { success: false, error: 'تعذّر حفظ إعدادات القائمة' }
+    if (planErr) return { success: false, error: tr(lang, 'تعذّر حفظ إعدادات القائمة', 'Couldn’t save the list settings') }
 
     // 6. Delete removed unbooked booths
     const inputIds = new Set(booths.map(b => b.id).filter(Boolean))
@@ -369,7 +373,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
 
     if (toDeleteIds.length > 0) {
       const { error: delErr } = await supabase.from('booths').delete().in('id', toDeleteIds)
-      if (delErr) return { success: false, error: 'تعذّر حذف البوثات المحذوفة من القائمة' }
+      if (delErr) return { success: false, error: tr(lang, 'تعذّر حذف البوثات المحذوفة من القائمة', 'Couldn’t delete the booths removed from the list') }
     }
 
     // 7. Upsert booths
@@ -405,7 +409,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
         ? await supabase.from('booths').update(boothRow).eq('id', b.id)
         : await supabase.from('booths').insert(boothRow)
       if (rowErr) {
-        return { success: false, error: rowErr.code === '23505' ? `رقم البوث (${boothRow.booth_number}) مكرر` : `تعذّر حفظ البوث (${boothRow.booth_number})` }
+        return { success: false, error: rowErr.code === '23505' ? tr(lang, `رقم البوث (${boothRow.booth_number}) مكرر`, `Booth number (${boothRow.booth_number}) is repeated`) : tr(lang, `تعذّر حفظ البوث (${boothRow.booth_number})`, `Couldn’t save booth (${boothRow.booth_number})`) }
       }
     }
 
@@ -419,11 +423,11 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
 
     return {
       success: true,
-      message: 'تم حفظ وتحديث بوثات المعرض بنجاح!'
+      message: tr(lang, 'تم حفظ وتحديث بوثات المعرض بنجاح!', 'The exhibition booths were saved.')
     }
   } catch (err: any) {
     console.error('Error saving booths list:', err)
-    return { success: false, error: err.message || 'حدث خطأ غير متوقع أثناء حفظ البوثات' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء حفظ البوثات', 'Something went wrong while saving the booths') }
   }
 }
 
@@ -513,10 +517,11 @@ export async function getExhibitionFloorplanData(exhibitionId: string): Promise<
 }
 
 export async function registerExhibitionPlanMode(exhibitionId: string, mode: 'floorplan' | 'list') {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user || !(await isUserExhibitionManager(user.id, user.email, exhibitionId))) {
-    return { success: false, error: 'ليس لديك صلاحية على هذا المعرض' }
+    return { success: false, error: tr(lang, 'ليس لديك صلاحية على هذا المعرض', 'You don’t have access to this exhibition') }
   }
   await setExhibitionPlanMode(exhibitionId, mode)
   const { data: existing } = await supabase.from('exhibition_plans').select('id').eq('exhibition_id', exhibitionId).maybeSingle()

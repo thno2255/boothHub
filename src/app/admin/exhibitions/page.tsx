@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
 import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type ExhibitionRow } from '@/lib/admin'
-import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate } from '@/lib/format'
+import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, statusLabel } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { localePath, tr } from '@/lib/i18n'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import { ExhibitionActions } from '@/components/admin/AdminActions'
 
@@ -10,6 +12,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function AdminExhibitions({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
   const p = await readListParams(searchParams)
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
 
   let query = supabase
     .from('exhibitions')
@@ -26,18 +30,18 @@ export default async function AdminExhibitions({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="المعارض" description="المعرض الذي تخفيه لا يستطيع منظمه إعادة نشره حتى ترفع الإخفاء.">
-        <SearchBox placeholder="ابحث بالاسم أو المدينة أو الجهة" q={p.q} hidden={{ status: p.status }} />
+      <PageHeader title={L('المعارض', 'Exhibitions')} description={L('المعرض الذي تخفيه لا يستطيع منظمه إعادة نشره حتى ترفع الإخفاء.', 'When you hide an exhibition, its organizer cannot republish it until you unhide it.')}>
+        <SearchBox placeholder={L('ابحث بالاسم أو المدينة أو الجهة', 'Search by name, city or organization')} q={p.q} hidden={{ status: p.status }} />
       </PageHeader>
 
       <FilterTabs base="/admin/exhibitions" current={p.status} keep={{ q: p.q }} options={[
-        { value: '', label: 'الكل' },
-        { value: 'review', label: 'بانتظار المراجعة' },
-        { value: 'published', label: 'منشور' },
-        { value: 'draft', label: 'مسودة' },
-        { value: 'hidden', label: 'مخفي' },
-        { value: 'admin_hidden', label: 'مخفي من الإدارة' },
-        { value: 'cancelled', label: 'محذوف' },
+        { value: '', label: L('الكل', 'All') },
+        { value: 'review', label: L('بانتظار المراجعة', 'Awaiting review') },
+        { value: 'published', label: L('منشور', 'Published') },
+        { value: 'draft', label: L('مسودة', 'Draft') },
+        { value: 'hidden', label: L('مخفي', 'Hidden') },
+        { value: 'admin_hidden', label: L('مخفي من الإدارة', 'Hidden by admin') },
+        { value: 'cancelled', label: L('محذوف', 'Deleted') },
       ]} />
 
       <Panel>
@@ -45,7 +49,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
           <TableWrap>
             <table className="w-full min-w-[860px]">
               <thead className="bg-slate-50">
-                <tr><th className={th}>المعرض</th><th className={th}>الجهة</th><th className={th}>التاريخ</th><th className={th}>البوثات / الحجوزات</th><th className={th}>الحالة</th><th className={th}></th></tr>
+                <tr><th className={th}>{L('المعرض', 'Exhibition')}</th><th className={th}>{L('الجهة', 'Organization')}</th><th className={th}>{L('التاريخ', 'Dates')}</th><th className={th}>{L('البوثات / الحجوزات', 'Booths / bookings')}</th><th className={th}>{L('الحالة', 'Status')}</th><th className={th}></th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(rows as unknown as ExhibitionRow[]).map(e => {
@@ -57,25 +61,25 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                         <p className="text-xs text-slate-500">{e.city} · {e.venue}</p>
                       </td>
                       <td className={td}>{e.organizer_name || '—'}</td>
-                      <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(e.start_date)}<br />إلى {formatDate(e.end_date)}</td>
+                      <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(e.start_date, lang)}<br />{L('إلى', 'to')} {formatDate(e.end_date, lang)}</td>
                       <td className={td}>{countOf(e.booths)} / {countOf(e.bookings)}</td>
                       <td className={td}>
                         <div className="flex flex-col items-start gap-1">
-                          <StatusBadge {...s} />
-                          {e.review_status && e.review_status !== 'approved' && <StatusBadge {...(REVIEW_STATUS[e.review_status] || REVIEW_STATUS.pending)} />}
-                          {e.admin_hidden && <StatusBadge label="مخفي من الإدارة" tone="red" />}
+                          <StatusBadge label={statusLabel(s, lang)} tone={s.tone} />
+                          {e.review_status && e.review_status !== 'approved' && <StatusBadge label={statusLabel(REVIEW_STATUS[e.review_status] || REVIEW_STATUS.pending, lang)} tone={(REVIEW_STATUS[e.review_status] || REVIEW_STATUS.pending).tone} />}
+                          {e.admin_hidden && <StatusBadge label={L('مخفي من الإدارة', 'Hidden by admin')} tone="red" />}
                           {e.admin_hidden_reason && <span className="max-w-[220px] text-xs text-slate-500">{e.admin_hidden_reason}</span>}
                         </div>
                       </td>
                       <td className={td}>
                         <div className="flex items-center justify-end gap-2">
                           {e.status === 'published' && (
-                            <Link href={`/explore/${e.id}`} target="_blank" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50" aria-label="فتح صفحة المعرض">
+                            <Link href={localePath(lang, `/explore/${e.id}`)} target="_blank" className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50" aria-label={L('فتح صفحة المعرض', 'Open exhibition page')}>
                               <ExternalLink size={16} />
                             </Link>
                           )}
                           {e.review_status !== 'approved' && e.status !== 'cancelled' && (
-                            <Link href={`/admin/exhibitions/${e.id}`} className="inline-flex h-10 items-center rounded-xl bg-[#0868E9] px-3.5 text-sm font-bold text-white hover:bg-[#075ad0]">مراجعة</Link>
+                            <Link href={`/admin/exhibitions/${e.id}`} className="inline-flex h-10 items-center rounded-xl bg-[#0868E9] px-3.5 text-sm font-bold text-white hover:bg-[#075ad0]">{L('مراجعة', 'Review')}</Link>
                           )}
                           {e.status !== 'cancelled' && <ExhibitionActions id={e.id} title={e.title} adminHidden={e.admin_hidden} />}
                         </div>
@@ -86,7 +90,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا توجد معارض في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? L('لا توجد نتائج لبحثك.', 'No results for your search.') : L('لا توجد معارض في هذه القائمة.', 'No exhibitions in this list.')} />}
         <Pagination base="/admin/exhibitions" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

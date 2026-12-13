@@ -12,6 +12,8 @@ import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 import { getBoothLayout, getPublishedExhibitionRow, getPublishedExhibitionRows } from '@/lib/public-data'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
 import { hasExhibitionEnded, isBookingClosed } from '@/lib/exhibition-dates'
+import { tr, type Lang } from '@/lib/i18n'
+import { getLang } from '@/lib/lang-server'
 
 export type Exhibition = {
   id: string
@@ -243,11 +245,12 @@ export async function getExhibitionById(
 }
 
 export async function createExhibition(formData: FormData) {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً', 'Please sign in as an organizer first') }
     }
 
     // 1. Resolve user organization ID securely and idempotently
@@ -255,7 +258,7 @@ export async function createExhibition(formData: FormData) {
     if (!provisionRes.success || !provisionRes.organizationId) {
       return { 
         success: false, 
-        error: provisionRes.error || 'تعذر تحديد المنظمة الخاصة بحسابك المنظم. يرجى التأكد من بيانات المنظمة والمحاولة مجدداً.' 
+        error: provisionRes.error || tr(lang, 'تعذر تحديد المنظمة الخاصة بحسابك المنظم. يرجى التأكد من بيانات المنظمة والمحاولة مجدداً.', 'We could not find the organization for your organizer account. Check your organization details and try again.') 
       }
     }
     const organizationId = provisionRes.organizationId
@@ -269,22 +272,22 @@ export async function createExhibition(formData: FormData) {
     const endDate = formData.get('endDate') as string
 
     if (!title || !category || !city || !venue || !startDate || !endDate) {
-      return { success: false, error: 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، وتواريخ البداية والنهاية)' }
+      return { success: false, error: tr(lang, 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، وتواريخ البداية والنهاية)', 'Please fill in all required fields (exhibition name, category, city, venue, start and end dates)') }
     }
 
-    if (endDate < startDate) return { success: false, error: 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.' }
-    if (startDate < todayInRiyadh()) return { success: false, error: 'تاريخ البداية في الماضي. اختر تاريخاً قادماً.' }
+    if (endDate < startDate) return { success: false, error: tr(lang, 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.', 'The end date must be on or after the start date.') }
+    if (startDate < todayInRiyadh()) return { success: false, error: tr(lang, 'تاريخ البداية في الماضي. اختر تاريخاً قادماً.', 'The start date is in the past. Choose an upcoming date.') }
 
-    const docs = readExhibitionDocuments(formData)
+    const docs = readExhibitionDocuments(formData, lang)
     if ('error' in docs) return { success: false, error: docs.error }
-    if (docs.row.license_expiry < endDate) return { success: false, error: 'الترخيص ينتهي قبل آخر يوم في المعرض. ارفع ترخيصاً سارياً حتى نهاية المعرض.' }
+    if (docs.row.license_expiry < endDate) return { success: false, error: tr(lang, 'الترخيص ينتهي قبل آخر يوم في المعرض. ارفع ترخيصاً سارياً حتى نهاية المعرض.', 'The license expires before the last day of the exhibition. Upload a license that is valid until the end.') }
 
     let coverImageUrl = (formData.get('cover_image_url') as string)?.trim() || ''
     const coverImageFile = formData.get('cover_image') as File | null
     if (coverImageFile && typeof coverImageFile === 'object' && coverImageFile.size > 0) {
-      const uploadRes = await saveExhibitionCoverFile(coverImageFile, supabase, user.id)
+      const uploadRes = await saveExhibitionCoverFile(coverImageFile, supabase, user.id, lang)
       if (!uploadRes.success || !uploadRes.url) {
-        return { success: false, error: uploadRes.error || 'فشل رفع صورة المعرض إلى مساحة التخزين' }
+        return { success: false, error: uploadRes.error || tr(lang, 'فشل رفع صورة المعرض إلى مساحة التخزين', 'Could not upload the exhibition image') }
       }
       coverImageUrl = uploadRes.url
     }
@@ -314,7 +317,7 @@ export async function createExhibition(formData: FormData) {
 
     if (error) {
       console.error('Error inserting exhibition:', error)
-      return { success: false, error: error.message || 'فشل حفظ المعرض في قاعدة البيانات' }
+      return { success: false, error: error.message || tr(lang, 'فشل حفظ المعرض في قاعدة البيانات', 'Could not save the exhibition') }
     }
 
     // The documents are part of the submission: without them the exhibition is not kept
@@ -323,7 +326,7 @@ export async function createExhibition(formData: FormData) {
       .insert({ exhibition_id: data.id, ...docs.row })
     if (docErr) {
       await supabase.from('exhibitions').delete().eq('id', data.id)
-      return { success: false, error: docErr.message || 'تعذّر حفظ وثائق المعرض' }
+      return { success: false, error: docErr.message || tr(lang, 'تعذّر حفظ وثائق المعرض', 'Could not save the exhibition documents') }
     }
 
     refreshPublicExhibitions()
@@ -334,7 +337,7 @@ export async function createExhibition(formData: FormData) {
     return { success: true, exhibitionId: data.id }
   } catch (err: any) {
     console.error('Unexpected error in createExhibition:', err)
-    return { success: false, error: err.message || 'حدث خطأ غير متوقع أثناء إضافة المعرض' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء إضافة المعرض', 'Something went wrong while adding the exhibition') }
   }
 }
 
@@ -342,17 +345,18 @@ export async function createExhibition(formData: FormData) {
 async function saveExhibitionCoverFile(
   file: File,
   client?: any,
-  userId?: string
+  userId?: string,
+  lang: Lang = 'ar'
 ): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
     const validMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg']
     if (!validMimes.includes(file.type)) {
-      return { success: false, error: 'صيغة الصورة غير مدعومة. يرجى اختيار صورة بصيغة JPG أو PNG أو WebP' }
+      return { success: false, error: tr(lang, 'صيغة الصورة غير مدعومة. يرجى اختيار صورة بصيغة JPG أو PNG أو WebP', 'Unsupported image type. Choose a JPG, PNG or WebP image.') }
     }
 
     const maxSize = 5 * 1024 * 1024 // 5MB
     if (file.size > maxSize) {
-      return { success: false, error: 'حجم الصورة يتجاوز الحد المسموح به (الحد الأقصى 5 ميجابايت)' }
+      return { success: false, error: tr(lang, 'حجم الصورة يتجاوز الحد المسموح به (الحد الأقصى 5 ميجابايت)', 'The image is larger than the 5 MB limit.') }
     }
 
     const bytes = await file.arrayBuffer()
@@ -370,7 +374,7 @@ async function saveExhibitionCoverFile(
     }
 
     if (!finalUserId) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم لرفع صورة المعرض' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم لرفع صورة المعرض', 'Sign in as an organizer to upload the exhibition image') }
     }
 
     const baseName = `cover_${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`
@@ -387,7 +391,7 @@ async function saveExhibitionCoverFile(
       console.error('Supabase storage upload error:', uploadError)
       return { 
         success: false, 
-        error: `فشل رفع صورة المعرض إلى مساحة التخزين: ${uploadError.message || 'خطأ أثناء الرفع'}` 
+        error: tr(lang, `فشل رفع صورة المعرض إلى مساحة التخزين: ${uploadError.message || 'خطأ أثناء الرفع'}`, `Could not upload the exhibition image: ${uploadError.message || 'upload error'}`) 
       }
     }
 
@@ -396,26 +400,27 @@ async function saveExhibitionCoverFile(
       .getPublicUrl(filePath)
 
     if (!urlData?.publicUrl) {
-      return { success: false, error: 'تعذر استخراج رابط صورة المعرض بعد رفعها بنجاح' }
+      return { success: false, error: tr(lang, 'تعذر استخراج رابط صورة المعرض بعد رفعها بنجاح', 'The image uploaded but we could not get its link') }
     }
 
     return { success: true, url: urlData.publicUrl }
   } catch (err: any) {
     console.error('Error saving exhibition cover file:', err)
-    return { success: false, error: err.message || 'فشل حفظ ومعالجة ملف الصورة' }
+    return { success: false, error: err.message || tr(lang, 'فشل حفظ ومعالجة ملف الصورة', 'Could not process the image file') }
   }
 }
 
 // Server action to upload cover image separately
 export async function uploadExhibitionCoverImage(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
+  const lang = await getLang()
   try {
     const file = formData.get('image') as File | null
     if (!file || typeof file !== 'object' || file.size === 0) {
-      return { success: false, error: 'يرجى اختيار ملف صورة صالح' }
+      return { success: false, error: tr(lang, 'يرجى اختيار ملف صورة صالح', 'Please choose a valid image file') }
     }
-    return await saveExhibitionCoverFile(file)
+    return await saveExhibitionCoverFile(file, undefined, undefined, lang)
   } catch (err: any) {
-    return { success: false, error: err.message || 'حدث خطأ أثناء رفع الصورة' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء رفع الصورة', 'Something went wrong while uploading the image') }
   }
 }
 
@@ -505,21 +510,22 @@ export async function getOrganizerExhibitions(): Promise<Exhibition[]> {
 
 // Update exhibition basic details and cover image
 export async function updateExhibition(formData: FormData): Promise<{ success: boolean; error?: string }> {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً', 'Please sign in as an organizer first') }
     }
 
     const id = formData.get('id') as string
     if (!id) {
-      return { success: false, error: 'معرّف المعرض مفقود' }
+      return { success: false, error: tr(lang, 'معرّف المعرض مفقود', 'Exhibition ID is missing') }
     }
 
     const isManager = await isUserExhibitionManager(user.id, user.email, id)
     if (!isManager) {
-      return { success: false, error: 'ليس لديك صلاحية لتعديل هذا المعرض' }
+      return { success: false, error: tr(lang, 'ليس لديك صلاحية لتعديل هذا المعرض', 'You don’t have permission to edit this exhibition') }
     }
 
     const title = (formData.get('title') as string)?.trim()
@@ -533,18 +539,18 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
 
     const coverImageFile = formData.get('cover_image') as File | null
     if (coverImageFile && typeof coverImageFile === 'object' && coverImageFile.size > 0) {
-      const uploadRes = await saveExhibitionCoverFile(coverImageFile, supabase, user.id)
+      const uploadRes = await saveExhibitionCoverFile(coverImageFile, supabase, user.id, lang)
       if (!uploadRes.success || !uploadRes.url) {
-        return { success: false, error: uploadRes.error || 'فشل رفع صورة المعرض إلى مساحة التخزين' }
+        return { success: false, error: uploadRes.error || tr(lang, 'فشل رفع صورة المعرض إلى مساحة التخزين', 'Could not upload the exhibition image') }
       }
       coverImageUrl = uploadRes.url
     }
 
     if (!title || !category || !city || !venue || !startDate || !endDate) {
-      return { success: false, error: 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، والتواريخ)' }
+      return { success: false, error: tr(lang, 'يرجى استكمال جميع الحقول الإلزامية (اسم المعرض، التصنيف، المدينة، المقر، والتواريخ)', 'Please fill in all required fields (exhibition name, category, city, venue and dates)') }
     }
     if (endDate < startDate) {
-      return { success: false, error: 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.' }
+      return { success: false, error: tr(lang, 'تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفسه.', 'The end date must be on or after the start date.') }
     }
 
     const updatePayload: Record<string, any> = {
@@ -568,7 +574,7 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
       .eq('id', id)
 
     if (error) {
-      return { success: false, error: error.message || 'فشل تحديث بيانات المعرض' }
+      return { success: false, error: error.message || tr(lang, 'فشل تحديث بيانات المعرض', 'Could not update the exhibition') }
     }
 
     refreshPublicExhibitions()
@@ -579,7 +585,7 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
     return { success: true }
   } catch (err: any) {
     console.error('Error updating exhibition:', err)
-    return { success: false, error: err.message || 'حدث خطأ أثناء تعديل المعرض' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء تعديل المعرض', 'Something went wrong while editing the exhibition') }
   }
 }
 
@@ -588,16 +594,17 @@ export async function toggleExhibitionVisibility(
   id: string,
   newStatus: 'published' | 'hidden'
 ): Promise<{ success: boolean; status?: string; error?: string }> {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً', 'Please sign in as an organizer first') }
     }
 
     const isManager = await isUserExhibitionManager(user.id, user.email, id)
     if (!isManager) {
-      return { success: false, error: 'ليس لديك صلاحية لإدارة ظهور هذا المعرض' }
+      return { success: false, error: tr(lang, 'ليس لديك صلاحية لإدارة ظهور هذا المعرض', 'You don’t have permission to change this exhibition’s visibility') }
     }
 
     // When re-publishing / unhiding, validate essential fields
@@ -609,13 +616,13 @@ export async function toggleExhibitionVisibility(
         .single()
 
       if (fetchErr || !exh) {
-        return { success: false, error: 'تعذر العثور على بيانات المعرض' }
+        return { success: false, error: tr(lang, 'تعذر العثور على بيانات المعرض', 'Exhibition not found') }
       }
 
       if (!exh.title || !exh.city || !exh.venue || !exh.start_date || !exh.end_date) {
         return { 
           success: false, 
-          error: 'لا يمكن نشر المعرض: يرجى استكمال البيانات الأساسية أولاً (العنوان، المدينة، المقر، وتواريخ البداية والنهاية).' 
+          error: tr(lang, 'لا يمكن نشر المعرض: يرجى استكمال البيانات الأساسية أولاً (العنوان، المدينة، المقر، وتواريخ البداية والنهاية).', 'Can’t publish yet: complete the basic details first (title, city, venue, start and end dates).') 
         }
       }
       const { count: boothCount } = await supabase
@@ -623,7 +630,7 @@ export async function toggleExhibitionVisibility(
         .select('id', { count: 'exact', head: true })
         .eq('exhibition_id', id)
       if (!boothCount) {
-        return { success: false, error: 'أضف بوثاً واحداً على الأقل قبل نشر المعرض.' }
+        return { success: false, error: tr(lang, 'أضف بوثاً واحداً على الأقل قبل نشر المعرض.', 'Add at least one booth before publishing the exhibition.') }
       }
 
       const { data: org } = await supabase
@@ -634,7 +641,7 @@ export async function toggleExhibitionVisibility(
       const orgRel = (org as { organizations?: { approval_status?: string } | { approval_status?: string }[] | null } | null)?.organizations
       const approval = Array.isArray(orgRel) ? orgRel[0]?.approval_status : orgRel?.approval_status
       if (approval && approval !== 'approved') {
-        return { success: false, error: 'المعرض محفوظ مسودة، ويمكنك نشره بعد أن تعتمد إدارة المنصة جهتك.' }
+        return { success: false, error: tr(lang, 'المعرض محفوظ مسودة، ويمكنك نشره بعد أن تعتمد إدارة المنصة جهتك.', 'The exhibition is saved as a draft. You can publish it once Booth Hub approves your organization.') }
       }
     }
 
@@ -654,7 +661,7 @@ export async function toggleExhibitionVisibility(
     }
 
     if (error) {
-      return { success: false, error: error.message || 'فشل تحديث حالة ظهور المعرض' }
+      return { success: false, error: error.message || tr(lang, 'فشل تحديث حالة ظهور المعرض', 'Could not update the exhibition’s visibility') }
     }
 
     refreshPublicExhibitions()
@@ -665,15 +672,16 @@ export async function toggleExhibitionVisibility(
     return { success: true, status: newStatus }
   } catch (err: any) {
     console.error('Error toggling exhibition visibility:', err)
-    return { success: false, error: err.message || 'حدث خطأ أثناء تغيير حالة المعرض' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء تغيير حالة المعرض', 'Something went wrong while changing the exhibition status') }
   }
 }
 
 // Secure and safe delete exhibition
 export async function deleteExhibition(id: string): Promise<{ success: boolean; error?: string }> {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'سجّل دخولك أولاً' }
+  if (!user) return { success: false, error: tr(lang, 'سجّل دخولك أولاً', 'Please sign in first') }
 
   // One database call: checks the caller, cancels only active bookings (their exhibitors are
   // notified by the booking trigger), marks the exhibition cancelled and writes the audit log.
@@ -681,7 +689,7 @@ export async function deleteExhibition(id: string): Promise<{ success: boolean; 
   const { data: active } = await supabase.from('bookings').select('id').eq('exhibition_id', id).in('status', ['pending', 'confirmed'])
 
   const { error } = await supabase.rpc('cancel_exhibition', { p_exhibition: id })
-  if (error) return { success: false, error: error.message || 'تعذّر حذف المعرض' }
+  if (error) return { success: false, error: error.message || tr(lang, 'تعذّر حذف المعرض', 'Could not delete the exhibition') }
   if (active?.length) after(() => Promise.all(active.map(b => emailBookingEvent(b.id, 'decided'))).then(() => undefined))
 
   refreshPublicExhibitions()
@@ -703,10 +711,10 @@ type ExhibitionDocumentsRow = {
   municipal_permit_file: string
 }
 
-function readExhibitionDocuments(formData: FormData): { row: ExhibitionDocumentsRow } | { error: string } {
+function readExhibitionDocuments(formData: FormData, lang: Lang): { row: ExhibitionDocumentsRow } | { error: string } {
   const get = (k: string) => ((formData.get(k) as string) || '').trim()
   const cr = normalizeCR(get('crNumber'))
-  if (!cr) return { error: 'رقم السجل التجاري 10 أرقام.' }
+  if (!cr) return { error: tr(lang, 'رقم السجل التجاري 10 أرقام.', 'The commercial registration number is 10 digits.') }
   const row = {
     cr_number: cr,
     cr_file: get('crFile'),
@@ -717,10 +725,10 @@ function readExhibitionDocuments(formData: FormData): { row: ExhibitionDocuments
     municipal_permit_file: get('municipalPermitFile'),
   }
   if (!row.cr_number || !row.license_number || !row.license_expiry) {
-    return { error: 'اكتب رقم السجل التجاري ورقم الترخيص وتاريخ انتهائه.' }
+    return { error: tr(lang, 'اكتب رقم السجل التجاري ورقم الترخيص وتاريخ انتهائه.', 'Enter the commercial registration number, the license number and its expiry date.') }
   }
   if (!row.cr_file || !row.license_file || !row.venue_proof_file || !row.municipal_permit_file) {
-    return { error: 'ارفع كل الوثائق: السجل التجاري، والترخيص، وإثبات حجز الموقع، والتصريح البلدي.' }
+    return { error: tr(lang, 'ارفع كل الوثائق: السجل التجاري، والترخيص، وإثبات حجز الموقع، والتصريح البلدي.', 'Upload all documents: commercial registration, license, venue booking proof and municipal permit.') }
   }
   return { row }
 }
@@ -730,11 +738,12 @@ export async function resubmitExhibitionDocuments(
   exhibitionId: string,
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'سجّل دخولك أولاً' }
+  if (!user) return { success: false, error: tr(lang, 'سجّل دخولك أولاً', 'Please sign in first') }
 
-  const docs = readExhibitionDocuments(formData)
+  const docs = readExhibitionDocuments(formData, lang)
   if ('error' in docs) return { success: false, error: docs.error }
 
   const { error } = await supabase

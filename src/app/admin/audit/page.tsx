@@ -1,5 +1,7 @@
 import { readListParams, requirePlatformAdmin, type AuditRow } from '@/lib/admin'
-import { AUDIT_ACTION, formatDateTime } from '@/lib/format'
+import { AUDIT_ACTION, AUDIT_ACTION_EN, formatDateTime, mapLabel } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 import { EmptyState, PageHeader, Pagination, Panel, TableWrap, td, th } from '@/components/admin/AdminUI'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
@@ -7,6 +9,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function AdminAudit({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
   const p = await readListParams(searchParams, 50)
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
 
   const { data: rows, count } = await supabase
     .from('audit_logs')
@@ -22,29 +26,29 @@ export default async function AdminAudit({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="سجل العمليات" description="كل إجراء من الإدارة: من سوّاه، ومتى، وعلى ماذا." />
+      <PageHeader title={L('سجل العمليات', 'Audit log')} description={L('كل إجراء من الإدارة: من سوّاه، ومتى، وعلى ماذا.', 'Every admin action: who did it, when, and on what.')} />
       <Panel>
         {rows?.length ? (
           <TableWrap>
             <table className="w-full min-w-[720px]">
-              <thead className="bg-slate-50"><tr><th className={th}>الوقت</th><th className={th}>المسؤول</th><th className={th}>الإجراء</th><th className={th}>التفاصيل</th></tr></thead>
+              <thead className="bg-slate-50"><tr><th className={th}>{L('الوقت', 'Time')}</th><th className={th}>{L('المسؤول', 'Admin')}</th><th className={th}>{L('الإجراء', 'Action')}</th><th className={th}>{L('التفاصيل', 'Details')}</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {(rows as AuditRow[]).map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} whitespace-nowrap text-xs`}>{formatDateTime(r.created_at)}</td>
+                    <td className={`${td} whitespace-nowrap text-xs`}>{formatDateTime(r.created_at, lang)}</td>
                     <td className={td}>{actorName.get(r.user_id || '') || '—'}</td>
-                    <td className={`${td} font-semibold text-[#102E70]`}>{AUDIT_ACTION[r.action] || r.action}</td>
+                    <td className={`${td} font-semibold text-[#102E70]`}>{mapLabel(AUDIT_ACTION, AUDIT_ACTION_EN, r.action, lang)}</td>
                     <td className={`${td} text-xs text-slate-600`}>
                       {r.details?.name || r.details?.title || r.details?.email || ''}
-                      {(r.details?.note || r.details?.reason) && <> · السبب: {r.details?.note || r.details?.reason}</>}
-                      {(r.details?.hidden_exhibitions ?? 0) > 0 && <> · أُخفي {r.details?.hidden_exhibitions} معرض</>}
+                      {(r.details?.note || r.details?.reason) && <> · {L('السبب:', 'Reason:')} {r.details?.note || r.details?.reason}</>}
+                      {(r.details?.hidden_exhibitions ?? 0) > 0 && <> · {L(`أُخفي ${r.details?.hidden_exhibitions} معرض`, `${r.details?.hidden_exhibitions} exhibitions hidden`)}</>}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
+        ) : <EmptyState text={L('لا توجد إجراءات مسجلة بعد.', 'No actions recorded yet.')} />}
         <Pagination base="/admin/audit" page={p.page} total={count || 0} pageSize={p.pageSize} />
       </Panel>
     </>

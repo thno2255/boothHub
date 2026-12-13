@@ -8,6 +8,22 @@ import { emailBookingEvent } from '@/lib/email'
 import { isExhibitionDeleted, getDeletedExhibitionIds } from '@/lib/deleted-exhibitions'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { getBoothLayout } from '@/lib/public-data'
+import { getLang } from '@/lib/lang-server'
+import { tr, type Lang } from '@/lib/i18n'
+
+/** English for the Arabic messages the create_booth_booking function raises (P0001). Unknown ones are shown as they are. */
+const RPC_MESSAGES_EN: Record<string, string> = {
+  'المستخدم غير مسجل الدخول': 'Please sign in first.',
+  'اختر نوع الوثيقة: سجل تجاري، أو وثيقة عمل حر، أو شهادة أسر منتجة': 'Choose a document type: commercial registration, freelance document, or productive family certificate.',
+  'ارفع ملف الوثيقة قبل إرسال الطلب': 'Upload your document before sending the request.',
+  'ملف الشهادة الضريبية غير صالح': 'The tax certificate file isn’t valid.',
+  'ملف وثيقة غير صالح. ارفع الملف من جديد': 'The document file isn’t valid. Please upload it again.',
+  'هذا المعرض غير متاح للحجز حالياً': 'This exhibition isn’t open for booking right now.',
+  'البوث غير موجود في هذا المعرض': 'This booth isn’t part of this exhibition.',
+  'البوث غير متاح حالياً للحجز (تحت الصيانة أو مغلق)': 'This booth isn’t available for booking right now (under maintenance or closed).',
+  'عذراً، هذا البوث محجوز بالفعل أو قيد المراجعة': 'Sorry, this booth is already booked or has a request under review.',
+}
+const rpcMessage = (lang: Lang, message: string) => (lang === 'en' ? RPC_MESSAGES_EN[message.trim()] || message : message)
 
 export type BoothData = {
   id: string
@@ -230,6 +246,7 @@ export async function createBooking(data: {
   docFile: string
   taxCertFile?: string
 }) {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -237,7 +254,7 @@ export async function createBooking(data: {
     return { 
       success: false, 
       requireAuth: true, 
-      error: 'يجب تسجيل الدخول لمتابعة حجز البوث' 
+      error: tr(lang, 'يجب تسجيل الدخول لمتابعة حجز البوث', 'Please sign in to book this booth.') 
     }
   }
 
@@ -257,14 +274,14 @@ export async function createBooking(data: {
     return {
       success: false,
       isOrganizer: true,
-      error: 'لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.'
+      error: tr(lang, 'لا يمكنك حجز بوث في معرض تديره. يمكنك إدارة البوثات والحجوزات من لوحة تحكم المنظم.', 'You can’t book a booth in an exhibition you manage. You can manage booths and bookings from the organizer dashboard.')
     }
   }
 
   if (boothRecord && boothRecord.operational_status !== 'operational') {
     return {
       success: false,
-      error: 'عذراً! هذا البوث غير متاح حالياً للحجز (تحت الصيانة أو مغلق).'
+      error: tr(lang, 'عذراً! هذا البوث غير متاح حالياً للحجز (تحت الصيانة أو مغلق).', 'Sorry, this booth isn’t available for booking right now (under maintenance or closed).')
     }
   }
 
@@ -278,12 +295,12 @@ export async function createBooking(data: {
   if ((await isExhibitionDeleted(targetExhibitionId)) || (exRecord && exRecord.status !== 'published')) {
     return {
       success: false,
-      error: 'عذراً! هذا المعرض غير متاح للحجز حالياً (المعرض محذوف أو غير متاح).'
+      error: tr(lang, 'عذراً! هذا المعرض غير متاح للحجز حالياً (المعرض محذوف أو غير متاح).', 'Sorry, this exhibition isn’t open for booking right now (it was deleted or is unavailable).')
     }
   }
 
   if (exRecord && isBookingClosed(exRecord)) {
-    return { success: false, error: 'انتهى وقت الحجز لأن المعرض بدأ' }
+    return { success: false, error: tr(lang, 'انتهى وقت الحجز لأن المعرض بدأ', 'Booking has closed because the exhibition has started.') }
   }
 
   // The RPC is the only way to create a booking: direct inserts are revoked in migration 010.
@@ -302,18 +319,18 @@ export async function createBooking(data: {
   if (rpcError || !rpcData?.success) {
     const message = rpcError?.message || ''
     if (message.includes('لا يمكنك حجز بوث في معرض تديره')) {
-      return { success: false, isOrganizer: true, error: message }
+      return { success: false, isOrganizer: true, error: tr(lang, message, 'You can’t book a booth in an exhibition you manage. You can manage booths and bookings from the organizer dashboard.') }
     }
     // 23505: a concurrent request won the unique_active_booth_booking index
     if (message.includes('محجوز بالفعل') || rpcError?.code === '23505') {
-      return { success: false, error: 'عذراً! هذا البوث محجوز أو يوجد طلب حجز قيد المراجعة عليه' }
+      return { success: false, error: tr(lang, 'عذراً! هذا البوث محجوز أو يوجد طلب حجز قيد المراجعة عليه', 'Sorry, this booth is already booked or has a request under review.') }
     }
     // P0001: an Arabic message raised by the function itself, safe to show
     if (rpcError?.code === 'P0001') {
-      return { success: false, error: message }
+      return { success: false, error: rpcMessage(lang, message) }
     }
     console.error('create_booth_booking failed:', rpcError)
-    return { success: false, error: 'تعذر إتمام الحجز، يرجى المحاولة مرة أخرى' }
+    return { success: false, error: tr(lang, 'تعذر إتمام الحجز، يرجى المحاولة مرة أخرى', 'Couldn’t complete the booking. Please try again.') }
   }
 
   revalidatePath(`/explore/${targetExhibitionId}`)
@@ -329,6 +346,7 @@ export async function createBooking(data: {
 
 export async function getUserBookings(): Promise<BookingRecord[]> {
   try {
+    const lang = await getLang()
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return []
@@ -359,7 +377,7 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       booking_reference: b.booking_reference,
       booth_id: b.booth_id,
       exhibition_id: b.exhibition_id,
-      exhibition_title: b.exhibitions?.title || 'معرض محذوف',
+      exhibition_title: b.exhibitions?.title || tr(lang, 'معرض محذوف', 'Deleted exhibition'),
       booth_number: b.booths?.booth_number || 'A1',
       organization_name: b.organization_name,
       contact_name: b.contact_name,
@@ -377,6 +395,7 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
 
 export async function getOrganizerBookings(): Promise<BookingRecord[]> {
   try {
+    const lang = await getLang()
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return []
@@ -447,10 +466,10 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       booking_reference: b.booking_reference,
       booth_id: b.booth_id,
       exhibition_id: b.exhibition_id,
-      exhibition_title: b.exhibitions?.title || 'معرض',
+      exhibition_title: b.exhibitions?.title || tr(lang, 'معرض', 'Exhibition'),
       exhibition_city: b.exhibitions?.city,
       exhibition_venue: b.exhibitions?.venue,
-      exhibition_dates: b.exhibitions?.start_date && b.exhibitions?.end_date ? `${b.exhibitions.start_date} إلى ${b.exhibitions.end_date}` : undefined,
+      exhibition_dates: b.exhibitions?.start_date && b.exhibitions?.end_date ? `${b.exhibitions.start_date} ${tr(lang, 'إلى', 'to')} ${b.exhibitions.end_date}` : undefined,
       booth_number: b.booths?.booth_number || 'B1',
       booth_size_sqm: b.booths?.size_sqm ? Number(b.booths.size_sqm) : undefined,
       booth_price: b.booths?.price ? Number(b.booths.price) : undefined,
@@ -481,11 +500,12 @@ export async function updateBookingStatus(
   newStatus: 'confirmed' | 'rejected',
   note?: string
 ) {
+  const lang = await getLang()
   try {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-      return { success: false, error: 'يجب تسجيل الدخول كمنظم أولاً' }
+      return { success: false, error: tr(lang, 'يجب تسجيل الدخول كمنظم أولاً', 'Please sign in as an organizer first.') }
     }
 
     // 1. Fetch booking record to verify exhibition ownership
@@ -496,7 +516,7 @@ export async function updateBookingStatus(
       .maybeSingle()
 
     if (fetchErr || !booking) {
-      return { success: false, error: 'طلب الحجز غير موجود' }
+      return { success: false, error: tr(lang, 'طلب الحجز غير موجود', 'Booking request not found.') }
     }
 
     // 2. Who decides: the organizer, or the platform team when the platform manages the bookings
@@ -506,11 +526,11 @@ export async function updateBookingStatus(
     ])
     const managedByPlatform = ex?.booking_management === 'platform'
     if (managedByPlatform) {
-      if (isAdmin !== true) return { success: false, error: 'حجوزات هذا المعرض يديرها فريق بوث هب.' }
+      if (isAdmin !== true) return { success: false, error: tr(lang, 'حجوزات هذا المعرض يديرها فريق بوث هب.', 'Bookings for this exhibition are managed by the Booth Hub team.') }
     } else {
       const isManager = await isUserExhibitionManager(user.id, user.email, booking.exhibition_id)
       if (!isManager) {
-        return { success: false, error: 'ليس لديك صلاحية لإدارة حجوزات هذا المعرض' }
+        return { success: false, error: tr(lang, 'ليس لديك صلاحية لإدارة حجوزات هذا المعرض', 'You don’t have permission to manage bookings for this exhibition.') }
       }
     }
 
@@ -527,7 +547,7 @@ export async function updateBookingStatus(
       if (conflict) {
         return { 
           success: false, 
-          error: `عذراً! يوجد حجز مؤكد بالفعل لهذا البوث برقم مرجعي (${conflict.booking_reference}). لا يمكن تأكيد حجزين متعارضين.` 
+          error: tr(lang, `عذراً! يوجد حجز مؤكد بالفعل لهذا البوث برقم مرجعي (${conflict.booking_reference}). لا يمكن تأكيد حجزين متعارضين.`, `Sorry, this booth already has a confirmed booking (ref. ${conflict.booking_reference}). Two overlapping bookings can’t both be confirmed.`) 
         }
       }
     }
@@ -541,7 +561,7 @@ export async function updateBookingStatus(
 
     // RLS filters unauthorized rows silently, so zero updated rows is a failure too
     if (updateErr || !updatedRows?.length) {
-      return { success: false, error: updateErr?.message || 'فشل تحديث حالة الحجز' }
+      return { success: false, error: updateErr?.message || tr(lang, 'فشل تحديث حالة الحجز', 'Couldn’t update the booking status.') }
     }
 
     // The exhibitor is notified by the notify_booking_change trigger (migration 012)
@@ -553,7 +573,7 @@ export async function updateBookingStatus(
 
     return { success: true }
   } catch (err: any) {
-    return { success: false, error: err.message || 'حدث خطأ غير متوقع أثناء تحديث الحجز' }
+    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء تحديث الحجز', 'Something went wrong while updating the booking.') }
   }
 }
 
@@ -562,6 +582,7 @@ export async function updateBookingStatus(
  */
 export async function getOrganizerBooths(): Promise<OrganizerBoothRecord[]> {
   try {
+    const lang = await getLang()
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return []
@@ -647,7 +668,7 @@ export async function getOrganizerBooths(): Promise<OrganizerBoothRecord[]> {
         id: b.id,
         booth_number: b.booth_number,
         exhibition_id: b.exhibition_id,
-        exhibition_title: exhMap.get(b.exhibition_id) || 'معرض',
+        exhibition_title: exhMap.get(b.exhibition_id) || tr(lang, 'معرض', 'Exhibition'),
         size_sqm: Number(b.size_sqm),
         price: Number(b.price),
         currency: b.currency || 'SAR',
@@ -673,9 +694,10 @@ export async function getOrganizerBooths(): Promise<OrganizerBoothRecord[]> {
 
 /** Exhibitor withdraws their own pending or confirmed booking. RLS allows only this transition. */
 export async function cancelMyBooking(bookingId: string): Promise<{ success: boolean; error?: string }> {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: 'سجّل دخولك أولاً' }
+  if (!user) return { success: false, error: tr(lang, 'سجّل دخولك أولاً', 'Please sign in first.') }
 
   const { data: rows, error } = await supabase
     .from('bookings')
@@ -685,7 +707,7 @@ export async function cancelMyBooking(bookingId: string): Promise<{ success: boo
     .in('status', ['pending', 'confirmed'])
     .select('exhibition_id')
 
-  if (error || !rows?.length) return { success: false, error: 'تعذّر إلغاء الطلب. حدّث الصفحة وحاول مرة ثانية.' }
+  if (error || !rows?.length) return { success: false, error: tr(lang, 'تعذّر إلغاء الطلب. حدّث الصفحة وحاول مرة ثانية.', 'Couldn’t cancel the booking. Refresh the page and try again.') }
 
   revalidatePath('/dashboard/exhibitor')
   revalidatePath('/dashboard/organizer')
@@ -699,6 +721,7 @@ export async function getBookingDocumentUrl(
   bookingId: string,
   kind: 'doc' | 'tax'
 ): Promise<{ url?: string; error?: string }> {
+  const lang = await getLang()
   const supabase = await createClient()
   const { data: booking } = await supabase
     .from('bookings')
@@ -706,9 +729,9 @@ export async function getBookingDocumentUrl(
     .eq('id', bookingId)
     .maybeSingle()
   const path = kind === 'doc' ? booking?.exhibitor_doc_file : booking?.tax_cert_file
-  if (!path) return { error: 'لا يوجد ملف مرفق' }
+  if (!path) return { error: tr(lang, 'لا يوجد ملف مرفق', 'No file attached.') }
 
   const { data, error } = await supabase.storage.from('documents').createSignedUrl(path, 300)
-  if (error || !data?.signedUrl) return { error: 'لا يمكنك فتح هذا الملف' }
+  if (error || !data?.signedUrl) return { error: tr(lang, 'لا يمكنك فتح هذا الملف', 'You can’t open this file.') }
   return { url: data.signedUrl }
 }

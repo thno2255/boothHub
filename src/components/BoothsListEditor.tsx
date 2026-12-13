@@ -3,6 +3,8 @@
 import { useState, useMemo } from 'react';
 import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2 } from 'lucide-react';
 import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
+import { dirOf, tr } from '@/lib/i18n';
+import { useLang } from '@/lib/use-lang';
 
 interface BoothsListEditorProps {
   exhibitionId: string;
@@ -25,15 +27,17 @@ export default function BoothsListEditor({
   onCancel,
   onSwitchToFloorplan
 }: BoothsListEditorProps) {
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
   // 1. Booths State
   const [booths, setBooths] = useState<SimpleBoothInput[]>(() => {
     if (initialBooths && initialBooths.length > 0) return initialBooths;
     // Default starter booths if empty
     return [
-      { booth_number: 'A-01', name: 'جناح رئيسي', size_sqm: 16, width_m: 4, height_m: 4, price: 6000, description: 'طاقة كهربائية، طاولة وكراسي', operational_status: 'operational' },
-      { booth_number: 'A-02', name: 'جناح قياسي', size_sqm: 12, width_m: 4, height_m: 3, price: 4500, description: 'طاقة كهربائية، طاولة', operational_status: 'operational' },
-      { booth_number: 'A-03', name: 'جناح قياسي', size_sqm: 12, width_m: 4, height_m: 3, price: 4500, description: 'طاقة كهربائية، طاولة', operational_status: 'operational' },
-      { booth_number: 'B-01', name: 'جناح مميز', size_sqm: 20, width_m: 5, height_m: 4, price: 8500, description: 'طاقة ثلاثية، شاشة LED، أثاث فاخر', operational_status: 'operational' }
+      { booth_number: 'A-01', name: L('جناح رئيسي', 'Main booth'), size_sqm: 16, width_m: 4, height_m: 4, price: 6000, description: L('طاقة كهربائية، طاولة وكراسي', 'Power, table and chairs'), operational_status: 'operational' },
+      { booth_number: 'A-02', name: L('جناح قياسي', 'Standard booth'), size_sqm: 12, width_m: 4, height_m: 3, price: 4500, description: L('طاقة كهربائية، طاولة', 'Power, table'), operational_status: 'operational' },
+      { booth_number: 'A-03', name: L('جناح قياسي', 'Standard booth'), size_sqm: 12, width_m: 4, height_m: 3, price: 4500, description: L('طاقة كهربائية، طاولة', 'Power, table'), operational_status: 'operational' },
+      { booth_number: 'B-01', name: L('جناح مميز', 'Premium booth'), size_sqm: 20, width_m: 5, height_m: 4, price: 8500, description: L('طاقة ثلاثية، شاشة LED، أثاث فاخر', 'Three-phase power, LED screen, premium furniture'), operational_status: 'operational' }
     ];
   });
 
@@ -63,7 +67,7 @@ export default function BoothsListEditor({
   const [bulkCount, setBulkCount] = useState(5);
   const [bulkArea, setBulkArea] = useState(12);
   const [bulkPrice, setBulkPrice] = useState(5000);
-  const [bulkCategory, setBulkCategory] = useState('جناح قياسي');
+  const [bulkCategory, setBulkCategory] = useState(() => L('جناح قياسي', 'Standard booth'));
 
   // Feedback States
   const [saving, setSaving] = useState(false);
@@ -142,24 +146,24 @@ export default function BoothsListEditor({
 
     const num = formData.booth_number.trim();
     if (!num) {
-      setErrorMsg('يرجى تحديد رقم البوث');
+      setErrorMsg(L('يرجى تحديد رقم البوث', 'Enter a booth number'));
       return;
     }
 
     // Check duplicate number
     const existingIndex = booths.findIndex((b, idx) => b.booth_number.trim().toUpperCase() === num.toUpperCase() && idx !== editingIndex);
     if (existingIndex !== -1) {
-      setErrorMsg(`رقم البوث (${num}) مستخدم بالفعل لبوث آخر. يرجى اختيار رقم فريد.`);
+      setErrorMsg(L(`رقم البوث (${num}) مستخدم بالفعل لبوث آخر. يرجى اختيار رقم فريد.`, `Booth number ${num} is already used by another booth. Choose a unique number.`));
       return;
     }
 
     if (formData.size_sqm <= 0) {
-      setErrorMsg('يجب أن تكون مساحة البوث أكبر من 0 م²');
+      setErrorMsg(L('يجب أن تكون مساحة البوث أكبر من 0 م²', 'Booth area must be greater than 0 m²'));
       return;
     }
 
     if (formData.price < 0) {
-      setErrorMsg('سعر البوث لا يمكن أن يكون سالباً');
+      setErrorMsg(L('سعر البوث لا يمكن أن يكون سالباً', 'Booth price cannot be negative'));
       return;
     }
 
@@ -191,7 +195,7 @@ export default function BoothsListEditor({
   const handleDeleteBooth = (index: number) => {
     const booth = booths[index];
     if (booth.id && bookedSet.has(booth.id)) {
-      setErrorMsg(`لا يمكن حذف البوث رقم (${booth.booth_number}) لوجود حجز مؤكد أو قيد المعالجة عليه.`);
+      setErrorMsg(L(`لا يمكن حذف البوث رقم (${booth.booth_number}) لوجود حجز مؤكد أو قيد المعالجة عليه.`, `Booth ${booth.booth_number} cannot be deleted because it has a confirmed or pending booking.`));
       return;
     }
 
@@ -217,20 +221,20 @@ export default function BoothsListEditor({
           size_sqm: bulkArea,
           price: bulkPrice,
           operational_status: 'operational',
-          description: 'تجهيز قياسي (طاولة وكراسي، طاقة كهربائية)'
+          description: L('تجهيز قياسي (طاولة وكراسي، طاقة كهربائية)', 'Standard setup (table and chairs, power)')
         });
         existingNumbers.add(numStr.toUpperCase());
       }
     }
 
     if (newItems.length === 0) {
-      setErrorMsg('جميع أرقام البوثات الناتجة مستخدمة مسبقاً، يرجى تغيير البادئة أو رقم البداية.');
+      setErrorMsg(L('جميع أرقام البوثات الناتجة مستخدمة مسبقاً، يرجى تغيير البادئة أو رقم البداية.', 'All generated booth numbers are already in use. Change the prefix or the start number.'));
       return;
     }
 
     setBooths(prev => [...prev, ...newItems]);
     setShowBulkModal(false);
-    setSuccessMsg(`تم توليد ${newItems.length} بوث جديد بنجاح!`);
+    setSuccessMsg(L(`تم توليد ${newItems.length} بوث جديد بنجاح!`, `${newItems.length} new booths added.`));
     setTimeout(() => setSuccessMsg(null), 3000);
   };
 
@@ -247,15 +251,15 @@ export default function BoothsListEditor({
       });
 
       if (!res.success) {
-        setErrorMsg(res.error || 'فشل حفظ البوثات في قاعدة البيانات');
+        setErrorMsg(res.error || L('فشل حفظ البوثات في قاعدة البيانات', 'Could not save the booths'));
       } else {
-        setSuccessMsg(res.message || 'تم حفظ قائمة بوثات المعرض بنجاح!');
+        setSuccessMsg(res.message || L('تم حفظ قائمة بوثات المعرض بنجاح!', 'Booth list saved.'));
         if (onSaved) {
           setTimeout(() => onSaved(), 1000);
         }
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'حدث خطأ غير متوقع أثناء الحفظ');
+      setErrorMsg(err.message || L('حدث خطأ غير متوقع أثناء الحفظ', 'Something went wrong while saving'));
     } finally {
       setSaving(false);
     }
@@ -297,7 +301,7 @@ export default function BoothsListEditor({
   }, [booths, searchTerm, filterStatus, bookingStatusMap, bookedSet]);
 
   return (
-    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-right select-none overflow-hidden" dir="rtl">
+    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-right select-none overflow-hidden" dir={dirOf(lang)}>
       {/* Top Header Bar */}
       <header className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 z-20 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
@@ -306,13 +310,13 @@ export default function BoothsListEditor({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-[#102E70] truncate">إدارة بوثات المعرض (قائمة منظمة)</h1>
+              <h1 className="text-base sm:text-lg font-bold text-[#102E70] truncate">{L('إدارة بوثات المعرض (قائمة منظمة)', 'Exhibition booths (list)')}</h1>
               <span className="text-xs bg-[#EDF5FF] text-[#0868E9] px-2.5 py-0.5 rounded-full font-semibold truncate max-w-[160px]">
                 {exhibitionTitle}
               </span>
             </div>
             <p className="text-xs text-[#65789A] hidden sm:block">
-              إضافة وتعديل وحذف بوثات المعرض، وتحديد الأسعار والمساحات والمواصفات بدون مخطط بصري.
+              {L('إضافة وتعديل وحذف بوثات المعرض، وتحديد الأسعار والمساحات والمواصفات بدون مخطط بصري.', 'Add, edit and delete booths and set prices, sizes and details without a hall plan.')}
             </p>
           </div>
         </div>
@@ -324,10 +328,10 @@ export default function BoothsListEditor({
               onClick={onSwitchToFloorplan}
               type="button"
               className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#102E70] rounded-xl text-xs font-bold transition-all"
-              title="التحويل إلى تصميم المخطط التفاعلي"
+              title={L('التحويل إلى تصميم المخطط التفاعلي', 'Switch to the interactive hall plan')}
             >
               <Layers size={14} className="text-[#0868E9]" />
-              <span>التحويل لمخطط تفاعلي</span>
+              <span>{L('التحويل لمخطط تفاعلي', 'Switch to interactive plan')}</span>
             </button>
           )}
 
@@ -337,7 +341,7 @@ export default function BoothsListEditor({
             className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF5FF] hover:bg-[#0868E9]/10 text-[#0868E9] rounded-xl text-xs font-bold transition-all border border-[#0868E9]/20"
           >
             <Wand2 size={14} />
-            <span>توليد سريع</span>
+            <span>{L('توليد سريع', 'Quick generate')}</span>
           </button>
 
           <button
@@ -348,12 +352,12 @@ export default function BoothsListEditor({
             {saving ? (
               <>
                 <Loader2 size={15} className="animate-spin" />
-                <span>جاري الحفظ...</span>
+                <span>{L('جاري الحفظ...', 'Saving...')}</span>
               </>
             ) : (
               <>
                 <Save size={15} />
-                <span>حفظ ونشر البوثات</span>
+                <span>{L('حفظ ونشر البوثات', 'Save and publish booths')}</span>
               </>
             )}
           </button>
@@ -362,7 +366,7 @@ export default function BoothsListEditor({
             <button
               onClick={onCancel}
               className="p-2 hover:bg-gray-100 rounded-xl text-[#65789A]"
-              title="إغلاق"
+              title={L('إغلاق', 'Close')}
             >
               <X size={18} />
             </button>
@@ -398,7 +402,7 @@ export default function BoothsListEditor({
       {/* Stats Summary Bar */}
       <div className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <span className="text-[#65789A] font-medium">إجمالي البوثات: <strong className="text-[#102E70] font-bold">{stats.total}</strong></span>
+          <span className="text-[#65789A] font-medium">{L('إجمالي البوثات:', 'Total booths:')} <strong className="text-[#102E70] font-bold">{stats.total}</strong></span>
           <span className="text-gray-300 hidden sm:inline">•</span>
           
           <button
@@ -408,7 +412,7 @@ export default function BoothsListEditor({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-green-500"></span>
-            <span>متاح: {stats.available}</span>
+            <span>{L('متاح', 'Available')}: {stats.available}</span>
           </button>
 
           <button
@@ -418,7 +422,7 @@ export default function BoothsListEditor({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span>قيد المراجعة: {stats.pending}</span>
+            <span>{L('قيد المراجعة', 'Under review')}: {stats.pending}</span>
           </button>
 
           <button
@@ -428,7 +432,7 @@ export default function BoothsListEditor({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-red-500"></span>
-            <span>محجوز ومؤكد: {stats.booked}</span>
+            <span>{L('محجوز ومؤكد', 'Booked')}: {stats.booked}</span>
           </button>
 
           <button
@@ -438,7 +442,7 @@ export default function BoothsListEditor({
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-slate-400"></span>
-            <span>تحت الصيانة: {stats.maintenance}</span>
+            <span>{L('تحت الصيانة', 'Under maintenance')}: {stats.maintenance}</span>
           </button>
 
           {filterStatus !== 'all' && (
@@ -446,7 +450,7 @@ export default function BoothsListEditor({
               onClick={() => setFilterStatus('all')}
               className="text-[#0868E9] text-[11px] underline hover:text-[#102E70] px-1"
             >
-              عرض الكل
+              {L('عرض الكل', 'Show all')}
             </button>
           )}
         </div>
@@ -455,12 +459,12 @@ export default function BoothsListEditor({
         <div className="relative min-w-[200px]">
           <input
             type="text"
-            placeholder="بحث برقم البوث أو الفئة..."
+            placeholder={L('بحث برقم البوث أو الفئة...', 'Search by booth number or type...')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs focus:outline-none focus:border-[#0868E9]"
+            className="w-full ps-3 pe-8 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-xs focus:outline-none focus:border-[#0868E9]"
           />
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={14} className="absolute end-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
         </div>
       </div>
 
@@ -471,18 +475,18 @@ export default function BoothsListEditor({
           {filteredBooths.length === 0 ? (
             <div className="bg-white rounded-3xl border border-[#E2E8F0] p-12 text-center shadow-xs">
               <Store size={44} className="text-gray-300 mx-auto mb-3" />
-              <h3 className="font-bold text-base text-[#102E70] mb-1">لا توجد بوثات مطابقة</h3>
+              <h3 className="font-bold text-base text-[#102E70] mb-1">{L('لا توجد بوثات مطابقة', 'No matching booths')}</h3>
               <p className="text-xs text-[#65789A] max-w-sm mx-auto mb-4">
                 {searchTerm || filterStatus !== 'all' 
-                  ? 'جرب تغيير فلاتر البحث أو تصفية الحالة لعرض البوثات المطلوبة.'
-                  : 'لم تقم بإضافة أي بوثات بعد. استخدم النموذج الجانبي لإضافة بوثاتك الأولى أو أداة التوليد السريع.'}
+                  ? L('جرب تغيير فلاتر البحث أو تصفية الحالة لعرض البوثات المطلوبة.', 'Try changing the search or the status filter.')
+                  : L('لم تقم بإضافة أي بوثات بعد. استخدم النموذج الجانبي لإضافة بوثاتك الأولى أو أداة التوليد السريع.', 'No booths yet. Use the side form to add your first booths, or use Quick generate.')}
               </p>
               {(searchTerm || filterStatus !== 'all') && (
                 <button
                   onClick={() => { setSearchTerm(''); setFilterStatus('all'); }}
                   className="px-4 py-2 bg-[#EDF5FF] text-[#0868E9] rounded-xl text-xs font-bold hover:bg-[#0868E9] hover:text-white transition-all"
                 >
-                  إعادة ضبط الفلاتر
+                  {L('إعادة ضبط الفلاتر', 'Reset filters')}
                 </button>
               )}
             </div>
@@ -492,13 +496,13 @@ export default function BoothsListEditor({
                 <table className="w-full text-right text-xs">
                   <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#65789A] font-bold">
                     <tr>
-                      <th className="p-3.5">رقم البوث</th>
-                      <th className="p-3.5">اسم/فئة البوث</th>
-                      <th className="p-3.5">المساحة والأبعاد</th>
-                      <th className="p-3.5">السعر</th>
-                      <th className="p-3.5">الوصف والتجهيزات</th>
-                      <th className="p-3.5">الحالة</th>
-                      <th className="p-3.5 text-center">إجراءات</th>
+                      <th className="p-3.5">{L('رقم البوث', 'Booth no.')}</th>
+                      <th className="p-3.5">{L('اسم/فئة البوث', 'Name / type')}</th>
+                      <th className="p-3.5">{L('المساحة والأبعاد', 'Size')}</th>
+                      <th className="p-3.5">{L('السعر', 'Price')}</th>
+                      <th className="p-3.5">{L('الوصف والتجهيزات', 'Description and amenities')}</th>
+                      <th className="p-3.5">{L('الحالة', 'Status')}</th>
+                      <th className="p-3.5 text-center">{L('إجراءات', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]/70">
@@ -525,16 +529,16 @@ export default function BoothsListEditor({
                             {booth.name ? (
                               <span>{booth.name}</span>
                             ) : (
-                              <span className="text-gray-400 text-[11px]">قياسي</span>
+                              <span className="text-gray-400 text-[11px]">{L('قياسي', 'Standard')}</span>
                             )}
                           </td>
 
                           {/* Area & Dimensions */}
                           <td className="p-3.5 whitespace-nowrap">
-                            <span className="font-bold text-[#102E70] block">{booth.size_sqm} م²</span>
+                            <span className="font-bold text-[#102E70] block">{booth.size_sqm} {L('م²', 'm²')}</span>
                             {booth.width_m && booth.height_m ? (
                               <span className="text-[11px] text-[#65789A] block">
-                                {booth.width_m}م × {booth.height_m}م
+                                {booth.width_m}{L('م', 'm')} × {booth.height_m}{L('م', 'm')}
                               </span>
                             ) : null}
                           </td>
@@ -542,14 +546,14 @@ export default function BoothsListEditor({
                           {/* Price */}
                           <td className="p-3.5 whitespace-nowrap">
                             <span className="font-bold text-[#0868E9] text-sm block">
-                              {booth.price.toLocaleString()} ر.س
+                              {booth.price.toLocaleString('en-US')} {L('ر.س', 'SAR')}
                             </span>
                           </td>
 
                           {/* Description & Amenities */}
                           <td className="p-3.5 max-w-[240px]">
                             <p className="text-[#65789A] text-[11px] line-clamp-2 leading-relaxed">
-                              {booth.description || (Array.isArray(booth.amenities) && booth.amenities.length > 0 ? booth.amenities.join('، ') : 'تجهيزات قياسية')}
+                              {booth.description || (Array.isArray(booth.amenities) && booth.amenities.length > 0 ? booth.amenities.join(L('، ', ', ')) : L('تجهيزات قياسية', 'Standard amenities'))}
                             </p>
                           </td>
 
@@ -558,26 +562,26 @@ export default function BoothsListEditor({
                             {bookingStatus === 'confirmed' || (isBooked && !bookingStatus) ? (
                               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-100 text-red-700 border border-red-200 flex items-center gap-1.5 w-fit">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                <span>محجوز ومؤكد</span>
+                                <span>{L('محجوز ومؤكد', 'Booked')}</span>
                               </span>
                             ) : bookingStatus === 'pending' ? (
                               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 border border-amber-200 flex items-center gap-1.5 w-fit">
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                <span>قيد المراجعة</span>
+                                <span>{L('قيد المراجعة', 'Under review')}</span>
                               </span>
                             ) : booth.operational_status === 'maintenance' ? (
                               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5 w-fit">
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                <span>تحت الصيانة</span>
+                                <span>{L('تحت الصيانة', 'Under maintenance')}</span>
                               </span>
                             ) : booth.operational_status === 'disabled' ? (
                               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5 w-fit">
-                                <span>غير متاح</span>
+                                <span>{L('غير متاح', 'Unavailable')}</span>
                               </span>
                             ) : (
                               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-green-100 text-green-700 border border-green-200 flex items-center gap-1.5 w-fit">
                                 <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
-                                <span>متاح للحجز</span>
+                                <span>{L('متاح للحجز', 'Available')}</span>
                               </span>
                             )}
                           </td>
@@ -590,7 +594,7 @@ export default function BoothsListEditor({
                                 className={`p-1.5 rounded-lg border transition-all ${
                                   isEditing ? 'bg-[#0868E9] text-white border-[#0868E9]' : 'hover:bg-blue-50 text-[#0868E9] border-[#E2E8F0]'
                                 }`}
-                                title="تعديل بيانات البوث"
+                                title={L('تعديل بيانات البوث', 'Edit booth')}
                               >
                                 <Edit3 size={14} />
                               </button>
@@ -603,7 +607,7 @@ export default function BoothsListEditor({
                                     ? 'opacity-30 cursor-not-allowed bg-gray-50 text-gray-400 border-gray-200' 
                                     : 'hover:bg-red-50 text-red-500 border-red-200'
                                 }`}
-                                title={isBooked || bookingStatus ? 'لا يمكن حذف البوث لوجود حجز مرتبط به' : 'حذف البوث'}
+                                title={isBooked || bookingStatus ? L('لا يمكن حذف البوث لوجود حجز مرتبط به', 'This booth has a booking and cannot be deleted') : L('حذف البوث', 'Delete booth')}
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -620,14 +624,14 @@ export default function BoothsListEditor({
         </div>
 
         {/* LEFT COLUMN: Add / Edit Form Sidebar (Fixed width on large screens) */}
-        <div className="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-r border-[#E2E8F0] p-5 shrink-0 overflow-y-auto order-1 lg:order-2 shadow-xs">
+        <div className="w-full lg:w-96 bg-white border-t lg:border-t-0 lg:border-s border-[#E2E8F0] p-5 shrink-0 overflow-y-auto order-1 lg:order-2 shadow-xs">
           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E2E8F0]">
             <div>
               <span className="text-[11px] text-[#65789A]">
-                {editingIndex !== null ? 'تعديل بيانات البوث' : 'إضافة بوث جديد للمعرض'}
+                {editingIndex !== null ? L('تعديل بيانات البوث', 'Edit booth') : L('إضافة بوث جديد للمعرض', 'Add a new booth')}
               </span>
               <h3 className="font-bold text-base text-[#102E70]">
-                {editingIndex !== null ? `بوث (${formData.booth_number})` : 'نموذج بوث جديد'}
+                {editingIndex !== null ? L(`بوث (${formData.booth_number})`, `Booth ${formData.booth_number}`) : L('نموذج بوث جديد', 'New booth')}
               </h3>
             </div>
 
@@ -636,7 +640,7 @@ export default function BoothsListEditor({
                 onClick={handleCancelEdit}
                 className="text-xs text-[#65789A] hover:text-[#102E70] px-2 py-1 bg-gray-100 rounded-lg"
               >
-                إلغاء التعديل
+                {L('إلغاء التعديل', 'Cancel edit')}
               </button>
             )}
           </div>
@@ -645,11 +649,11 @@ export default function BoothsListEditor({
             {/* Booth Number & Name */}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">رقم البوث *</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('رقم البوث *', 'Booth number *')}</label>
                 <input
                   type="text"
                   required
-                  placeholder="مثال: A-01"
+                  placeholder={L('مثال: A-01', 'e.g. A-01')}
                   value={formData.booth_number}
                   onChange={(e) => handleInputChange('booth_number', e.target.value)}
                   className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl font-bold font-mono text-[#102E70] focus:outline-none focus:border-[#0868E9]"
@@ -657,10 +661,10 @@ export default function BoothsListEditor({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">اسم/فئة البوث</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('اسم/فئة البوث', 'Name / type')}</label>
                 <input
                   type="text"
-                  placeholder="اختياري (VIP / قياسي)"
+                  placeholder={L('اختياري (VIP / قياسي)', 'Optional (VIP / Standard)')}
                   value={formData.name || ''}
                   onChange={(e) => handleInputChange('name', e.target.value)}
                   className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#102E70] focus:outline-none focus:border-[#0868E9]"
@@ -670,7 +674,7 @@ export default function BoothsListEditor({
 
             {/* Area in SQM */}
             <div>
-              <label className="text-[11px] font-bold text-[#102E70] block mb-1">المساحة بالمتر المربع *</label>
+              <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('المساحة بالمتر المربع *', 'Area in square meters *')}</label>
               <div className="relative">
                 <input
                   type="number"
@@ -681,14 +685,14 @@ export default function BoothsListEditor({
                   onChange={(e) => handleInputChange('size_sqm', Number(e.target.value))}
                   className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl font-bold text-[#102E70] focus:outline-none focus:border-[#0868E9]"
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">م²</span>
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">{L('م²', 'm²')}</span>
               </div>
             </div>
 
             {/* Optional Dimensions: Width & Length */}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">العرض (متر) - اختياري</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('العرض (متر) - اختياري', 'Width (m), optional')}</label>
                 <input
                   type="number"
                   min="0.5"
@@ -701,7 +705,7 @@ export default function BoothsListEditor({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">الطول (متر) - اختياري</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('الطول (متر) - اختياري', 'Length (m), optional')}</label>
                 <input
                   type="number"
                   min="0.5"
@@ -716,7 +720,7 @@ export default function BoothsListEditor({
 
             {/* Price in SAR */}
             <div>
-              <label className="text-[11px] font-bold text-[#102E70] block mb-1">سعر الحجز *</label>
+              <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('سعر الحجز *', 'Booking price *')}</label>
               <div className="relative">
                 <input
                   type="number"
@@ -727,16 +731,16 @@ export default function BoothsListEditor({
                   onChange={(e) => handleInputChange('price', Number(e.target.value))}
                   className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl font-bold text-[#0868E9] focus:outline-none focus:border-[#0868E9]"
                 />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">ريال</span>
+                <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-[11px]">{L('ريال', 'SAR')}</span>
               </div>
             </div>
 
             {/* Description & Included Amenities */}
             <div>
-              <label className="text-[11px] font-bold text-[#102E70] block mb-1">وصف وتجهيزات البوث (اختياري)</label>
+              <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('وصف وتجهيزات البوث (اختياري)', 'Description and amenities (optional)')}</label>
               <textarea
                 rows={2}
-                placeholder="مثال: يشمل طاقة كهربائية، طاولة اجتماعات وكراسي، إنترنت..."
+                placeholder={L('مثال: يشمل طاقة كهربائية، طاولة اجتماعات وكراسي، إنترنت...', 'e.g. includes power, a meeting table and chairs, internet...')}
                 value={formData.description || ''}
                 onChange={(e) => handleInputChange('description', e.target.value)}
                 className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-[#102E70] focus:outline-none focus:border-[#0868E9] resize-none"
@@ -745,15 +749,15 @@ export default function BoothsListEditor({
 
             {/* Operational Status */}
             <div>
-              <label className="text-[11px] font-bold text-[#102E70] block mb-1">حالة البوث</label>
+              <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('حالة البوث', 'Booth status')}</label>
               <select
                 value={formData.operational_status || 'operational'}
                 onChange={(e) => handleInputChange('operational_status', e.target.value as any)}
                 className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl font-medium text-[#102E70] focus:outline-none focus:border-[#0868E9]"
               >
-                <option value="operational">متاح للحجز (جاهز)</option>
-                <option value="maintenance">تحت الصيانة</option>
-                <option value="disabled">غير متاح للحجز</option>
+                <option value="operational">{L('متاح للحجز (جاهز)', 'Available (ready)')}</option>
+                <option value="maintenance">{L('تحت الصيانة', 'Under maintenance')}</option>
+                <option value="disabled">{L('غير متاح للحجز', 'Not available')}</option>
               </select>
             </div>
 
@@ -765,12 +769,12 @@ export default function BoothsListEditor({
               {editingIndex !== null ? (
                 <>
                   <Check size={14} />
-                  <span>تحديث بيانات البوث</span>
+                  <span>{L('تحديث بيانات البوث', 'Update booth')}</span>
                 </>
               ) : (
                 <>
                   <Plus size={14} />
-                  <span>إضافة البوث إلى القائمة</span>
+                  <span>{L('إضافة البوث إلى القائمة', 'Add booth to list')}</span>
                 </>
               )}
             </button>
@@ -778,9 +782,9 @@ export default function BoothsListEditor({
 
           {/* Quick Notice */}
           <div className="mt-5 p-3 bg-blue-50/60 border border-blue-100 rounded-xl text-[11px] text-[#0868E9]">
-            <p className="font-semibold mb-1">ملاحظة أمان الحجوزات:</p>
+            <p className="font-semibold mb-1">{L('ملاحظة أمان الحجوزات:', 'Booking safety note:')}</p>
             <p className="text-gray-600 leading-relaxed">
-              البوثات التي تحتوي على حجوزات مؤكدة أو قيد المراجعة لا يمكن حذفها، لحماية بيانات العارضين وحجوزاتهم.
+              {L('البوثات التي تحتوي على حجوزات مؤكدة أو قيد المراجعة لا يمكن حذفها، لحماية بيانات العارضين وحجوزاتهم.', 'Booths with confirmed or pending bookings cannot be deleted, to protect exhibitors and their bookings.')}
             </p>
           </div>
         </div>
@@ -792,7 +796,7 @@ export default function BoothsListEditor({
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-150 text-right">
             <button 
               onClick={() => setShowBulkModal(false)}
-              className="absolute top-5 left-5 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
+              className="absolute top-5 end-5 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
             >
               <X size={18} />
             </button>
@@ -802,15 +806,15 @@ export default function BoothsListEditor({
                 <Wand2 size={18} />
               </div>
               <div>
-                <h3 className="font-bold text-base text-[#102E70]">توليد بوثات متعددة دفعة واحدة</h3>
-                <p className="text-xs text-[#65789A]">إنشاء مجموعة بوثات متطابقة بالأبعاد والأسعار لتوفير الوقت.</p>
+                <h3 className="font-bold text-base text-[#102E70]">{L('توليد بوثات متعددة دفعة واحدة', 'Generate several booths at once')}</h3>
+                <p className="text-xs text-[#65789A]">{L('إنشاء مجموعة بوثات متطابقة بالأبعاد والأسعار لتوفير الوقت.', 'Create a set of booths with the same size and price.')}</p>
               </div>
             </div>
 
             <form onSubmit={handleBulkGenerate} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">بادئة الترقيم</label>
+                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('بادئة الترقيم', 'Number prefix')}</label>
                   <input
                     type="text"
                     required
@@ -820,7 +824,7 @@ export default function BoothsListEditor({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">رقم البداية</label>
+                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('رقم البداية', 'Start number')}</label>
                   <input
                     type="number"
                     min="1"
@@ -834,7 +838,7 @@ export default function BoothsListEditor({
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">عدد البوثات</label>
+                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('عدد البوثات', 'Number of booths')}</label>
                   <input
                     type="number"
                     min="1"
@@ -846,7 +850,7 @@ export default function BoothsListEditor({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">المساحة الموحدة (م²)</label>
+                  <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('المساحة الموحدة (م²)', 'Area each (m²)')}</label>
                   <input
                     type="number"
                     min="1"
@@ -859,7 +863,7 @@ export default function BoothsListEditor({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">السعر الموحد (ريال سعودي)</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('السعر الموحد (ريال سعودي)', 'Price each (SAR)')}</label>
                 <input
                   type="number"
                   min="0"
@@ -872,7 +876,7 @@ export default function BoothsListEditor({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-[#102E70] block mb-1">فئة البوث</label>
+                <label className="text-[11px] font-bold text-[#102E70] block mb-1">{L('فئة البوث', 'Booth type')}</label>
                 <input
                   type="text"
                   value={bulkCategory}
@@ -886,14 +890,14 @@ export default function BoothsListEditor({
                   type="submit"
                   className="flex-1 py-2.5 bg-[#0868E9] hover:bg-[#0868E9]/90 text-white font-bold rounded-xl text-xs transition-all"
                 >
-                  توليد وإضافة للقائمة
+                  {L('توليد وإضافة للقائمة', 'Generate and add')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowBulkModal(false)}
                   className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold"
                 >
-                  إلغاء
+                  {L('إلغاء', 'Cancel')}
                 </button>
               </div>
             </form>

@@ -1,5 +1,7 @@
 import { ilikeTerm, readListParams, requirePlatformAdmin, type ProfileRow } from '@/lib/admin'
-import { ACCOUNT_TYPE, formatDate, formatDateTime } from '@/lib/format'
+import { ACCOUNT_TYPE, ACCOUNT_TYPE_EN, formatDate, formatDateTime, mapLabel } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import { UserActions } from '@/components/admin/AdminActions'
 
@@ -8,6 +10,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function AdminUsers({ searchParams }: Props) {
   const { supabase, user } = await requirePlatformAdmin()
   const p = await readListParams(searchParams)
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
 
   let query = supabase
     .from('profiles')
@@ -22,15 +26,15 @@ export default async function AdminUsers({ searchParams }: Props) {
 
   return (
     <>
-      <PageHeader title="المستخدمون" description="الإيقاف يقطع دخول المستخدم فوراً.">
-        <SearchBox placeholder="ابحث بالاسم أو البريد أو الجوال" q={p.q} hidden={{ status: p.status }} />
+      <PageHeader title={L('المستخدمون', 'Users')} description={L('الإيقاف يقطع دخول المستخدم فوراً.', 'Suspending a user signs them out right away.')}>
+        <SearchBox placeholder={L('ابحث بالاسم أو البريد أو الجوال', 'Search by name, email or mobile')} q={p.q} hidden={{ status: p.status }} />
       </PageHeader>
 
       <FilterTabs base="/admin/users" current={p.status} keep={{ q: p.q }} options={[
-        { value: '', label: 'الكل' },
-        { value: 'exhibitor', label: 'عارضون' },
-        { value: 'organizer', label: 'منظمون' },
-        { value: 'suspended', label: 'موقوفون' },
+        { value: '', label: L('الكل', 'All') },
+        { value: 'exhibitor', label: L('عارضون', 'Exhibitors') },
+        { value: 'organizer', label: L('منظمون', 'Organizers') },
+        { value: 'suspended', label: L('موقوفون', 'Suspended') },
       ]} />
 
       <Panel>
@@ -38,7 +42,7 @@ export default async function AdminUsers({ searchParams }: Props) {
           <TableWrap>
             <table className="w-full min-w-[760px]">
               <thead className="bg-slate-50">
-                <tr><th className={th}>الاسم</th><th className={th}>التواصل</th><th className={th}>النوع</th><th className={th}>التسجيل</th><th className={th}>الحالة</th><th className={th}></th></tr>
+                <tr><th className={th}>{L('الاسم', 'Name')}</th><th className={th}>{L('التواصل', 'Contact')}</th><th className={th}>{L('النوع', 'Type')}</th><th className={th}>{L('التسجيل', 'Joined')}</th><th className={th}>{L('الحالة', 'Status')}</th><th className={th}></th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {(rows as ProfileRow[]).map(u => (
@@ -48,17 +52,17 @@ export default async function AdminUsers({ searchParams }: Props) {
                       <p dir="ltr" className="text-right">{u.email}</p>
                       {/\d/.test(u.phone || '') && <p dir="ltr" className="text-right text-xs text-slate-500">{u.phone}</p>}
                     </td>
-                    <td className={td}>{ACCOUNT_TYPE[u.account_type] || u.account_type}</td>
-                    <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(u.created_at)}</td>
+                    <td className={td}>{mapLabel(ACCOUNT_TYPE, ACCOUNT_TYPE_EN, u.account_type, lang)}</td>
+                    <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(u.created_at, lang)}</td>
                     <td className={td}>
                       {u.suspended_at ? (
                         <div className="flex flex-col items-start gap-1">
-                          <StatusBadge label="موقوف" tone="red" />
-                          <span className="max-w-[220px] text-xs text-slate-500">{formatDateTime(u.suspended_at)} · {u.suspended_reason}</span>
+                          <StatusBadge label={L('موقوف', 'Suspended')} tone="red" />
+                          <span className="max-w-[220px] text-xs text-slate-500">{formatDateTime(u.suspended_at, lang)} · {u.suspended_reason}</span>
                         </div>
-                      ) : <StatusBadge label="نشط" tone="green" />}
+                      ) : <StatusBadge label={L('نشط', 'Active')} tone="green" />}
                     </td>
-                    <td className={`${td} text-left`}>
+                    <td className={`${td} text-end`}>
                       {u.id !== user.id && <UserActions id={u.id} name={u.full_name || u.email} suspended={!!u.suspended_at} />}
                     </td>
                   </tr>
@@ -66,7 +70,7 @@ export default async function AdminUsers({ searchParams }: Props) {
               </tbody>
             </table>
           </TableWrap>
-        ) : <EmptyState text={p.q ? 'لا توجد نتائج لبحثك.' : 'لا يوجد مستخدمون في هذه القائمة.'} />}
+        ) : <EmptyState text={p.q ? L('لا توجد نتائج لبحثك.', 'No results for your search.') : L('لا يوجد مستخدمون في هذه القائمة.', 'No users in this list.')} />}
         <Pagination base="/admin/users" page={p.page} total={count || 0} pageSize={p.pageSize} keep={{ q: p.q, status: p.status }} />
       </Panel>
     </>

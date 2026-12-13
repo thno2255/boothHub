@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { TONE_CLASSES } from '@/lib/format'
+import { getLang } from '@/lib/lang-server'
+import { tr } from '@/lib/i18n'
 
 type Tone = keyof typeof TONE_CLASSES
 
@@ -47,13 +49,13 @@ export function SearchBox({ placeholder, q, hidden }: { placeholder: string; q: 
   return (
     <form method="get" className="relative w-full sm:w-72" role="search">
       {Object.entries(hidden || {}).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
-      <Search size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+      <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
       <input
         type="search"
         name="q"
         defaultValue={q}
         placeholder={placeholder}
-        className="h-11 w-full rounded-xl border border-slate-200 bg-white pr-10 pl-3 text-base text-[#102E70] outline-none transition focus:border-[#0868E9] focus:ring-2 focus:ring-[#0868E9]/15 sm:text-sm"
+        className="h-11 w-full rounded-xl border border-slate-200 bg-white ps-10 pe-3 text-base text-[#102E70] outline-none transition focus:border-[#0868E9] focus:ring-2 focus:ring-[#0868E9]/15 sm:text-sm"
       />
     </form>
   )
@@ -93,7 +95,7 @@ export function FilterTabs({ base, current, options, keep }: {
   )
 }
 
-export function Pagination({ base, page, total, pageSize, keep }: {
+export async function Pagination({ base, page, total, pageSize, keep }: {
   base: string
   page: number
   total: number
@@ -102,6 +104,8 @@ export function Pagination({ base, page, total, pageSize, keep }: {
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   if (pages <= 1) return null
+  const lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
   const href = (p: number) => {
     const params = new URLSearchParams()
     Object.entries(keep || {}).forEach(([k, v]) => v && params.set(k, v))
@@ -111,10 +115,10 @@ export function Pagination({ base, page, total, pageSize, keep }: {
   const btn = 'inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold ring-1 ring-slate-200'
   return (
     <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
-      <span>صفحة {page} من {pages} · {total} سجل</span>
+      <span>{L(`صفحة ${page} من ${pages} · ${total} سجل`, `Page ${page} of ${pages} · ${total} ${total === 1 ? 'record' : 'records'}`)}</span>
       <div className="flex gap-2">
-        {page > 1 ? <Link href={href(page - 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}><ChevronRight size={16} />السابق</Link> : null}
-        {page < pages ? <Link href={href(page + 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}>التالي<ChevronLeft size={16} /></Link> : null}
+        {page > 1 ? <Link href={href(page - 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}><ChevronRight size={16} />{L('السابق', 'Previous')}</Link> : null}
+        {page < pages ? <Link href={href(page + 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}>{L('التالي', 'Next')}<ChevronLeft size={16} /></Link> : null}
       </div>
     </div>
   )
@@ -125,5 +129,5 @@ export function TableWrap({ children }: { children: React.ReactNode }) {
   return <div className="overflow-x-auto">{children}</div>
 }
 
-export const th = 'whitespace-nowrap px-4 py-3 text-right text-xs font-bold text-slate-500'
+export const th = 'whitespace-nowrap px-4 py-3 text-start text-xs font-bold text-slate-500'
 export const td = 'px-4 py-3.5 align-middle text-sm text-slate-700'
