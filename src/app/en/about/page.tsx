@@ -1,9 +1,10 @@
+import { pageAlternates } from '@/lib/seo';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Target, Compass, Award, Lightbulb, ShieldCheck, Zap, Eye, Building2, Store } from 'lucide-react';
 
-export const metadata = {
+export const metadata = { alternates: pageAlternates('/about', 'en'),
   title: 'About us',
   description: 'The vision, mission and goals behind Booth Hub, a Saudi platform for finding exhibitions and booking booths.',
 };

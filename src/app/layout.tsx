@@ -18,10 +18,9 @@ export const metadata: Metadata = {
     siteName: "بوث هب",
     title: "بوث هب | احجز بوثك في المعارض السعودية",
     description: "تصفّح المعارض، واختر بوثك من مخطط القاعة، وأرسل طلبك للمنظم.",
-    images: [{ url: "/branding/logo.png", width: 1200, height: 630, alt: "بوث هب" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "بوث هب" }],
   },
   twitter: { card: "summary_large_image" },
-  alternates: { languages: { ar: "/", en: "/en" } },
 };
 
 export const viewport: Viewport = {

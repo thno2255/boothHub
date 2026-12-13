@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { NEXT_COOKIE, safeNextPath } from '@/lib/validation'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 
@@ -17,7 +19,9 @@ export async function handleAuthConfirmation(request: Request) {
   const code = requestUrl.searchParams.get('code')
   const error = requestUrl.searchParams.get('error')
   const errorDescription = requestUrl.searchParams.get('error_description')
-  const next = requestUrl.searchParams.get('next')
+  // The link's next, or the one remembered at sign-up when the email template dropped it
+  const cookieNext = (await cookies()).get(NEXT_COOKIE)?.value || null
+  const next = requestUrl.searchParams.get('next') || cookieNext
   const origin = requestUrl.origin
 
   // 1. Handle error parameters returned by Supabase Auth (e.g. expired link)
@@ -125,9 +129,8 @@ async function resolveUserDestination(
     return '/reset-password'
   }
 
-  if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
-    return nextParam
-  }
+  const next = safeNextPath(nextParam)
+  try { (await cookies()).delete(NEXT_COOKIE) } catch { /* read-only context */ }
 
   if (user.user_metadata?.account_type === 'organizer') {
     try {
@@ -135,7 +138,7 @@ async function resolveUserDestination(
     } catch (e) {
       console.warn('Notice ensuring organizer organization on confirmation:', e)
     }
-    return '/dashboard/organizer'
+    return next || '/dashboard/organizer'
   }
 
   const { data: profile } = await supabase
@@ -150,8 +153,8 @@ async function resolveUserDestination(
     } catch (e) {
       console.warn('Notice ensuring organizer organization on confirmation:', e)
     }
-    return '/dashboard/organizer'
+    return next || '/dashboard/organizer'
   }
 
-  return '/dashboard/exhibitor'
+  return next || '/dashboard/exhibitor'
 }

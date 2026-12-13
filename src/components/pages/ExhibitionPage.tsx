@@ -1,3 +1,6 @@
+import { pageAlternates } from '@/lib/seo';
+import { categoryLabel } from '@/lib/categories';
+import { cityLabel } from '@/lib/saudi-regions';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,11 +19,12 @@ import { notFound } from 'next/navigation';
 export async function exhibitionMetadata(id: string, lang: Lang): Promise<Metadata> {
   const ex = await getExhibitionById(id, { publicOnly: true });
   if (!ex) return { title: tr(lang, 'المعرض غير موجود', 'Exhibition not found') };
-  const description = `${ex.city} · ${ex.venue} · ${fmtDate(lang, ex.start_date)} ${tr(lang, 'إلى', 'to')} ${fmtDate(lang, ex.end_date)}. ${ex.description || ''}`.slice(0, 200);
+  const description = `${cityLabel(ex.city, lang)} · ${ex.venue} · ${fmtDate(lang, ex.start_date)} ${tr(lang, 'إلى', 'to')} ${fmtDate(lang, ex.end_date)}. ${ex.description || ''}`.slice(0, 200);
   const image = getExhibitionImage(ex);
   return {
     title: ex.title,
     description,
+    alternates: pageAlternates(`/explore/${id}`, lang),
     openGraph: { title: ex.title, description, images: image ? [{ url: image }] : undefined },
   };
 }
@@ -64,7 +68,7 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
             </Link>
             <span className="text-blue-300">•</span>
             <span className="bg-white/20 text-white backdrop-blur-md px-3 py-0.5 rounded-full text-xs font-medium w-fit">
-              {exhibition.category}
+              {categoryLabel(exhibition.category, lang)}
             </span>
           </div>
           <h1 className="text-3xl md:text-5xl font-bold text-white mb-3">{exhibition.title}</h1>
@@ -85,7 +89,7 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
               </div>
               <div>
                 <p className="text-xs text-foreground mb-1">{L('الموقع والمدينة', 'Venue')}</p>
-                <p className="font-bold text-primary-dark text-sm">{exhibition.city} - {exhibition.venue}</p>
+                <p className="font-bold text-primary-dark text-sm">{cityLabel(exhibition.city, lang)} - {exhibition.venue}</p>
               </div>
             </div>
             <div className="bg-white p-5 rounded-2xl border border-border shadow-md flex items-center gap-4">

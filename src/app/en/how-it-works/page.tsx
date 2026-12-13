@@ -1,9 +1,10 @@
+import { pageAlternates } from '@/lib/seo';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { UserCheck, Search, Store, FileCheck2, Activity, PlusCircle, Layers, Users, BarChart3, ArrowRight, MessageCircle } from 'lucide-react';
 
-export const metadata = {
+export const metadata = { alternates: pageAlternates('/how-it-works', 'en'),
   title: 'How it works',
   description: 'A step-by-step guide to how Booth Hub works for exhibitors and exhibition organizers.',
 };

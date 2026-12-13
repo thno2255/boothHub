@@ -21,6 +21,9 @@ export function normalizeCR(v: string): string | null {
 }
 
 /** A relative path on this site, safe to redirect to after login. */
+/** Cookie that remembers where a new user was heading until they confirm their email. */
+export const NEXT_COOKIE = 'bh_next'
+
 export function safeNextPath(v: unknown): string | null {
   const s = typeof v === 'string' ? v : ''
   if (!s.startsWith('/') || s.startsWith('//') || s.includes('\\') || /[\u0000-\u001f]/.test(s)) return null

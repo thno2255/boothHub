@@ -1,3 +1,4 @@
+import { pageAlternates } from '@/lib/seo'
 import Link from 'next/link'
 import { FileText, MessageSquare, ShieldCheck } from 'lucide-react'
 import Navbar from '@/components/Navbar'
@@ -10,7 +11,7 @@ export function legalMetadata(kind: 'terms' | 'privacy', lang: Lang) {
   return {
     title: lang === 'en' ? { absolute: `${doc.title} | Booth Hub` } : doc.title,
     description: doc.description,
-    alternates: { canonical: localePath(lang, `/${kind}`), languages: { ar: `/${kind}`, en: `/en/${kind}` } },
+    alternates: pageAlternates(`/${kind}`, lang),
   }
 }
 

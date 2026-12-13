@@ -276,3 +276,24 @@ export const POPULAR_CITIES = [
 export const ALL_SAUDI_CITIES: string[] = Array.from(
   new Set(SAUDI_REGIONS.flatMap((region) => region.cities))
 ).sort((a, b) => a.localeCompare(b, 'ar'));
+
+/** English names for the explore filter. Stored values stay Arabic. */
+export const REGION_EN: Record<string, string> = {
+  qassim: 'Qassim', riyadh: 'Riyadh', makkah: 'Makkah', eastern: 'Eastern Province', madinah: 'Madinah',
+  asir: 'Asir', tabuk: 'Tabuk', hail: 'Hail', northern_borders: 'Northern Borders', jazan: 'Jazan',
+  najran: 'Najran', baha: 'Al Baha', jawf: 'Al Jouf',
+}
+export const CITY_EN: Record<string, string> = {
+  'بريدة': 'Buraydah', 'عنيزة': 'Unaizah', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'الدمام': 'Dammam',
+  'مكة المكرمة': 'Makkah', 'المدينة المنورة': 'Madinah', 'الخبر': 'Khobar', 'الأحساء': 'Al Ahsa',
+  'أبها': 'Abha', 'تبوك': 'Tabuk', 'حائل': 'Hail', 'جازان': 'Jazan', 'نجران': 'Najran',
+}
+
+/** A city or region name for display: English when known, else as stored. */
+export function cityLabel(city: string | null | undefined, lang: 'ar' | 'en'): string {
+  const c = city || ''
+  if (lang !== 'en') return c
+  if (CITY_EN[c]) return CITY_EN[c]
+  const region = SAUDI_REGIONS.find(r => r.shortName === c)
+  return (region && REGION_EN[region.id]) || c
+}

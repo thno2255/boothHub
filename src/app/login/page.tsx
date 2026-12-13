@@ -3,15 +3,26 @@ import Link from 'next/link';
 import { useLang } from '@/lib/use-lang';
 import { localePath, tr } from '@/lib/i18n';
 import { Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Mail, Lock, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, resendConfirmationEmail, verifyLoginCode, resendLoginCode } from '@/app/actions/auth';
 import { normalizeDigits } from '@/lib/validation';
 
 export default function Login() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const lang = useLang();
   const L = (ar: string, en: string) => tr(lang, ar, en);
   const router = useRouter();
+  // Keep where the visitor was heading (e.g. a picked booth) when they switch to sign-up
+  const nextParam = useSearchParams().get('next');
+  const nextQuery = nextParam ? `?next=${encodeURIComponent(nextParam)}` : '';
   
   // Password State
   const [showPassword, setShowPassword] = useState(false);
@@ -162,13 +173,13 @@ export default function Login() {
               className="h-16 w-auto object-contain mx-auto transition-transform duration-300 group-hover:scale-105 drop-shadow-sm"
             />
           </Link>
-          <h2 className="text-3xl font-extrabold text-[#102E70] mb-4 tracking-tight">{L(L('مرحباً بك في بوث هب', 'Welcome to Booth Hub'), 'Welcome to Booth Hub')}</h2>
+          <h2 className="text-3xl font-extrabold text-[#102E70] mb-4 tracking-tight">{L('مرحباً بك في بوث هب', 'Welcome to Booth Hub')}</h2>
           <p className="text-[#65789A] text-base leading-relaxed mb-6 font-normal">
-            {L(L('سجّل دخولك لمتابعة معارضك وحجوزاتك.', 'Sign in to follow your exhibitions and bookings.'), 'Sign in to follow your exhibitions and bookings.')}
+            {L('سجّل دخولك لمتابعة معارضك وحجوزاتك.', 'Sign in to follow your exhibitions and bookings.')}
           </p>
           <div className="inline-flex items-center gap-2 bg-[#F8FAFC] px-4 py-2.5 rounded-2xl text-xs font-semibold text-[#102E70] border border-[#0868E9]/15 shadow-sm">
             <ShieldCheck size={16} className="text-[#0868E9]" />
-            <span>{L(L('منصة موثوقة لحجز وإدارة المعارض والبوثات', 'A trusted platform for exhibition booths'), 'A trusted platform for exhibition booths')}</span>
+            <span>{L('منصة موثوقة لحجز وإدارة المعارض والبوثات', 'A trusted platform for exhibition booths')}</span>
           </div>
         </div>
       </div>
@@ -178,7 +189,7 @@ export default function Login() {
         <div className="w-full max-w-sm mx-auto">
           <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
             <ArrowRight size={16} />
-            <span>{L(L('العودة للرئيسية', 'Back to home'), 'Back to home')}</span>
+            <span>{L('العودة للرئيسية', 'Back to home')}</span>
           </Link>
 
           {/* Official Booth Hub Logo above form title (visible on all screen sizes) */}
@@ -210,7 +221,7 @@ export default function Login() {
               </div>
               {step === 'password' && (errorMessage.includes('تأكيد') || errorMessage.includes('رابط التحقق')) && (
                 <div className="pt-2 border-t border-red-200/60 flex items-center justify-between">
-                  <span className="text-[11px] text-red-600">{L(L('لم تصلك الرسالة أو انتهت صلاحيتها؟', 'Didn\'t get the email, or did it expire?'), 'Didn\'t get the email, or did it expire?')}</span>
+                  <span className="text-[11px] text-red-600">{L('لم تصلك الرسالة أو انتهت صلاحيتها؟', 'Didn\'t get the email, or did it expire?')}</span>
                   <button
                     type="button"
                     onClick={handleResend}
@@ -218,7 +229,7 @@ export default function Login() {
                     className="text-xs font-bold text-[#0868E9] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     {isResending && <Loader2 size={13} className="animate-spin" />}
-                    <span>{L(L('إعادة إرسال رابط التفعيل', 'Resend activation link'), 'Resend activation link')}</span>
+                    <span>{L('إعادة إرسال رابط التفعيل', 'Resend activation link')}</span>
                   </button>
                 </div>
               )}
@@ -242,7 +253,7 @@ export default function Login() {
                 autoComplete="one-time-code"
                 autoFocus
                 required
-                aria-label={L(L('رمز التحقق', 'Verification code'), 'Verification code')}
+                aria-label={L('رمز التحقق', 'Verification code')}
                 placeholder="••••••"
                 dir="ltr"
                 className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-4 text-center font-mono text-2xl tracking-[0.5em] text-[#102E70] focus:border-[#0868E9] focus:outline-none focus:ring-1 focus:ring-[#0868E9]"
@@ -258,7 +269,7 @@ export default function Login() {
               <div className="flex items-center justify-between text-sm">
                 <button type="button" onClick={() => { setStep('password'); setErrorMessage(null); setSuccessMessage(null); }}
                   className="h-11 font-semibold text-[#65789A] hover:text-[#102E70]">
-                  {L(L('رجوع', 'Back'), 'Back')}
+                  {L('رجوع', 'Back')}
                 </button>
                 <button type="button" onClick={handleResendCode} disabled={isResending || cooldown > 0}
                   className="inline-flex h-11 items-center gap-1.5 font-bold text-[#0868E9] disabled:text-slate-400">
@@ -272,7 +283,7 @@ export default function Login() {
           {/* EMAIL & PASSWORD LOGIN FORM */}
           <form className={`flex flex-col gap-5 ${step === 'code' ? 'hidden' : ''}`} onSubmit={handleEmailSubmit}>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">{L(L('البريد الإلكتروني', 'Email'), 'Email')}</label>
+              <label className="text-xs font-bold text-[#102E70]">{L('البريد الإلكتروني', 'Email')}</label>
               <div className="relative">
                 <input 
                   type="email" 
@@ -290,9 +301,9 @@ export default function Login() {
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#102E70]">{L(L('كلمة المرور', 'Password'), 'Password')}</label>
+                <label className="text-xs font-bold text-[#102E70]">{L('كلمة المرور', 'Password')}</label>
                 <Link href={localePath(lang, '/forgot-password')} className="text-xs text-[#0868E9] hover:underline">
-                  {L(L('نسيت كلمة المرور؟', 'Forgot password?'), 'Forgot password?')}
+                  {L('نسيت كلمة المرور؟', 'Forgot password?')}
                 </Link>
               </div>
               <div className="relative">
@@ -329,9 +340,9 @@ export default function Login() {
           </form>
 
           <div className="mt-8 text-center text-sm text-[#65789A]">
-            {L(L('ليس لديك حساب بعد؟', 'Don\'t have an account?'), 'Don\'t have an account?')}{' '}
-            <Link href={localePath(lang, '/register')} className="text-[#0868E9] font-bold hover:underline">
-              {L(L('إنشاء حساب جديد', 'Create an account'), 'Create an account')}
+            {L('ليس لديك حساب بعد؟', 'Don\'t have an account?')}{' '}
+            <Link href={localePath(lang, '/register') + nextQuery} className="text-[#0868E9] font-bold hover:underline">
+              {L('إنشاء حساب جديد', 'Create an account')}
             </Link>
           </div>
         </div>

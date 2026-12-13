@@ -117,11 +117,12 @@ export async function bookingContext(bookingId: string) {
   if (!admin) return null
   const { data } = await admin
     .from('bookings')
-    .select('id, booking_reference, status, decision_note, exhibitor_id, total_amount, exhibitions(id, title, organization_id, booking_management), booths(booth_number)')
+    .select('id, booking_reference, status, decision_note, exhibitor_id, total_amount, exhibitions(id, title, organization_id, booking_management, organizations(name, phone, contact_email)), booths(booth_number)')
     .eq('id', bookingId)
     .maybeSingle()
   if (!data) return null
-  type Ex = { id: string; title: string; organization_id: string; booking_management: string }
+  type Org = { name: string | null; phone: string | null; contact_email: string | null }
+  type Ex = { id: string; title: string; organization_id: string; booking_management: string; organizations: Org | Org[] | null }
   const ex = (Array.isArray(data.exhibitions) ? data.exhibitions[0] : data.exhibitions) as Ex | null
   const booth = (Array.isArray(data.booths) ? data.booths[0] : data.booths) as { booth_number: string } | null
   if (!ex) return null
@@ -136,6 +137,7 @@ export async function bookingContext(bookingId: string) {
     exhibitionTitle: ex.title,
     organizationId: ex.organization_id,
     managedByPlatform: ex.booking_management === 'platform',
+    organizer: (Array.isArray(ex.organizations) ? ex.organizations[0] : ex.organizations) || null,
   }
 }
 
@@ -174,12 +176,21 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
   } else if (event === 'decided' && exhibitor) {
     const t = b.status === 'confirmed' ? 'تأكّد حجزك' : b.status === 'rejected' ? 'لم يُقبل طلب الحجز' : 'أُلغي حجزك'
     const tEn = b.status === 'confirmed' ? 'Your booking is confirmed' : b.status === 'rejected' ? 'Your booking request was not accepted' : 'Your booking was cancelled'
+    // After confirmation: who to contact for payment and setup (payment isn't taken on the platform)
+    const o = b.organizer
+    const reach = [o?.phone?.trim(), o?.contact_email?.trim()].filter(Boolean).join(' · ')
+    const nextStepAr = b.managedByPlatform
+      ? 'الخطوة التالية: يتواصل معك فريق بوث هب لترتيب الدفع وتجهيز البوث.'
+      : `الخطوة التالية: تواصل مع المنظم${o?.name ? ` (${o.name})` : ''} لترتيب الدفع وتجهيز البوث${reach ? `: ${reach}` : ''}، واذكر رقم الحجز ${b.ref}.`
+    const nextStepEn = b.managedByPlatform
+      ? 'Next step: the Booth Hub team will contact you to arrange payment and booth setup.'
+      : `Next step: contact the organizer${o?.name ? ` (${o.name})` : ''} to arrange payment and booth setup${reach ? `: ${reach}` : ''}, quoting booking ${b.ref}.`
     await sendEmail({
       to: exhibitor, subject: `${t}: ${b.exhibitionTitle}`, heading: t,
       lines: [
         b.status === 'confirmed' ? `تأكّد حجز ${where}.` : b.status === 'rejected' ? `لم يُقبل طلب حجز ${where}.` : `أُلغي حجز ${where}.`,
         ...(b.note ? [`السبب: ${b.note}`] : []),
-        ...(b.status === 'confirmed' ? ['يمكنك معرفة موقع بوثك في القاعة من لوحتك.'] : []),
+        ...(b.status === 'confirmed' ? [nextStepAr, 'يمكنك معرفة موقع بوثك في القاعة من لوحتك.'] : []),
       ],
       cta: { label: 'افتح لوحتك', path: '/dashboard/exhibitor' },
       en: {
@@ -187,7 +198,7 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
         lines: [
           b.status === 'confirmed' ? `Your booking for ${whereEn} is confirmed.` : b.status === 'rejected' ? `Your request for ${whereEn} was not accepted.` : `Your booking for ${whereEn} was cancelled.`,
           ...(b.note ? [`Reason: ${b.note}`] : []),
-          ...(b.status === 'confirmed' ? ['You can find your booth in the hall from your dashboard.'] : []),
+          ...(b.status === 'confirmed' ? [nextStepEn, 'You can find your booth in the hall from your dashboard.'] : []),
         ],
         cta: 'Open your dashboard',
       },

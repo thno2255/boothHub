@@ -6,8 +6,8 @@ import { Search, MapPin, Calendar, Filter, ArrowLeft, Store, Sparkles, Settings,
 import { getExhibitions, Exhibition } from '@/app/actions/exhibitions';
 import { isBookingClosed } from '@/lib/exhibition-dates';
 import { getExhibitionImage } from '@/lib/utils';
-import { SAUDI_REGIONS } from '@/lib/saudi-regions';
-import { EXHIBITION_CATEGORIES } from '@/lib/categories';
+import { SAUDI_REGIONS, REGION_EN, CITY_EN, cityLabel } from '@/lib/saudi-regions';
+import { EXHIBITION_CATEGORIES, categoryLabel } from '@/lib/categories';
 
 // Helper for category icon matching the homepage
 const getCategoryIcon = (category: string) => {
@@ -148,28 +148,17 @@ export default async function ExplorePage({
                 >
                   <option value="المدينة">{L('كل المدن والمناطق', 'All cities')}</option>
                   <optgroup label={L('المدن والمناطق الشائعة', 'Popular cities and regions')}>
-                    <option value="القصيم">القصيم (كامل المنطقة)</option>
-                    <option value="بريدة">بريدة</option>
-                    <option value="عنيزة">عنيزة</option>
-                    <option value="الرياض">الرياض</option>
-                    <option value="جدة">جدة</option>
-                    <option value="الدمام">الدمام</option>
-                    <option value="مكة المكرمة">مكة المكرمة</option>
-                    <option value="المدينة المنورة">المدينة المنورة</option>
-                    <option value="الخبر">الخبر</option>
-                    <option value="الأحساء">الأحساء</option>
-                    <option value="أبها">أبها</option>
-                    <option value="تبوك">تبوك</option>
-                    <option value="حائل">حائل</option>
-                    <option value="جازان">جازان</option>
-                    <option value="نجران">نجران</option>
+                    <option value="القصيم">{L('القصيم (كامل المنطقة)', 'Qassim (whole region)')}</option>
+                    {['بريدة', 'عنيزة', 'الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'الخبر', 'الأحساء', 'أبها', 'تبوك', 'حائل', 'جازان', 'نجران'].map(c => (
+                      <option key={c} value={c}>{L(c, CITY_EN[c] || c)}</option>
+                    ))}
                   </optgroup>
                   {SAUDI_REGIONS.map((region) => (
-                    <optgroup key={region.id} label={region.name}>
-                      <option value={region.shortName}>{region.shortName} (المنطقة كاملة)</option>
+                    <optgroup key={region.id} label={L(region.name, `${REGION_EN[region.id] || region.shortName} region`)}>
+                      <option value={region.shortName}>{L(`${region.shortName} (المنطقة كاملة)`, `${REGION_EN[region.id] || region.shortName} (whole region)`)}</option>
                       {region.cities.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {L(c, CITY_EN[c] || c)}
                         </option>
                       ))}
                     </optgroup>
@@ -184,7 +173,7 @@ export default async function ExplorePage({
                   <option value="النوع">{L('كل التصنيفات', 'All categories')}</option>
                   {EXHIBITION_CATEGORIES.map((cat) => (
                     <option key={cat.id} value={cat.name}>
-                      {cat.name}
+                      {categoryLabel(cat.name, lang)}
                     </option>
                   ))}
                 </select>
@@ -274,7 +263,7 @@ export default async function ExplorePage({
                       <div className="absolute top-4 right-4 z-10">
                         <span className="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-md text-[#102E70] border border-white/70 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-black/5">
                           {getCategoryIcon(ex.category)}
-                          <span>{ex.category}</span>
+                          <span>{categoryLabel(ex.category, lang)}</span>
                         </span>
                       </div>
 
@@ -307,7 +296,7 @@ export default async function ExplorePage({
                         {/* Location */}
                         <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                           <MapPin size={17} className="text-[#0868E9] shrink-0" />
-                          <span className="truncate font-medium">{ex.city} - {ex.venue}</span>
+                          <span className="truncate font-medium">{cityLabel(ex.city, lang)} - {ex.venue}</span>
                         </div>
 
                         {/* Dates */}

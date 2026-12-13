@@ -2,11 +2,13 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { formatSaudiPhoneNumber } from '@/lib/utils'
 import { normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
 import { after } from 'next/server'
 import { emailNewOrganizer } from '@/lib/email'
 import { getAuthRedirectUrl } from '@/lib/site-url'
+import { NEXT_COOKIE } from '@/lib/validation'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
 import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
@@ -260,7 +262,13 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
 
   const formattedPhone = formatSaudiPhoneNumber(phone)
   const supabase = await createClient()
-  const emailRedirectTo = await getAuthRedirectUrl('/auth/confirm')
+  // Where the visitor was heading (e.g. the booth they picked). Kept in the link and, for email
+  // templates that drop it, in a short-lived cookie read when the confirmation link is opened.
+  const next = safeNextPath(formData.get('next'))
+  const emailRedirectTo = await getAuthRedirectUrl('/auth/confirm' + (next ? `?next=${encodeURIComponent(next)}` : ''))
+  if (next) {
+    (await cookies()).set(NEXT_COOKIE, next, { path: '/', maxAge: 60 * 60 * 24, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' })
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -330,7 +338,7 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
     }
   }
 
-  const targetPath = accountType === 'organizer' ? '/dashboard/organizer' : '/dashboard/exhibitor'
+  const targetPath = next || (accountType === 'organizer' ? '/dashboard/organizer' : '/dashboard/exhibitor')
   
   if (data?.user && !data.session) {
     return {

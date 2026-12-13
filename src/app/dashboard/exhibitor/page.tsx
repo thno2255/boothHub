@@ -29,12 +29,16 @@ export default async function ExhibitorDashboard() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`${localePath(lang, '/login')}?next=/dashboard/exhibitor`);
 
-  const [{ data: profile }, bookings, { data: notes }] = await Promise.all([
+  const [{ data: profile }, bookings, { data: notes }, { data: contactRows }] = await Promise.all([
     supabase.from('profiles').select('full_name, account_type').eq('id', user.id).maybeSingle(),
     getUserBookings(),
     supabase.from('notifications').select('id, title, message, type, is_read, created_at')
       .eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
+    // Organizer contact for confirmed bookings only (migration 020)
+    supabase.rpc('my_booking_contacts'),
   ]);
+  type Contact = { booking_id: string; organization_name: string | null; phone: string | null; email: string | null; managed_by_platform: boolean };
+  const contacts = new Map(((contactRows || []) as Contact[]).map(c => [c.booking_id, c]));
 
   if (profile?.account_type === 'organizer') redirect('/dashboard/organizer');
 
@@ -126,6 +130,36 @@ export default async function ExhibitorDashboard() {
                       <p className="mt-1 text-sm text-slate-500">
                         {L('بوث', 'Booth')} {b.booth_number || '—'} · {formatSAR(b.total_amount, lang)} · <span className="font-mono">{b.booking_reference}</span> · {formatDate(b.created_at, lang)}
                       </p>
+                      {b.status === 'confirmed' && (() => {
+                        const c = contacts.get(b.id);
+                        return (
+                          <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm">
+                            <p className="font-bold text-emerald-800">{L('الخطوة التالية: الدفع والتجهيز', 'Next step: payment and setup')}</p>
+                            {c?.managed_by_platform ? (
+                              <p className="mt-1 text-slate-600">
+                                {L('يتواصل معك فريق بوث هب لترتيب الدفع وتجهيز البوث. لأي سؤال ', 'The Booth Hub team will contact you to arrange payment and booth setup. For any question, ')}
+                                <Link href={localePath(lang, '/contact')} className="font-bold text-[#0868E9] hover:underline">{L('تواصل معنا', 'contact us')}</Link>.
+                              </p>
+                            ) : (
+                              <>
+                                <p className="mt-1 text-slate-600">{L('الدفع لا يتم عبر المنصة. تواصل مع المنظم لترتيب الدفع وتجهيز البوث، واذكر رقم الحجز.', 'Payment isn’t made on the platform. Contact the organizer to arrange payment and booth setup, and quote your booking number.')}</p>
+                                {c && (c.phone || c.email) ? (
+                                  <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-slate-700">
+                                    {c.organization_name && <span className="font-bold">{c.organization_name}</span>}
+                                    {c.phone && <a href={`tel:${c.phone}`} dir="ltr" className="font-mono text-[#0868E9] hover:underline">{c.phone}</a>}
+                                    {c.email && <a href={`mailto:${c.email}`} dir="ltr" className="text-[#0868E9] hover:underline">{c.email}</a>}
+                                  </p>
+                                ) : (
+                                  <p className="mt-1.5 text-slate-600">
+                                    {L('لم تضف الجهة وسيلة تواصل بعد. ', 'The organizer hasn’t added contact details yet. ')}
+                                    <Link href={localePath(lang, '/contact')} className="font-bold text-[#0868E9] hover:underline">{L('تواصل معنا ونوصلك بها', 'Contact us and we’ll connect you')}</Link>.
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                     {(b.status === 'pending' || b.status === 'confirmed') && (
                       <div className="flex flex-wrap gap-2">

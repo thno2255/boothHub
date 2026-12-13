@@ -122,21 +122,6 @@ export default function Footer() {
                   <MessageCircle size={18} />
                 </a>
 
-                {/* X / Twitter */}
-
-                {/* Instagram */}
-
-                {/* Website */}
-                <a
-                  href="/"
-                  aria-label={L('الموقع الإلكتروني', 'Website')}
-                  className="w-10 h-10 rounded-full border border-[#1685FF]/30 bg-white/5 flex items-center justify-center text-[#D5E2F5] hover:text-white hover:bg-[#0866E8] hover:border-[#1685FF] hover:shadow-lg hover:shadow-[#0866E8]/35 hover:-translate-y-0.5 transition-all duration-200"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                </a>
               </div>
             </div>
 
@@ -160,12 +145,15 @@ export default function Footer() {
                     <span>{L('كيف تعمل المنصة', 'How it works')}</span>
                   </Link>
                 </li>
-                <li>
-                  <Link href="/ai-assistant" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
-                    <span>{L('المساعد الذكي', 'Assistant')}</span>
-                  </Link>
-                </li>
+                {/* The assistant page is Arabic only for now */}
+                {lang !== 'en' && (
+                  <li>
+                    <Link href="/ai-assistant" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
+                      <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                      <span>المساعد الذكي</span>
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link href={P('/about')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
                     <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />

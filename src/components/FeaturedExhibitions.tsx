@@ -1,6 +1,8 @@
 "use client"
 
 import { formatDate } from '@/lib/format';
+import { categoryLabel } from '@/lib/categories';
+import { cityLabel } from '@/lib/saudi-regions';
 import Link from 'next/link';
 import { isBookingClosed } from '@/lib/exhibition-dates';
 import Image from 'next/image';
@@ -161,7 +163,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                     <div className="absolute top-4 right-4 z-10">
                       <span className="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-md text-[#102E70] border border-white/70 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-black/5">
                         {getCategoryIcon(ex.category)}
-                        <span>{ex.category}</span>
+                        <span>{categoryLabel(ex.category, lang)}</span>
                       </span>
                     </div>
 
@@ -194,7 +196,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       {/* Location */}
                       <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                         <MapPin size={17} className="text-[#0868E9] shrink-0" />
-                        <span className="truncate font-medium">{ex.city} - {ex.venue}</span>
+                        <span className="truncate font-medium">{cityLabel(ex.city, lang)} - {ex.venue}</span>
                       </div>
 
                       {/* Dates */}
