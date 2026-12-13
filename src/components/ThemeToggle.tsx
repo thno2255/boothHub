@@ -1,44 +1,51 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
+import { useLang } from '@/lib/use-lang'
+import { tr } from '@/lib/i18n'
 
-type Theme = 'light' | 'dark' | 'system'
-const NEXT: Record<Theme, Theme> = { light: 'dark', dark: 'system', system: 'light' }
-const LABEL: Record<Theme, string> = { light: 'الوضع الفاتح', dark: 'الوضع الداكن', system: 'حسب الجهاز' }
+const KEY = 'bh_theme'
 
-function apply(t: Theme) {
-  const dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+function apply(dark: boolean) {
   document.documentElement.classList.toggle('dark', dark)
 }
 
-/** Light → dark → follow the device. Remembered in this browser. */
+/**
+ * One press = dark, next press = light. The choice is saved in this browser, and the root layout's
+ * early script applies it before the first paint, so a reload keeps it. Until the visitor picks,
+ * the site follows the device setting.
+ */
 export default function ThemeToggle({ className = '' }: { className?: string }) {
-  const [theme, setTheme] = useState<Theme>('system')
+  const lang = useLang()
+  const [dark, setDark] = useState(false)
 
   useEffect(() => {
-    let saved: Theme = 'system'
-    try { saved = (localStorage.getItem('bh_theme') as Theme) || 'system' } catch { /* ignore */ }
+    // The early script already set the class; read it back to show the right icon
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads a browser-only setting after mount
-    setTheme(saved)
+    setDark(document.documentElement.classList.contains('dark'))
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => { try { if ((localStorage.getItem('bh_theme') || 'system') === 'system') apply('system') } catch { /* ignore */ } }
+    const onChange = () => {
+      let saved: string | null = null
+      try { saved = localStorage.getItem(KEY) } catch { /* ignore */ }
+      if (saved !== 'dark' && saved !== 'light') { apply(mq.matches); setDark(mq.matches) }
+    }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  const cycle = () => {
-    const t = NEXT[theme]
-    setTheme(t)
-    try { localStorage.setItem('bh_theme', t) } catch { /* ignore */ }
-    apply(t)
+  const toggle = () => {
+    const next = !dark
+    setDark(next)
+    apply(next)
+    try { localStorage.setItem(KEY, next ? 'dark' : 'light') } catch { /* ignore */ }
   }
 
-  const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
+  const label = dark ? tr(lang, 'التبديل إلى الوضع الفاتح', 'Switch to light mode') : tr(lang, 'التبديل إلى الوضع الداكن', 'Switch to dark mode')
   return (
-    <button type="button" onClick={cycle} aria-label={`${LABEL[theme]} (اضغط للتغيير)`} title={LABEL[theme]}
+    <button type="button" onClick={toggle} aria-label={label} title={label} aria-pressed={dark}
       className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 ${className}`}>
-      <Icon size={18} />
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
     </button>
   )
 }
