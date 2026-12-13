@@ -1,6 +1,6 @@
 "use client"
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useSitePath } from '@/lib/use-site-path';
 import { Menu, X, Bell, User, LogOut, Settings, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client';
 import { signOut } from '@/app/actions/auth';
 
 export default function Navbar() {
-  const pathname = usePathname();
+  const pathname = useSitePath();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [user, setUser] = useState<any>(null);

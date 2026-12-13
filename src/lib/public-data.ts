@@ -55,10 +55,11 @@ export const getPublishedExhibitionRows = unstable_cache(
       .eq('status', 'published')
 
     if (filters.city && filters.city !== 'الكل' && filters.city !== 'المدينة') {
-      const c = filters.city.trim()
+      // Drop characters that carry meaning in a PostgREST filter, so a typed city can't break or widen the query
+      const c = filters.city.trim().replace(/[,()"'\\*%:]/g, '').slice(0, 40)
       if (c === 'القصيم' || c === 'بريدة') {
         query = query.or(`city.eq.القصيم,city.eq.بريدة,city.ilike.%القصيم%,city.ilike.%بريدة%,venue.ilike.%بريدة%,venue.ilike.%القصيم%`)
-      } else {
+      } else if (c) {
         query = query.or(`city.eq.${c},city.ilike.%${c}%,venue.ilike.%${c}%`)
       }
     }

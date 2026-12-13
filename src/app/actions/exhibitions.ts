@@ -482,20 +482,6 @@ export async function getOrganizerExhibitions(): Promise<Exhibition[]> {
     const deletedIds = await getDeletedExhibitionIds()
     const activeData = data.filter((item: any) => !deletedIds.has(item.id) && item.status !== 'cancelled')
 
-    // Proactively sync deleted exhibitions to status: 'cancelled' in Supabase when organizer is authenticated
-    try {
-      const pendingSync = data.filter((item: any) => deletedIds.has(item.id) && item.status !== 'cancelled')
-      if (pendingSync.length > 0) {
-        const syncIds = pendingSync.map((item: any) => item.id)
-        await supabase
-          .from('exhibitions')
-          .update({ status: 'cancelled', updated_at: new Date().toISOString() })
-          .in('id', syncIds)
-      }
-    } catch (syncErr) {
-      console.warn('Notice background syncing deleted exhibitions to cancelled status:', syncErr)
-    }
-
     return activeData.map((item: any) => ({
       ...item,
       organization_name: item.organizer_name || item.organizations?.name,

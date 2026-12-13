@@ -97,6 +97,10 @@ export type OrganizerBoothRecord = {
 export async function getExhibitionBooths(exhibitionId: string): Promise<BoothData[]> {
   try {
     const supabase = await createClient()
+    // The layout below is read with the service role, so let row-level security decide visibility first:
+    // visitors see published exhibitions, organizers their own, admins all
+    const { data: visible } = await supabase.from('exhibitions').select('id').eq('id', exhibitionId).maybeSingle()
+    if (!visible) return []
     const adminClient = createAdminClient()
     const queryClient = adminClient || supabase
 

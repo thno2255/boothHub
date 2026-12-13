@@ -3,7 +3,7 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
-import { setExhibitionPlanMode, resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
+import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { normalizeLayout, parseSides, type HallLayout, type Side } from '@/lib/hall-layout'
 import { getExhibitionBooths, isUserExhibitionManager } from '@/app/actions/bookings'
 import { getBoothLayout } from '@/lib/public-data'
@@ -185,10 +185,19 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       .filter(id => !inputIds.has(id) && !bookedBoothIds.has(id))
 
     if (toDeleteIds.length > 0) {
-      await supabase
+      const { error: delErr } = await supabase
         .from('booths')
         .delete()
         .in('id', toDeleteIds)
+      if (delErr) {
+        // Booths referenced by old (cancelled or rejected) bookings can't be removed
+        return {
+          success: false,
+          error: tr(lang,
+            'بعض البوثات التي حذفتها لها حجوزات سابقة (ملغاة أو مرفوضة) فلا يمكن حذفها. أبقها واجعل حالتها «غير متاحة».',
+            'Some booths you removed have past (cancelled or rejected) bookings, so they can’t be deleted. Keep them and mark them unavailable instead.'),
+        }
+      }
     }
 
     // Upsert or insert booths
@@ -220,9 +229,6 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         return { success: false, error: tr(lang, `تعذّر حفظ البوث (${boothRow.booth_number}): ${boothErr.message}`, `Couldn’t save booth (${boothRow.booth_number}): ${boothErr.message}`) }
       }
     }
-
-    // Register plan mode permanently
-    await setExhibitionPlanMode(exhibitionId, 'floorplan')
 
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)
@@ -373,7 +379,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
 
     if (toDeleteIds.length > 0) {
       const { error: delErr } = await supabase.from('booths').delete().in('id', toDeleteIds)
-      if (delErr) return { success: false, error: tr(lang, 'تعذّر حذف البوثات المحذوفة من القائمة', 'Couldn’t delete the booths removed from the list') }
+      if (delErr) return { success: false, error: tr(lang, 'بعض البوثات التي حذفتها لها حجوزات سابقة (ملغاة أو مرفوضة) فلا يمكن حذفها. أبقها واجعل حالتها «غير متاحة».', 'Some booths you removed have past (cancelled or rejected) bookings, so they can’t be deleted. Keep them and mark them unavailable instead.') }
     }
 
     // 7. Upsert booths
@@ -413,9 +419,6 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
       }
     }
 
-    // Register plan mode permanently
-    await setExhibitionPlanMode(exhibitionId, 'list')
-
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)
     revalidatePath('/dashboard/organizer')
@@ -434,6 +437,9 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
 export async function getExhibitionFloorplanData(exhibitionId: string): Promise<FloorplanDataResponse | null> {
   try {
     const supabase = await createClient()
+    // Reads with the service role below, so check the caller manages this exhibition first
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user || !(await isUserExhibitionManager(user.id, user.email, exhibitionId))) return null
     const adminClient = createAdminClient()
     const queryClient = adminClient || supabase
 
@@ -523,7 +529,6 @@ export async function registerExhibitionPlanMode(exhibitionId: string, mode: 'fl
   if (!user || !(await isUserExhibitionManager(user.id, user.email, exhibitionId))) {
     return { success: false, error: tr(lang, 'ليس لديك صلاحية على هذا المعرض', 'You don’t have access to this exhibition') }
   }
-  await setExhibitionPlanMode(exhibitionId, mode)
   const { data: existing } = await supabase.from('exhibition_plans').select('id').eq('exhibition_id', exhibitionId).maybeSingle()
   if (existing) {
     await supabase.from('exhibition_plans').update({ plan_mode: mode }).eq('id', existing.id)

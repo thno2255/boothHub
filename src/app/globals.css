@@ -36,8 +36,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  color: inherit;
+/* In the base layer so color utilities (text-white, text-primary-dark ...) on headings win */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    color: inherit;
+  }
 }
 
 /* Headings in Alexandria, text in IBM Plex Sans Arabic */
@@ -64,13 +67,12 @@ body {
   --background: #0b1220;
   --foreground: #a3b1c6;
   --primary: #3b8bff;
-  --primary-dark: #e2e8f0;
   --secondary-bg: #111a2e;
   --light-blue-bg: #13213d;
   --border: #1f2a3d;
 }
 .dark body { background: #0b1220; color: #a3b1c6; }
-.dark :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/80, .bg-white\/70) { background-color: #0f1729 !important; }
+.dark :is(.bg-white, .bg-white\/95, .bg-white\/90, .bg-white\/85, .bg-white\/80, .bg-white\/70) { background-color: #0f1729 !important; }
 .dark :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100, .bg-\[\#F8FAFC\], .bg-\[\#F4F8FE\], .bg-\[\#F4F8FF\], .bg-\[\#FAFBFC\], .bg-secondary-bg) { background-color: #111a2e !important; }
 .dark :is(.bg-\[\#EDF5FF\], .bg-light-blue-bg, .bg-blue-50, .bg-sky-50) { background-color: #13274a !important; }
 .dark :is(.bg-emerald-50, .bg-green-50) { background-color: #0f2a22 !important; }
@@ -90,7 +92,8 @@ body {
 .dark :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='range']) { background-color: #0f1729; color: #e2e8f0; border-color: #26334a; }
 .dark ::placeholder { color: #5f6d86; }
 .dark :is(.shadow-sm, .shadow-xs, .shadow-md) { --tw-shadow-color: rgba(0, 0, 0, 0.4); }
-.dark img[src*='/branding/logo'] { filter: brightness(1.15); }
+/* Logo with light lettering on dark backgrounds */
+.dark img[src*='/branding/logo.png'] { content: url('/branding/logo-dark.png'); }
 
 @keyframes float-slow {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -140,3 +143,12 @@ body {
 .lang-en :where(.text-right) { text-align: left; }
 /* English pages: direction arrows point the reading way */
 .lang-en :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right, .lucide-move-left, .lucide-move-right) { scale: -1 1; }
+
+/* Gradient headline text that starts from navy: plain light text in dark mode */
+.dark .bg-clip-text:is([class*='from-[#102E70]'], [class*='from-primary-dark']) {
+  background-image: none !important;
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0;
+}
+/* Light progress tracks */
+.dark :is(.bg-slate-200, .bg-gray-200) { background-color: #1f2a3d !important; }

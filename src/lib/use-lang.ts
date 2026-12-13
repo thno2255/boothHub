@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, createElement, useContext, type ReactNode } from 'react'
-import { usePathname } from 'next/navigation'
+import { useSitePath } from '@/lib/use-site-path'
 import { isEnPath, type Lang } from '@/lib/i18n'
 
 const LangContext = createContext<Lang | null>(null)
@@ -13,7 +13,7 @@ export function LangProvider({ lang, children }: { lang: Lang; children: ReactNo
 
 /** The page language in client components: /en/... is English; dashboards use the provider. */
 export function useLang(): Lang {
-  const path = usePathname()
+  const path = useSitePath()
   const ctx = useContext(LangContext)
   if (path && isEnPath(path)) return 'en'
   return ctx ?? 'ar'

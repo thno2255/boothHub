@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
+import { useSitePath } from '@/lib/use-site-path'
 import { Languages } from 'lucide-react'
 import { LANG_COOKIE, dirOf, hasEnglish, isAppPath, isEnPath, localePath } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
@@ -13,7 +14,7 @@ const cls = 'inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm fon
  * Dashboards/admin keep their address; the switch flips the language cookie and re-renders.
  */
 export default function LanguageSwitch({ className = '' }: { className?: string }) {
-  const path = usePathname() || '/'
+  const path = useSitePath()
   const lang = useLang()
   const router = useRouter()
   const en = lang === 'en'
