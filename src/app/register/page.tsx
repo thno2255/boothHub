@@ -263,7 +263,7 @@ function RegisterForm() {
                 className="mt-1 w-4 h-4 rounded border-gray-300 text-[#0868E9] focus:ring-[#0868E9]" 
               />
               <label htmlFor="terms" className="text-xs text-[#65789A]">
-                {L('أوافق على', 'I agree to the')} <Link href={localePath(lang, '/terms')} className="text-[#0868E9] hover:underline font-semibold">{L('الشروط والأحكام', 'Terms')}</Link> و <Link href={localePath(lang, '/privacy')} className="text-[#0868E9] hover:underline font-semibold">{L('سياسة الخصوصية', 'Privacy Policy')}</Link>.
+                {L('أوافق على', 'I agree to the')} <Link href={localePath(lang, '/terms')} className="text-[#0868E9] hover:underline font-semibold">{L('الشروط والأحكام', 'Terms')}</Link> {L('و', 'and')} <Link href={localePath(lang, '/privacy')} className="text-[#0868E9] hover:underline font-semibold">{L('سياسة الخصوصية', 'Privacy Policy')}</Link>.
               </label>
             </div>
 
