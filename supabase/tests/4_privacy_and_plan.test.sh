@@ -1,0 +1,16 @@
+# Review data hidden from visitors, and the single-step plan save (migration 021)
+EX1=20000000-0000-0000-0000-000000000001   # published, organizer-managed; booth A1 has pending R1
+as_visitor "visitors read public exhibition columns" "select title||' '||city from exhibitions where id='$EX1';" "Org-managed الرياض"
+as_visitor "visitors can't read the review note" "select review_note from exhibitions limit 1;" "permission denied"
+as_visitor "visitors can't read who reviewed" "select reviewed_by from exhibitions limit 1;" "permission denied"
+as_organizer "organizers still read their own review note" "select coalesce(review_note,'-') from exhibitions where id='$EX1';" "-"
+
+PLAN='{"title":"t","width":20,"height":10,"plan_mode":"floorplan"}'
+A1='{"id":"30000000-0000-0000-0000-000000000001","booth_number":"A1","size_sqm":9,"price":1000,"position_x":0,"position_y":0,"width":3,"height":3}'
+as_organizer "organizer saves the plan with a new booth" "select save_exhibition_booths('$EX1', '$PLAN', '[$A1, {\"booth_number\":\"A2\",\"size_sqm\":9,\"price\":500,\"position_x\":5,\"position_y\":0,\"width\":3,\"height\":3,\"open_sides\":[\"front\",\"left\"]}]'); select string_agg(booth_number||':'||price||':'||array_to_string(open_sides,'+'), ' ' order by booth_number) from booths where exhibition_id='$EX1';" "A1:1000:front A2:500:front+left"
+as_organizer "two booths can swap numbers" "select save_exhibition_booths('$EX1', '$PLAN', '[$A1, {\"booth_number\":\"A2\",\"size_sqm\":9,\"price\":1,\"position_x\":5,\"position_y\":0,\"width\":3,\"height\":3}]'); select save_exhibition_booths('$EX1', '$PLAN', (select jsonb_agg(jsonb_build_object('id',id,'booth_number',case booth_number when 'A1' then 'A2' else 'A1' end,'size_sqm',9,'price',price,'position_x',0,'position_y',0,'width',3,'height',3)) from booths where exhibition_id='$EX1')); select string_agg(booth_number||'='||price, ' ' order by booth_number) from booths where exhibition_id='$EX1';" "A1=1 A2=1000"
+as_organizer "one bad booth rolls back the whole save" "select save_exhibition_booths('$EX1', '$PLAN', '[$A1, {\"booth_number\":\"B\",\"size_sqm\":9,\"price\":1,\"position_x\":0,\"position_y\":0,\"width\":3,\"height\":3}, {\"booth_number\":\"B\",\"size_sqm\":9,\"price\":1,\"position_x\":0,\"position_y\":0,\"width\":3,\"height\":3}]');" "BOOTH_SAVE:B"
+as_organizer "after a failed save nothing changed" "do \$\$ begin perform save_exhibition_booths('$EX1', '{\"title\":\"x\",\"width\":99,\"height\":99,\"plan_mode\":\"floorplan\"}', '[$A1, {\"booth_number\":\"B\",\"size_sqm\":9,\"price\":1,\"position_x\":0,\"position_y\":0,\"width\":3,\"height\":3}, {\"booth_number\":\"B\",\"size_sqm\":9,\"price\":1,\"position_x\":0,\"position_y\":0,\"width\":3,\"height\":3}]'); exception when others then null; end \$\$; select count(*)||' booths, plan width '||coalesce((select width::text from exhibition_plans where exhibition_id='$EX1'),'none') from booths where exhibition_id='$EX1';" "1 booths, plan width none"
+as_organizer "a booked booth can't be dropped" "select save_exhibition_booths('$EX1', '$PLAN', '[]');" "BOOKED_BOOTH:A1"
+as_exhibitor "an exhibitor can't save someone's plan" "select save_exhibition_booths('$EX1', '$PLAN', '[]');" "ERROR"
+as_visitor "visitors can't call it" "select save_exhibition_booths('$EX1', '$PLAN', '[]');" "permission denied"

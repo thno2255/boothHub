@@ -5,7 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { normalizeLayout, parseSides, type HallLayout, type Side } from '@/lib/hall-layout'
-import { getExhibitionBooths, isUserExhibitionManager } from '@/app/actions/bookings'
+import { getExhibitionBooths } from '@/app/actions/bookings'
+import { isUserExhibitionManager } from '@/lib/exhibition-access'
 import { getBoothLayout } from '@/lib/public-data'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -37,6 +38,36 @@ export type SaveFloorplanInput = {
   booths: BoothInput[]
   layout?: HallLayout
   background?: { url: string | null; opacity: number }
+}
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>
+
+/** Calls save_exhibition_booths (one transaction) and turns its errors into a message, or null when saved. */
+async function savePlanAtomically(
+  supabase: ServerClient,
+  exhibitionId: string,
+  plan: Record<string, unknown>,
+  booths: Record<string, unknown>[],
+  lang: 'ar' | 'en',
+): Promise<string | null> {
+  const { error } = await supabase.rpc('save_exhibition_booths', { p_exhibition: exhibitionId, p_plan: plan, p_booths: booths })
+  if (!error) return null
+  const msg = error.message || ''
+  const booked = msg.match(/BOOKED_BOOTH:(.*)$/)
+  if (booked) return tr(lang, `لا يمكن حذف البوث رقم (${booked[1]}) لوجود حجز مؤكد أو قيد المعالجة عليه.`, `Booth (${booked[1]}) can’t be deleted because it has a confirmed or pending booking.`)
+  if (error.code === '23503') {
+    return tr(lang,
+      'بعض البوثات التي حذفتها لها حجوزات سابقة (ملغاة أو مرفوضة) فلا يمكن حذفها. أبقها واجعل حالتها «غير متاحة».',
+      'Some booths you removed have past (cancelled or rejected) bookings, so they can’t be deleted. Keep them and mark them unavailable instead.')
+  }
+  const booth = msg.match(/BOOTH_SAVE:([^:]*):/)
+  if (booth) {
+    return error.code === '23505'
+      ? tr(lang, `رقم البوث (${booth[1]}) مكرر`, `Booth number (${booth[1]}) is repeated`)
+      : tr(lang, `تعذّر حفظ البوث (${booth[1]}). لم يُحفظ أي تغيير.`, `Couldn’t save booth (${booth[1]}). Nothing was changed.`)
+  }
+  console.error('save_exhibition_booths failed:', msg)
+  return tr(lang, 'تعذّر حفظ المخطط. لم يُحفظ أي تغيير.', 'Couldn’t save the plan. Nothing was changed.')
 }
 
 /**
@@ -154,81 +185,34 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       }
     }
 
-    // 6. Save or update the exhibition plan (hall size, elements, background, mode)
-    const planFields: Record<string, unknown> = {
-      exhibition_id: exhibitionId,
+    // 6. Save the hall and all booths in one transaction (migration 021)
+    const plan: Record<string, unknown> = {
       title: `مخطط ${exhibition.title || 'المعرض'}`,
       width: hall.width_m,
       height: hall.height_m,
       plan_mode: 'floorplan',
     }
-    if (input.layout) planFields.layout = normalizeLayout(input.layout, hall.width_m)
+    if (input.layout) plan.layout = normalizeLayout(input.layout, hall.width_m)
     if (input.background) {
-      planFields.background_url = input.background.url
-      planFields.background_opacity = Math.min(1, Math.max(0.1, Number(input.background.opacity) || 0.55))
+      plan.background_url = input.background.url
+      plan.background_opacity = Math.min(1, Math.max(0.1, Number(input.background.opacity) || 0.55))
     }
-    const { data: savedPlan, error: planErr } = await supabase
-      .from('exhibition_plans')
-      .upsert(planFields, { onConflict: 'exhibition_id' })
-      .select('id')
-      .maybeSingle()
-    if (planErr || !savedPlan) {
-      return { success: false, error: planErr?.message || tr(lang, 'تعذّر حفظ أبعاد القاعة وعناصرها', 'Couldn’t save the hall size and its elements') }
-    }
-    const planId: string = savedPlan.id
-
-    // 7. Sync booths:
-    // Determine which booths to delete (those in existingBooths not in new input and not booked)
-    const inputIds = new Set(booths.map(b => b.id).filter(Boolean))
-    const toDeleteIds = (existingBooths || [])
-      .map(b => b.id)
-      .filter(id => !inputIds.has(id) && !bookedBoothIds.has(id))
-
-    if (toDeleteIds.length > 0) {
-      const { error: delErr } = await supabase
-        .from('booths')
-        .delete()
-        .in('id', toDeleteIds)
-      if (delErr) {
-        // Booths referenced by old (cancelled or rejected) bookings can't be removed
-        return {
-          success: false,
-          error: tr(lang,
-            'بعض البوثات التي حذفتها لها حجوزات سابقة (ملغاة أو مرفوضة) فلا يمكن حذفها. أبقها واجعل حالتها «غير متاحة».',
-            'Some booths you removed have past (cancelled or rejected) bookings, so they can’t be deleted. Keep them and mark them unavailable instead.'),
-        }
-      }
-    }
-
-    // Upsert or insert booths
-    // Conversion scale: For UI/SVG rendering compatibility, width in pixels/units:
-    // We store width_m in width, height_m in height, position_x, position_y, size_sqm, price, rotation
-    for (const b of booths) {
-      const area = Math.round(b.width_m * b.height_m * 10) / 10
-      const boothRow = {
-        exhibition_id: exhibitionId,
-        plan_id: planId,
-        booth_number: b.booth_number.trim(),
-        size_sqm: b.size_sqm || area,
-        price: Number(b.price) || 0,
-        currency: 'SAR',
-        position_x: Number(b.x),
-        position_y: Number(b.y),
-        width: Number(b.width_m),
-        height: Number(b.height_m),
-        rotation: Number(b.rotation || 0),
-        operational_status: b.operational_status || 'operational',
-        amenities: b.name ? [b.name] : [],
-        open_sides: parseSides(b.open_sides)
-      }
-
-      const { error: boothErr } = b.id && existingBoothsMap.has(b.id)
-        ? await supabase.from('booths').update(boothRow).eq('id', b.id)
-        : await supabase.from('booths').insert(boothRow)
-      if (boothErr) {
-        return { success: false, error: tr(lang, `تعذّر حفظ البوث (${boothRow.booth_number}): ${boothErr.message}`, `Couldn’t save booth (${boothRow.booth_number}): ${boothErr.message}`) }
-      }
-    }
+    const rows = booths.map(b => ({
+      id: b.id && existingBoothsMap.has(b.id) ? b.id : null,
+      booth_number: b.booth_number.trim(),
+      size_sqm: b.size_sqm || Math.round(b.width_m * b.height_m * 10) / 10,
+      price: Number(b.price) || 0,
+      position_x: Number(b.x),
+      position_y: Number(b.y),
+      width: Number(b.width_m),
+      height: Number(b.height_m),
+      rotation: Number(b.rotation || 0),
+      operational_status: b.operational_status || 'operational',
+      amenities: b.name ? [b.name] : [],
+      open_sides: parseSides(b.open_sides),
+    }))
+    const saveErr = await savePlanAtomically(supabase, exhibitionId, plan, rows, lang)
+    if (saveErr) return { success: false, error: saveErr }
 
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)
@@ -358,66 +342,40 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
       }
     }
 
-    // 5. Mark the plan as list-based (no hall drawing)
-    const { error: planErr } = await supabase
-      .from('exhibition_plans')
-      .upsert({
-        exhibition_id: exhibitionId,
-        title: `بدون مخطط - ${exhibition.title || 'المعرض'}`,
-        plan_file_url: 'no_floorplan',
-        plan_mode: 'list',
-        width: 0,
-        height: 0,
-      }, { onConflict: 'exhibition_id' })
-    if (planErr) return { success: false, error: tr(lang, 'تعذّر حفظ إعدادات القائمة', 'Couldn’t save the list settings') }
-
-    // 6. Delete removed unbooked booths
-    const inputIds = new Set(booths.map(b => b.id).filter(Boolean))
-    const toDeleteIds = (existingBooths || [])
-      .map(b => b.id)
-      .filter(id => !inputIds.has(id) && !bookedBoothIds.has(id))
-
-    if (toDeleteIds.length > 0) {
-      const { error: delErr } = await supabase.from('booths').delete().in('id', toDeleteIds)
-      if (delErr) return { success: false, error: tr(lang, 'بعض البوثات التي حذفتها لها حجوزات سابقة (ملغاة أو مرفوضة) فلا يمكن حذفها. أبقها واجعل حالتها «غير متاحة».', 'Some booths you removed have past (cancelled or rejected) bookings, so they can’t be deleted. Keep them and mark them unavailable instead.') }
+    // 5. Save the list and all booths in one transaction (migration 021)
+    const plan = {
+      title: `بدون مخطط - ${exhibition.title || 'المعرض'}`,
+      plan_file_url: 'no_floorplan',
+      plan_mode: 'list',
+      width: 0,
+      height: 0,
     }
-
-    // 7. Upsert booths
-    for (const b of booths) {
+    const rows = booths.map(b => {
       const amenitiesList: string[] = []
       if (b.name && b.name.trim()) amenitiesList.push(b.name.trim())
       if (b.description && b.description.trim()) amenitiesList.push(b.description.trim())
       if (Array.isArray(b.amenities)) {
         b.amenities.forEach(a => {
-          if (a && typeof a === 'string' && !amenitiesList.includes(a)) {
-            amenitiesList.push(a)
-          }
+          if (a && typeof a === 'string' && !amenitiesList.includes(a)) amenitiesList.push(a)
         })
       }
-
-      const boothRow = {
-        exhibition_id: exhibitionId,
-        plan_id: null,
+      const side = Math.round(Math.sqrt(Number(b.size_sqm) || 9))
+      return {
+        id: b.id && existingBoothsMap.has(b.id) ? b.id : null,
         booth_number: b.booth_number.trim(),
         size_sqm: Number(b.size_sqm) || 9,
         price: Number(b.price) || 0,
-        currency: 'SAR',
         position_x: 0,
         position_y: 0,
-        width: Number(b.width_m) || Math.round(Math.sqrt(Number(b.size_sqm) || 9)),
-        height: Number(b.height_m) || Math.round(Math.sqrt(Number(b.size_sqm) || 9)),
+        width: Number(b.width_m) || side,
+        height: Number(b.height_m) || side,
         rotation: 0,
         operational_status: b.operational_status || 'operational',
-        amenities: amenitiesList
+        amenities: amenitiesList,
       }
-
-      const { error: rowErr } = b.id && existingBoothsMap.has(b.id)
-        ? await supabase.from('booths').update(boothRow).eq('id', b.id)
-        : await supabase.from('booths').insert(boothRow)
-      if (rowErr) {
-        return { success: false, error: rowErr.code === '23505' ? tr(lang, `رقم البوث (${boothRow.booth_number}) مكرر`, `Booth number (${boothRow.booth_number}) is repeated`) : tr(lang, `تعذّر حفظ البوث (${boothRow.booth_number})`, `Couldn’t save booth (${boothRow.booth_number})`) }
-      }
-    }
+    })
+    const saveErr = await savePlanAtomically(supabase, exhibitionId, plan, rows, lang)
+    if (saveErr) return { success: false, error: saveErr }
 
     refreshPublicExhibitions()
     revalidatePath(`/explore/${exhibitionId}`)

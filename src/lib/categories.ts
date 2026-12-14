@@ -119,10 +119,6 @@ export function normalizeCategoryName(rawCategory?: string | null): string {
 /**
  * Checks if a category name is one of the valid official categories
  */
-export function isValidExhibitionCategory(cat: string): boolean {
-  return EXHIBITION_CATEGORIES.some(c => c.name === cat) || cat === 'ثقافة'
-}
-
 /**
  * Validates that the chosen category does not severely conflict with the exhibition description
  */

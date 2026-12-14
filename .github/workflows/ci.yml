@@ -1,0 +1,27 @@
+name: checks
+
+# Runs on every push and pull request: types, unit tests, and the database rule tests.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Ubuntu runners come with PostgreSQL installed; the script starts its own throwaway server
+      - run: PG_BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)" npm run test:db

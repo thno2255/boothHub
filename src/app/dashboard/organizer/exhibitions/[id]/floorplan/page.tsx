@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import OrganizerBoothManager from '@/components/OrganizerBoothManager';
 import { getExhibitionFloorplanData } from '@/app/actions/floorplan';
-import { isUserExhibitionManager } from '@/app/actions/bookings';
+import { isUserExhibitionManager } from '@/lib/exhibition-access';
 import { ArrowRight } from 'lucide-react';
 
 export default async function OrganizerFloorplanPage({

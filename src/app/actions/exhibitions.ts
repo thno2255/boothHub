@@ -4,7 +4,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { emailBookingEvent, emailExhibitionSubmitted } from '@/lib/email'
-import { isUserExhibitionManager } from '@/app/actions/bookings'
+import { isUserExhibitionManager } from '@/lib/exhibition-access'
 import { getDeletedExhibitionIds, isExhibitionDeleted } from '@/lib/deleted-exhibitions'
 import { normalizeCR, todayInRiyadh } from '@/lib/validation'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
@@ -407,20 +407,6 @@ async function saveExhibitionCoverFile(
   } catch (err: any) {
     console.error('Error saving exhibition cover file:', err)
     return { success: false, error: err.message || tr(lang, 'فشل حفظ ومعالجة ملف الصورة', 'Could not process the image file') }
-  }
-}
-
-// Server action to upload cover image separately
-export async function uploadExhibitionCoverImage(formData: FormData): Promise<{ success: boolean; url?: string; error?: string }> {
-  const lang = await getLang()
-  try {
-    const file = formData.get('image') as File | null
-    if (!file || typeof file !== 'object' || file.size === 0) {
-      return { success: false, error: tr(lang, 'يرجى اختيار ملف صورة صالح', 'Please choose a valid image file') }
-    }
-    return await saveExhibitionCoverFile(file, undefined, undefined, lang)
-  } catch (err: any) {
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء رفع الصورة', 'Something went wrong while uploading the image') }
   }
 }
 

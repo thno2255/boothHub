@@ -40,6 +40,10 @@ export type PublishedExhibitionFilters = {
   search?: string
 }
 
+/** Columns a visitor may read (migration 021 grants only these to anon). Review notes stay private. */
+const PUBLIC_EXHIBITION_COLUMNS =
+  'id, organization_id, title, description, category, city, venue, start_date, end_date, booking_start_date, booking_end_date, cover_image_url, status, created_at, updated_at, organizer_name, admin_hidden, review_status, booking_management'
+
 export const getPublishedExhibitionRows = unstable_cache(
   async (filters: PublishedExhibitionFilters): Promise<any[]> => {
     const supabase = createPublicClient()
@@ -48,7 +52,7 @@ export const getPublishedExhibitionRows = unstable_cache(
     let query = supabase
       .from('exhibitions')
       .select(`
-        *,
+        ${PUBLIC_EXHIBITION_COLUMNS},
         organizations (name),
         booths (id, operational_status)
       `)
@@ -125,7 +129,7 @@ export const getPublishedExhibitionRow = unstable_cache(
       await supabase
         .from('exhibitions')
         .select(`
-          *,
+          ${PUBLIC_EXHIBITION_COLUMNS},
           organizations (name)
         `)
         .eq('id', id)

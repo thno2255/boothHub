@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { canExhibitorCancelConfirmed, isBookingClosed, todayInRiyadh } from '@/lib/exhibition-dates'
+import { normalizeCR, normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
+import { pageAlternates } from '@/lib/seo'
+import { cityLabel } from '@/lib/saudi-regions'
+import { categoryLabel } from '@/lib/categories'
+
+/** A date N days from today in Riyadh, as YYYY-MM-DD. */
+function inDays(n: number) {
+  const t = new Date(todayInRiyadh() + 'T12:00:00Z')
+  t.setUTCDate(t.getUTCDate() + n)
+  return t.toISOString().slice(0, 10)
+}
+
+describe('cancelling a confirmed booking (matches migration 019)', () => {
+  it('is allowed until 7 days before the start', () => {
+    expect(canExhibitorCancelConfirmed(inDays(30))).toBe(true)
+    expect(canExhibitorCancelConfirmed(inDays(7))).toBe(true)
+  })
+  it('closes 6 days before the start and after', () => {
+    expect(canExhibitorCancelConfirmed(inDays(6))).toBe(false)
+    expect(canExhibitorCancelConfirmed(inDays(0))).toBe(false)
+    expect(canExhibitorCancelConfirmed(inDays(-3))).toBe(false)
+  })
+})
+
+describe('booking window', () => {
+  it('closes on the first day of the exhibition', () => {
+    expect(isBookingClosed({ start_date: inDays(1) })).toBe(false)
+    expect(isBookingClosed({ start_date: inDays(0) })).toBe(true)
+  })
+  it('uses the Riyadh date, not the server date', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2027-01-01T22:30:00Z')) // already 2 January in Riyadh
+    expect(todayInRiyadh()).toBe('2027-01-02')
+  })
+  afterEach(() => vi.useRealTimers())
+})
+
+describe('where to go after login', () => {
+  it('keeps paths on this site', () => {
+    expect(safeNextPath('/dashboard/exhibitor/book?booth=1')).toBe('/dashboard/exhibitor/book?booth=1')
+  })
+  it('refuses other sites and tricks', () => {
+    for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', 'javascript:alert(1)', '/x\n', '', null, 42]) {
+      expect(safeNextPath(bad)).toBeNull()
+    }
+  })
+  it('never loops back to login or register', () => {
+    expect(safeNextPath('/login')).toBeNull()
+    expect(safeNextPath('/register?next=/x')).toBeNull()
+  })
+})
+
+describe('form input', () => {
+  it('reads Arabic digits', () => {
+    expect(normalizeDigits('٠٥٥١٢٣٤٥٦٧')).toBe('0551234567')
+  })
+  it('accepts every common way of writing a Saudi mobile', () => {
+    for (const v of ['0551234567', '551234567', '966551234567', '00966551234567', '+966 055 123 4567', '٠٥٥١٢٣٤٥٦٧']) {
+      expect(normalizeSaudiMobile(v)).toBe('+966551234567')
+    }
+  })
+  it('rejects numbers that are not Saudi mobiles', () => {
+    for (const v of ['0111234567', '05512345', '+14155551234', 'abc']) expect(normalizeSaudiMobile(v)).toBeNull()
+  })
+  it('needs 10 digits for a commercial registration', () => {
+    expect(normalizeCR('١٠١٠١٢٣٤٥٦')).toBe('1010123456')
+    expect(normalizeCR('12345')).toBeNull()
+  })
+})
+
+describe('search engine links', () => {
+  it('points each page at its Arabic and English versions', () => {
+    expect(pageAlternates('/about', 'ar')).toEqual({ canonical: '/about', languages: { ar: '/about', en: '/en/about', 'x-default': '/about' } })
+    expect(pageAlternates('/about', 'en').canonical).toBe('/en/about')
+  })
+  it('maps the home page to / and /en', () => {
+    expect(pageAlternates('/', 'en')).toEqual({ canonical: '/en', languages: { ar: '/', en: '/en', 'x-default': '/' } })
+  })
+})
+
+describe('English names on public pages', () => {
+  it('translates known cities, regions and categories', () => {
+    expect(cityLabel('بريدة', 'en')).toBe('Buraydah')
+    expect(cityLabel('القصيم', 'en')).toBe('Qassim')
+    expect(categoryLabel('تقنية', 'en')).toBe('Technology')
+  })
+  it('keeps the stored name in Arabic, or when no translation exists', () => {
+    expect(cityLabel('بريدة', 'ar')).toBe('بريدة')
+    expect(cityLabel('قرية صغيرة', 'en')).toBe('قرية صغيرة')
+  })
+})

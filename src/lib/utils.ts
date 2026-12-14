@@ -1,10 +1,4 @@
-import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
 import { normalizeDigits, normalizeSaudiMobile } from "@/lib/validation"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
 
 export function formatSaudiPhoneNumber(phone: string): string {
   const normalized = normalizeSaudiMobile(phone)

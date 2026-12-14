@@ -247,36 +247,6 @@ export const SAUDI_REGIONS: SaudiRegion[] = [
   },
 ];
 
-/**
- * قائمة المدن الأكثر طلباً لعرضها في مقدمة القوائم السريعة
- */
-export const POPULAR_CITIES = [
-  'الرياض',
-  'جدة',
-  'بريدة',
-  'الدمام',
-  'مكة المكرمة',
-  'المدينة المنورة',
-  'الخبر',
-  'الأحساء',
-  'عنيزة',
-  'أبها',
-  'تبوك',
-  'حائل',
-  'جازان',
-  'نجران',
-  'سكاكا',
-  'عرعر',
-  'الباحة',
-];
-
-/**
- * قائمة فريدة لجميع المدن مرتبة أبجدياً
- */
-export const ALL_SAUDI_CITIES: string[] = Array.from(
-  new Set(SAUDI_REGIONS.flatMap((region) => region.cities))
-).sort((a, b) => a.localeCompare(b, 'ar'));
-
 /** English names for the explore filter. Stored values stay Arabic. */
 export const REGION_EN: Record<string, string> = {
   qassim: 'Qassim', riyadh: 'Riyadh', makkah: 'Makkah', eastern: 'Eastern Province', madinah: 'Madinah',

@@ -1,0 +1,16 @@
+# Account and booking permissions (migrations 017–018)
+EX2=20000000-0000-0000-0000-000000000002   # published, managed by the platform
+as_exhibitor "exhibitor can't change own email" "update profiles set email='victim@x.com' where id='$A' returning email;" "exhibitor@t.test"
+as_exhibitor "exhibitor can't make himself an organizer" "update profiles set account_type='organizer' where id='$A' returning account_type;" "exhibitor"
+as_organizer "organizer can't decide a platform-managed booking" "update bookings set status='confirmed' where booking_reference='R2' returning status; select 'none';" "none"
+as_organizer "organizer can't switch management after publishing" "update exhibitions set booking_management='organizer' where id='$EX2' returning 'DONE';" "ERROR"
+as_exhibitor "exhibitor can't create an organization directly" "insert into organizations(name,contact_email) values ('x','owner@t.test') returning 'DONE';" "row-level security"
+as_exhibitor "no upload into another user's folder" "insert into storage.objects(bucket_id,name) values ('exhibitions','$C/x.png') returning 'DONE';" "row-level security"
+as_exhibitor "exhibitor edits name and phone" "update profiles set full_name='New', phone='0500' where id='$A' returning full_name||' '||email||' '||account_type;" "New exhibitor@t.test exhibitor"
+as_organizer "organizer confirms own-managed booking" "update bookings set status='confirmed' where booking_reference='R1' returning status;" "confirmed"
+as_organizer "organizer changes management on a draft" "update exhibitions set booking_management='platform' where id='20000000-0000-0000-0000-000000000003' returning booking_management;" "platform"
+as_admin "admin confirms a platform-managed booking" "update bookings set status='confirmed' where booking_reference='R2' returning status;" "confirmed"
+as_exhibitor "exhibitor uploads into own folder" "insert into storage.objects(bucket_id,name) values ('exhibitions','$A/x.png') returning 'OK';" "OK"
+as_exhibitor "exhibitor cancels own pending request" "update bookings set status='cancelled' where booking_reference='R1' returning status;" "cancelled"
+check "new organizer gets a first organization" authenticated "$N" n@t.test "select (secure_provision_organizer_organization('New Org','05'))->>'is_new';" "true"
+as_other "exhibitor can't see another exhibitor's bookings" "select count(*) from bookings;" "0"
