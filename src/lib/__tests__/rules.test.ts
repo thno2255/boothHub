@@ -46,6 +46,14 @@ describe('where to go after login', () => {
       expect(safeNextPath(bad)).toBeNull()
     }
   })
+  it('whatever it keeps stays on this site', () => {
+    for (const p of ['/\\/evil.test', '/\t/evil.test', '/%2F%2Fevil.test', '/%5C%5Cevil.test', '/@evil.test', '/.//evil.test', '/\u3000/evil.test']) {
+      const kept = safeNextPath(p)
+      if (kept === null) continue
+      expect(new URL(kept, 'https://boothhub-sa.com/login').host).toBe('boothhub-sa.com')
+      expect(new URL('https://boothhub-sa.com' + kept).host).toBe('boothhub-sa.com')
+    }
+  })
   it('never loops back to login or register', () => {
     expect(safeNextPath('/login')).toBeNull()
     expect(safeNextPath('/register?next=/x')).toBeNull()
