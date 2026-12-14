@@ -5,7 +5,7 @@ import { X, Loader2, AlertCircle, CheckCircle2, MapPin, Edit3, Trash2 } from 'lu
 import { Exhibition, updateExhibition } from '@/app/actions/exhibitions';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, normalizeCategoryName, checkCategoryDescriptionConflict, categoryLabel } from '@/lib/categories';
-import ImageUploadArea from '@/components/ImageUploadArea';
+import ImageUploadArea from '@/components/forms/ImageUploadArea';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 

@@ -19,15 +19,15 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createExhibition, updateExhibition, resubmitExhibitionDocuments } from '@/app/actions/exhibitions';
-import { todayInRiyadh } from '@/lib/validation';
-import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields';
+import { todayInRiyadh } from '@/lib/exhibition-dates';
+import ExhibitionDocumentsFields from '@/components/exhibitions/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict, categoryLabel } from '@/lib/categories';
-import HallDesigner from '@/components/HallDesigner';
+import HallDesigner from '@/components/hall/HallDesigner';
 import { normalizeLayout } from '@/lib/hall-layout';
-import BoothsListEditor from '@/components/BoothsListEditor';
-import ImageUploadArea from '@/components/ImageUploadArea';
+import BoothsListEditor from '@/components/hall/BoothsListEditor';
+import ImageUploadArea from '@/components/forms/ImageUploadArea';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 

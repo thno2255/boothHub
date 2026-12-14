@@ -9,12 +9,12 @@ import { BOOKING_STATUS, formatDate, formatDateTime, formatSAR, statusLabel } fr
 import { getLang } from '@/lib/lang-server';
 import { dirOf, localePath, tr } from '@/lib/i18n';
 import { StatusBadge } from '@/components/admin/AdminUI';
-import CancelBookingButton from '@/components/ExhibitorBookingActions';
+import CancelBookingButton from '@/components/bookings/ExhibitorBookingActions';
 import { canExhibitorCancelConfirmed } from '@/lib/exhibition-dates';
-import ThemeToggle from '@/components/ThemeToggle';
-import LanguageSwitch from '@/components/LanguageSwitch';
+import ThemeToggle from '@/components/layout/ThemeToggle';
+import LanguageSwitch from '@/components/layout/LanguageSwitch';
 import { notificationText } from '@/lib/notification-text';
-import BoothLocatorButton from '@/components/BoothLocatorButton';
+import BoothLocatorButton from '@/components/hall/BoothLocatorButton';
 
 export const dynamic = 'force-dynamic';
 

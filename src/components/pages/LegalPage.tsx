@@ -1,8 +1,8 @@
 import { pageAlternates } from '@/lib/seo'
 import Link from 'next/link'
 import { FileText, MessageSquare, ShieldCheck } from 'lucide-react'
-import Navbar from '@/components/Navbar'
-import Footer from '@/components/Footer'
+import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
 import { legalDoc, UPDATED, type LegalItem } from '@/content/legal'
 import { dirOf, fmtDate, localePath, tr, type Lang } from '@/lib/i18n'
 

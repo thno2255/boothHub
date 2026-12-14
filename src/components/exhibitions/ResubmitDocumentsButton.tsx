@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Loader2, X } from 'lucide-react'
 import { resubmitExhibitionDocuments } from '@/app/actions/exhibitions'
-import ExhibitionDocumentsFields from '@/components/ExhibitionDocumentsFields'
+import ExhibitionDocumentsFields from '@/components/exhibitions/ExhibitionDocumentsFields'
 import { dirOf, tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 

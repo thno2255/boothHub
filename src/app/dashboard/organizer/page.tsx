@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getOrganizerExhibitions } from '@/app/actions/exhibitions';
 import { getOrganizerBookings, getOrganizerBooths } from '@/app/actions/bookings';
-import OrganizerDashboardClient from '@/components/OrganizerDashboardClient';
+import OrganizerDashboardClient from '@/components/organizer/OrganizerDashboardClient';
 import { redirect } from 'next/navigation';
 
 export default async function OrganizerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {

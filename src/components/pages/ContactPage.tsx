@@ -1,7 +1,7 @@
 import { Mail, MessageCircle, Clock } from 'lucide-react'
-import Navbar from '@/components/Navbar'
-import Footer from '@/components/Footer'
-import ContactForm from '@/components/ContactForm'
+import Navbar from '@/components/layout/Navbar'
+import Footer from '@/components/layout/Footer'
+import ContactForm from '@/components/forms/ContactForm'
 
 import { tr, type Lang } from '@/lib/i18n'
 

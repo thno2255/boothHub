@@ -13,10 +13,10 @@ import {
 import { dirOf, tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 import dynamic from 'next/dynamic'
-import type { PlanImportResult } from '@/components/PlanImageImport'
+import type { PlanImportResult } from '@/components/hall/PlanImageImport'
 
 // The plan reader (and its text-reading engine) loads only when the organizer opens it
-const PlanImageImport = dynamic(() => import('@/components/PlanImageImport'), { ssr: false })
+const PlanImageImport = dynamic(() => import('@/components/hall/PlanImageImport'), { ssr: false })
 
 type Sel = { kind: 'booth' | 'aisle' | 'service' | 'opening'; id: string } | null
 type Tool = 'select' | 'booth' | 'aisle' | 'opening' | `service:${ServiceType}`

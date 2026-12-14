@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { Store, Layers, CalendarCheck2, MapPin, Calendar, Eye, MoreVertical, Trash2, EyeOff, Edit3} from 'lucide-react';
 import { dirOf, localePath } from '@/lib/i18n';
 import { getExhibitionImage } from '@/lib/utils';
-import CreateExhibitionModal from '@/components/CreateExhibitionModal';
-import ResubmitDocumentsButton from '@/components/ResubmitDocumentsButton';
+import CreateExhibitionModal from '@/components/exhibitions/CreateExhibitionModal';
+import ResubmitDocumentsButton from '@/components/exhibitions/ResubmitDocumentsButton';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
 
 export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {

@@ -1,6 +1,6 @@
 'use client'
 
-import DocumentField from '@/components/DocumentField'
+import DocumentField from '@/components/forms/DocumentField'
 import { tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 

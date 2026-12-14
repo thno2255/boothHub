@@ -103,35 +103,7 @@ export function parseBoothText(text: string): Omit<ReadBooth, 'box'> | null {
   return out
 }
 
-const center = (w: Word) => ({ x: (w.x0 + w.x1) / 2, y: (w.y0 + w.y1) / 2 })
-const inside = (p: { x: number; y: number }, b: Box) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h
 
-/** Words in reading order: lines top to bottom, words left to right. */
-function readingOrder(words: Word[]): string {
-  const sorted = [...words].sort((a, b) => {
-    const ha = a.y1 - a.y0
-    return Math.abs(center(a).y - center(b).y) > ha * 0.6 ? center(a).y - center(b).y : a.x0 - b.x0
-  })
-  return sorted.map(w => w.text).join(' ')
-}
-
-/**
- * Booths from boxes and words. Boxes without a readable number are left out (a stage or a
- * corridor drawn as a room); the same number twice keeps the first.
- */
-export function boothsFromBoxes(boxes: Box[], words: Word[]): ReadBooth[] {
-  const seen = new Set<string>()
-  const out: ReadBooth[] = []
-  for (const box of boxes) {
-    const mine = words.filter(w => inside(center(w), box))
-    if (!mine.length) continue
-    const parsed = parseBoothText(readingOrder(mine))
-    if (!parsed || seen.has(parsed.booth_number.toUpperCase())) continue
-    seen.add(parsed.booth_number.toUpperCase())
-    out.push({ ...parsed, box })
-  }
-  return out
-}
 
 /** Without boxes (a table or a list in the image): one booth per text line. */
 export function boothsFromLines(lines: string[]): ReadBooth[] {

@@ -7,7 +7,7 @@ import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
 import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
-import HallPreviewButton from '@/components/HallPreviewButton'
+import HallPreviewButton from '@/components/hall/HallPreviewButton'
 
 type Props = { params: Promise<{ id: string }> }
 

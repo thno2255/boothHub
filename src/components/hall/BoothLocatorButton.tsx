@@ -8,7 +8,7 @@ import { getHallScene, type HallScene } from '@/app/actions/floorplan'
 import { dirOf, tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 
-const Hall3D = dynamic(() => import('@/components/Hall3D'), {
+const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-[#0868E9]" /></div>,
 })

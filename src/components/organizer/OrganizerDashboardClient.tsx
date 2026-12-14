@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { LayoutDashboard, Store, Layers, CalendarCheck2, Users, BarChart3, Bell, Settings, LogOut, CheckCircle2, Clock, AlertCircle, Check, X, Loader2, Menu, TrendingUp, DollarSign, PackageCheck, AlertTriangle, Trash2, EyeOff, MessageCircle} from 'lucide-react';
 import { signOut } from '@/app/actions/auth';
 import { dirOf, localePath} from '@/lib/i18n';
-import ThemeToggle from '@/components/ThemeToggle';
-import LanguageSwitch from '@/components/LanguageSwitch';
-import BookingDocumentLinks from '@/components/BookingDocumentLinks';
+import ThemeToggle from '@/components/layout/ThemeToggle';
+import LanguageSwitch from '@/components/layout/LanguageSwitch';
+import BookingDocumentLinks from '@/components/bookings/BookingDocumentLinks';
 import dynamic from 'next/dynamic';
 import OverviewTab from '@/components/organizer/OverviewTab';
 import ExhibitionsTab from '@/components/organizer/ExhibitionsTab';
@@ -20,9 +20,9 @@ import SettingsTab from '@/components/organizer/SettingsTab';
 import { useOrganizerDashboard, type OrganizerDashboardClientProps, type TabType } from '@/components/organizer/useOrganizerDashboard';
 
 // Rarely opened, so they load only when shown
-const CreateExhibitionModal = dynamic(() => import('@/components/CreateExhibitionModal'));
-const EditExhibitionModal = dynamic(() => import('@/components/EditExhibitionModal'));
-const OrganizerAIAssistant = dynamic(() => import('@/components/OrganizerAIAssistant'));
+const CreateExhibitionModal = dynamic(() => import('@/components/exhibitions/CreateExhibitionModal'));
+const EditExhibitionModal = dynamic(() => import('@/components/exhibitions/EditExhibitionModal'));
+const OrganizerAIAssistant = dynamic(() => import('@/components/organizer/OrganizerAIAssistant'));
 
 export default function OrganizerDashboardClient(props: OrganizerDashboardClientProps) {
   const ctx = useOrganizerDashboard(props);

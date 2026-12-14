@@ -1,7 +1,7 @@
 import { getLang } from '@/lib/lang-server'
 import { LangProvider } from '@/lib/use-lang'
 import { dirOf } from '@/lib/i18n'
-import HtmlLangSync from '@/components/HtmlLangSync'
+import HtmlLangSync from '@/components/layout/HtmlLangSync'
 
 /** Wraps dashboards/admin in the visitor's chosen language and direction. */
 export default async function LangShell({ children }: { children: React.ReactNode }) {

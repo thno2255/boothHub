@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import type { Metadata, Viewport } from "next";
 import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
@@ -6,10 +7,9 @@ import "./globals.css";
 const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["300", "400", "500", "600", "700"], display: "swap", variable: "--font-plex" });
 const alexandria = Alexandria({ subsets: ["arabic", "latin"], display: "swap", variable: "--font-display" });
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://boothhub-sa.com";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE),
+  metadataBase: new URL(SITE_URL),
   title: { default: "بوث هب | احجز بوثك في المعارض السعودية", template: "%s | بوث هب" },
   description: "منصة سعودية لحجز بوثات المعارض: تصفّح المعارض، واختر بوثك من مخطط القاعة، وتابع طلبك. وللمنظمين: انشر معرضك واستقبل طلبات الحجز.",
   openGraph: {

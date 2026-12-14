@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/site-url'
 import { createAdminClient } from '@/lib/supabase/server'
 
 /**
@@ -7,7 +8,6 @@ import { createAdminClient } from '@/lib/supabase/server'
  */
 
 const FROM = process.env.EMAIL_FROM || 'بوث هب <noreply@boothhub-sa.com>'
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://boothhub-sa.com').replace(/\/$/, '')
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
 
@@ -34,9 +34,9 @@ function block(dir: 'rtl' | 'ltr', heading: string, lines: string[], cta?: { lab
 }
 
 function render({ heading, lines, cta, en }: Mail) {
-  const ar = block('rtl', heading, lines, cta && { label: cta.label, href: `${SITE}${cta.path}` })
+  const ar = block('rtl', heading, lines, cta && { label: cta.label, href: `${SITE_URL}${cta.path}` })
   const english = en
-    ? `<hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0">${block('ltr', en.heading, en.lines, cta && en.cta ? { label: en.cta, href: `${SITE}${enPath(cta.path)}` } : undefined)}`
+    ? `<hr style="border:none;border-top:1px solid #E2E8F0;margin:24px 0">${block('ltr', en.heading, en.lines, cta && en.cta ? { label: en.cta, href: `${SITE_URL}${enPath(cta.path)}` } : undefined)}`
     : ''
   return `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#F4F8FE">
 <div style="font-family:'IBM Plex Sans Arabic',Tahoma,Arial,sans-serif;padding:28px 14px">
@@ -44,7 +44,7 @@ function render({ heading, lines, cta, en }: Mail) {
     <p style="margin:0 0 18px;font-size:18px;font-weight:bold;color:#0868E9;text-align:right">بوث هب <span style="color:#94A3B8;font-weight:normal;font-size:14px">· Booth Hub</span></p>
     ${ar}${english}
   </div>
-  <p style="max-width:520px;margin:14px auto 0;color:#94A3B8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأن لديك حساباً في بوث هب · You received this email because you have a Booth Hub account · <a href="${SITE}" style="color:#94A3B8">boothhub-sa.com</a></p>
+  <p style="max-width:520px;margin:14px auto 0;color:#94A3B8;font-size:12px;text-align:center">وصلتك هذه الرسالة لأن لديك حساباً في بوث هب · You received this email because you have a Booth Hub account · <a href="${SITE_URL}" style="color:#94A3B8">boothhub-sa.com</a></p>
 </div></body></html>`
 }
 
@@ -66,8 +66,8 @@ export async function sendEmail(mail: Mail): Promise<boolean> {
         subject: mail.en?.subject ? `${mail.subject} | ${mail.en.subject}` : mail.subject,
         html: render(mail),
         text: [
-          mail.heading, ...mail.lines, mail.cta ? `${mail.cta.label}: ${SITE}${mail.cta.path}` : '',
-          ...(mail.en ? ['———', mail.en.heading, ...mail.en.lines, mail.cta && mail.en.cta ? `${mail.en.cta}: ${SITE}${enPath(mail.cta.path)}` : ''] : []),
+          mail.heading, ...mail.lines, mail.cta ? `${mail.cta.label}: ${SITE_URL}${mail.cta.path}` : '',
+          ...(mail.en ? ['———', mail.en.heading, ...mail.en.lines, mail.cta && mail.en.cta ? `${mail.en.cta}: ${SITE_URL}${enPath(mail.cta.path)}` : ''] : []),
         ].filter(Boolean).join('\n\n'),
         ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
       }),

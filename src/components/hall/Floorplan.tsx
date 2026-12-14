@@ -22,14 +22,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { getHallScene, type HallScene } from '@/app/actions/floorplan';
-import DocumentField from '@/components/DocumentField';
+import DocumentField from '@/components/forms/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
 import { createClient } from '@/lib/supabase/client';
 import { dirOf, fmtSAR, localePath, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 
 // three.js only loads when the visitor opens the 3D view
-const Hall3D = dynamic(() => import('@/components/Hall3D'), {
+const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-primary" /></div>,
 });

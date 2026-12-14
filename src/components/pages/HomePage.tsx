@@ -1,9 +1,9 @@
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import HeroSection from "@/components/HeroSection";
-import FeaturedExhibitions from "@/components/FeaturedExhibitions";
-import CTASection from "@/components/CTASection";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import HeroSection from "@/components/home/HeroSection";
+import FeaturedExhibitions from "@/components/home/FeaturedExhibitions";
+import CTASection from "@/components/home/CTASection";
 import { ArrowLeft, Calendar, MapPin, Store, LayoutDashboard, MousePointerClick, BarChart3, Sparkles } from "lucide-react";
 import { getExhibitions } from "@/app/actions/exhibitions";
 

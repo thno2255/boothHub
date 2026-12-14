@@ -2,14 +2,14 @@
 
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import type { PlanImportResult } from '@/components/PlanImageImport';
+import type { PlanImportResult } from '@/components/hall/PlanImageImport';
 import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2, ScanSearch, ImageIcon } from 'lucide-react';
 import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 
 // The plan reader (and its text-reading engine) loads only when the organizer opens it
-const PlanImageImport = dynamic(() => import('@/components/PlanImageImport'), { ssr: false });
+const PlanImageImport = dynamic(() => import('@/components/hall/PlanImageImport'), { ssr: false });
 
 interface BoothsListEditorProps {
   exhibitionId: string;

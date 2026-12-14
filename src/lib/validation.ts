@@ -47,7 +47,3 @@ export function safeNextPath(v: unknown): string | null {
   return s
 }
 
-/** ISO dates (YYYY-MM-DD) compare correctly as strings. */
-export function todayInRiyadh(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date())
-}

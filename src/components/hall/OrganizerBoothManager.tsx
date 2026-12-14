@@ -7,12 +7,12 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
 // three.js loads only when the organizer opens the 3D preview
-const Hall3D = dynamic(() => import('@/components/Hall3D'), {
+const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
   ssr: false,
   loading: () => <div className="flex h-full items-center justify-center"><Loader2 size={28} className="animate-spin text-[#0868E9]" /></div>,
 });
-import HallDesigner from '@/components/HallDesigner';
-import BoothsListEditor from '@/components/BoothsListEditor';
+import HallDesigner from '@/components/hall/HallDesigner';
+import BoothsListEditor from '@/components/hall/BoothsListEditor';
 import { HallDimensions, BoothInput, SimpleBoothInput, registerExhibitionPlanMode } from '@/app/actions/floorplan';
 import { parseSides, type HallLayout, type HallBooth } from '@/lib/hall-layout';
 import { dirOf, tr } from '@/lib/i18n';

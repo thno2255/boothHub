@@ -1,7 +1,7 @@
 "use client"
 import { useState } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
 import Link from 'next/link';
 import { Sparkles, Send, Bot, User, ArrowLeft, Store, MapPin, Loader2, Compass, LayoutDashboard } from 'lucide-react';
 import { SAUDI_REGIONS } from '@/lib/saudi-regions';

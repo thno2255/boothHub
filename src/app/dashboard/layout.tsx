@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import LangShell from '@/components/LangShell'
+import LangShell from '@/components/layout/LangShell'
 import { getLang } from '@/lib/lang-server'
 
 // Personal dashboards are never indexed by search engines

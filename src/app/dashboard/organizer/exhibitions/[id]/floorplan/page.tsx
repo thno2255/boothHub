@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import OrganizerBoothManager from '@/components/OrganizerBoothManager';
+import OrganizerBoothManager from '@/components/hall/OrganizerBoothManager';
 import { getExhibitionFloorplanData } from '@/app/actions/floorplan';
 import { isUserExhibitionManager } from '@/lib/exhibition-access';
 import { ArrowRight } from 'lucide-react';

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ArrowRight, CalendarDays, MapPin } from 'lucide-react'
-import Floorplan from '@/components/Floorplan'
+import Floorplan from '@/components/hall/Floorplan'
 import { getExhibitionById } from '@/app/actions/exhibitions'
 import { createClient } from '@/lib/supabase/server'
 import { isBookingClosed } from '@/lib/exhibition-dates'
