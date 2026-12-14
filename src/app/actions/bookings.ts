@@ -45,6 +45,8 @@ export type BoothData = {
   hallHeight?: number
   hasFloorplan?: boolean
   openSides?: string[]
+  /** Booth-list exhibitions: the hall plan image the organizer uploaded, shown above the list */
+  planImageUrl?: string
 }
 
 export type BookingRecord = {
@@ -170,7 +172,8 @@ export async function getExhibitionBooths(exhibitionId: string): Promise<BoothDa
         hallWidth,
         hallHeight,
         hasFloorplan,
-        openSides: Array.isArray(b.open_sides) ? b.open_sides : undefined
+        openSides: Array.isArray(b.open_sides) ? b.open_sides : undefined,
+        planImageUrl: !hasFloorplan && plan?.background_url ? String(plan.background_url) : undefined,
       }
     })
   } catch (err) {

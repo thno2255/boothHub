@@ -947,6 +947,33 @@ export default function Floorplan({
         /* MODE 2: PROFESSIONAL BOOTHS LIST (EXHIBITION WITHOUT FLOORPLAN)        */
         /* ══════════════════════════════════════════════════════════════════════ */
         <div className="space-y-6">
+          {/* The organizer's plan image, and a quick booth picker beside it */}
+          {booths[0]?.planImageUrl && (
+            <div className="bg-white border border-border rounded-2xl p-3 sm:p-4 shadow-sm">
+              <a href={booths[0].planImageUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl bg-secondary-bg" title={tr(lang, 'فتح المخطط بحجمه الكامل', 'Open the plan full size')}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={booths[0].planImageUrl} alt={tr(lang, 'مخطط المعرض', 'Exhibition plan')} className="mx-auto max-h-[520px] w-auto object-contain" loading="lazy" />
+              </a>
+              <p className="mt-2 text-center text-[11px] text-gray-500">{tr(lang, 'اضغط على المخطط لتكبيره. أرقام البوثات في المخطط هي نفسها في القائمة.', 'Tap the plan to enlarge it. Booth numbers on the plan match the list.')}</p>
+            </div>
+          )}
+          {!bookingClosed && booths.some(b => b.status === 'available') && (
+            <label className="bg-white border border-border rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center gap-3">
+              <span className="text-sm font-bold text-primary-dark shrink-0">{tr(lang, 'اختر البوث:', 'Choose a booth:')}</span>
+              <select
+                className="flex-1 rounded-xl border border-border bg-secondary-bg px-3 py-2.5 text-sm focus:outline-none focus:border-primary"
+                value=""
+                onChange={e => { const b = booths.find(x => x.id === e.target.value); if (b) handleStartBooking(b); }}
+              >
+                <option value="">{tr(lang, '— البوثات المتاحة —', '— Available booths —')}</option>
+                {booths.filter(b => b.status === 'available').map(b => (
+                  <option key={b.id} value={b.id}>
+                    {tr(lang, 'بوث', 'Booth')} {b.number}{b.size_sqm ? ` · ${b.size_sqm} ${tr(lang, 'م²', 'm²')}` : ''}{b.price ? ` · ${b.price.toLocaleString(lang === 'en' ? 'en-US' : 'ar-SA')} ${tr(lang, 'ريال', 'SAR')}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {/* Controls Bar: Search & Status Filters */}
           <div className="bg-white border border-border rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             {/* Filter Tabs */}

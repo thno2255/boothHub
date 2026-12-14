@@ -1,10 +1,15 @@
 "use client"
 
 import { useState, useMemo } from 'react';
-import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import type { PlanImportResult } from '@/components/PlanImageImport';
+import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2, ScanSearch, ImageIcon } from 'lucide-react';
 import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
+
+// The plan reader (and its text-reading engine) loads only when the organizer opens it
+const PlanImageImport = dynamic(() => import('@/components/PlanImageImport'), { ssr: false });
 
 interface BoothsListEditorProps {
   exhibitionId: string;
@@ -15,6 +20,10 @@ interface BoothsListEditorProps {
   onSaved?: () => void;
   onCancel?: () => void;
   onSwitchToFloorplan?: () => void;
+  /** Plan image shown to customers above the list */
+  initialPlanImageUrl?: string | null;
+  /** Open the "read booths from a plan image" window straight away */
+  autoOpenImport?: boolean;
 }
 
 export default function BoothsListEditor({
@@ -25,7 +34,9 @@ export default function BoothsListEditor({
   bookingStatusMap = {},
   onSaved,
   onCancel,
-  onSwitchToFloorplan
+  onSwitchToFloorplan,
+  initialPlanImageUrl = null,
+  autoOpenImport = false,
 }: BoothsListEditorProps) {
   const lang = useLang();
   const L = (ar: string, en: string) => tr(lang, ar, en);
@@ -68,6 +79,10 @@ export default function BoothsListEditor({
   const [bulkArea, setBulkArea] = useState(12);
   const [bulkPrice, setBulkPrice] = useState(5000);
   const [bulkCategory, setBulkCategory] = useState(() => L('جناح قياسي', 'Standard booth'));
+
+  // Plan image shown to customers, and the window that reads booths from it
+  const [planImageUrl, setPlanImageUrl] = useState<string | null>(initialPlanImageUrl);
+  const [showImport, setShowImport] = useState(autoOpenImport);
 
   // Feedback States
   const [saving, setSaving] = useState(false);
@@ -238,6 +253,32 @@ export default function BoothsListEditor({
     setTimeout(() => setSuccessMsg(null), 3000);
   };
 
+  // Booths read from a plan image: same number updates its size and price (unless booked), new numbers are added
+  const handleImported = (result: PlanImportResult) => {
+    setShowImport(false);
+    setPlanImageUrl(result.imageUrl);
+    let added = 0, updated = 0;
+    setBooths(prev => {
+      // Starter examples that were never saved make way for the real booths
+      const base = prev.some(b => b.id) ? [...prev] : [];
+      const index = new Map(base.map((b, i) => [b.booth_number.trim().toUpperCase(), i]));
+      for (const r of result.booths) {
+        const i = index.get(r.booth_number.toUpperCase());
+        if (i !== undefined) {
+          const cur = base[i];
+          const locked = cur.id && (bookedSet.has(cur.id) || bookingStatusMap[cur.id]);
+          if (!locked) { base[i] = { ...cur, size_sqm: r.size_sqm, price: r.price, width_m: r.width_m, height_m: r.height_m }; updated++; }
+        } else {
+          base.push({ booth_number: r.booth_number, name: '', size_sqm: r.size_sqm, price: r.price, width_m: r.width_m, height_m: r.height_m, description: '', operational_status: 'operational' });
+          added++;
+        }
+      }
+      return base;
+    });
+    setErrorMsg(null);
+    setTimeout(() => setSuccessMsg(L(`تمت إضافة البوثات من المخطط (${added} جديد، ${updated} محدّث). راجعها ثم اضغط «حفظ ونشر البوثات».`, `Booths added from the plan (${added} new, ${updated} updated). Review them, then press "Save and publish booths".`)), 0);
+  };
+
   // Save All to Server
   const handleSaveToServer = async () => {
     setSaving(true);
@@ -247,7 +288,8 @@ export default function BoothsListEditor({
     try {
       const res = await saveExhibitionBoothsList({
         exhibitionId,
-        booths
+        booths,
+        planImageUrl,
       });
 
       if (!res.success) {
@@ -336,6 +378,15 @@ export default function BoothsListEditor({
           )}
 
           <button
+            onClick={() => setShowImport(true)}
+            type="button"
+            className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF5FF] hover:bg-[#0868E9]/10 text-[#0868E9] rounded-xl text-xs font-bold transition-all border border-[#0868E9]/20"
+          >
+            <ScanSearch size={14} />
+            <span>{L('اقرأ من صورة المخطط', 'Read from plan image')}</span>
+          </button>
+
+          <button
             onClick={() => setShowBulkModal(true)}
             type="button"
             className="flex items-center gap-1.5 px-3 py-2 bg-[#EDF5FF] hover:bg-[#0868E9]/10 text-[#0868E9] rounded-xl text-xs font-bold transition-all border border-[#0868E9]/20"
@@ -397,6 +448,23 @@ export default function BoothsListEditor({
             <X size={14} />
           </button>
         </div>
+      )}
+
+      {/* Plan image shown to customers above the booth list */}
+      {planImageUrl && (
+        <div className="mx-4 sm:mx-6 mt-3 flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={planImageUrl} alt="" className="h-12 w-20 rounded-lg object-cover ring-1 ring-slate-200" />
+          <div className="min-w-0 flex-1 text-xs">
+            <p className="font-bold text-[#102E70] flex items-center gap-1"><ImageIcon size={13} className="text-[#0868E9]" />{L('صورة المخطط تظهر للعملاء فوق القائمة', 'Customers see this plan image above the list')}</p>
+            <p className="text-[#65789A]">{L('تُحفظ مع «حفظ ونشر البوثات».', 'Saved with "Save and publish booths".')}</p>
+          </div>
+          <a href={planImageUrl} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-[#0868E9]">{L('عرض', 'View')}</a>
+          <button type="button" onClick={() => setPlanImageUrl(null)} className="text-xs font-bold text-red-600">{L('إزالة', 'Remove')}</button>
+        </div>
+      )}
+      {showImport && (
+        <PlanImageImport exhibitionId={exhibitionId} target="list" onDone={handleImported} onClose={() => setShowImport(false)} />
       )}
 
       {/* Stats Summary Bar */}

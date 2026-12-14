@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from 'react';
-import { Layers, LayoutList, ArrowRight, Store, Sparkles, X, Loader2 } from 'lucide-react';
+import { Layers, LayoutList, ArrowRight, Store, Sparkles, X, Loader2, ScanSearch } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -80,6 +80,15 @@ export default function OrganizerBoothManager({
     operational_status: b.operational_status || 'operational'
   }));
 
+  // Which of the three ways is on: a list with a plan image counts as "list from plan image"
+  const [importNonce, setImportNonce] = useState(0);
+  const activeOption: 'list' | 'image' | 'floorplan' = hasFloorplan ? 'floorplan' : (background.url || importNonce ? 'image' : 'list');
+  const chooseOption = async (opt: 'list' | 'image' | 'floorplan') => {
+    if (opt === 'floorplan') { if (!hasFloorplan) await handleSwitchToInteractive(); return; }
+    if (hasFloorplan) await handleSwitchToListMode();
+    if (opt === 'image') setImportNonce(n => n + 1);
+  };
+
   const handleSwitchToInteractive = async () => {
     setHasFloorplan(true);
     await registerExhibitionPlanMode(exhibition.id, 'floorplan');
@@ -116,33 +125,22 @@ export default function OrganizerBoothManager({
           </span>
         </div>
 
-        {/* Header Action Controls */}
-        <div className="flex items-center gap-2">
-          {!hasFloorplan ? (
-            <button
-              onClick={handleSwitchToInteractive}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-all text-xs border border-white/20"
-              title={L('التحويل إلى تصميم مخطط بصري وتحديد مواقع البوثات هندسياً', 'Switch to a visual hall plan and place booths on it')}
-            >
-              <Layers size={13} className="text-[#0868E9]" />
-              <span>{L('التحويل إلى مخطط تفاعلي', 'Switch to interactive plan')}</span>
-            </button>
-          ) : (
-            <div className="flex items-center bg-white/10 p-1 rounded-xl">
-              <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold bg-[#0868E9] text-white text-xs">
-                <Layers size={13} />
-                <span>{L('محرر المخطط التفاعلي', 'Hall plan editor')}</span>
-              </span>
-              <button
-                onClick={handleSwitchToListMode}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold text-blue-200 hover:text-white text-xs transition-colors"
-                title={L('إدارة البوثات عبر قائمة منظمة', 'Manage booths as a list')}
-              >
-                <LayoutList size={13} />
-                <span>{L('قائمة البوثات', 'Booth list')}</span>
+        {/* How booths are shown to customers: three ways */}
+        <div className="flex items-center bg-white/10 p-1 rounded-xl gap-0.5" role="tablist" aria-label={L('طريقة عرض البوثات', 'How booths are shown')}>
+          {([
+            { key: 'list', icon: <LayoutList size={13} />, label: L('قائمة يدوية', 'Manual list'), hint: L('تكتب البوثات بنفسك: الرقم والمساحة والسعر', 'You enter the booths: number, size and price') },
+            { key: 'image', icon: <ScanSearch size={13} />, label: L('قائمة من صورة المخطط', 'List from plan image'), hint: L('ترفع صورة المخطط، يقرأ النظام البوثات، والعميل يشوف الصورة مع قائمة', 'Upload the plan image, the system reads the booths, customers see the image with a list') },
+            { key: 'floorplan', icon: <Layers size={13} />, label: L('مخطط تفاعلي و3D', 'Interactive & 3D plan'), hint: L('ترسم القاعة أو يرسمها النظام من صورة المخطط', 'Draw the hall, or let the system draw it from the plan image') },
+          ] as const).map(opt => {
+            const active = opt.key === activeOption
+            return (
+              <button key={opt.key} type="button" role="tab" aria-selected={active} title={opt.hint}
+                onClick={() => chooseOption(opt.key)}
+                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg font-bold text-[11px] sm:text-xs transition-colors ${active ? 'bg-[#0868E9] text-white' : 'text-blue-200 hover:text-white'}`}>
+                {opt.icon}<span className="hidden sm:inline">{opt.label}</span>
               </button>
-            </div>
-          )}
+            )
+          })}
         </div>
       </div>
 
@@ -177,7 +175,10 @@ export default function OrganizerBoothManager({
         ) : (
           /* Case B: List-Based Booths Editor (No drawing canvas, no 40x30 hall grid) */
           <BoothsListEditor
+            key={importNonce}
             exhibitionId={exhibition.id}
+            initialPlanImageUrl={background.url}
+            autoOpenImport={importNonce > 0}
             exhibitionTitle={exhibition.title}
             initialBooths={simpleBooths}
             bookedBoothIds={bookedBoothIds}

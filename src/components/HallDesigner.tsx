@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Box, Copy, DoorOpen, Grid3x3, ImageUp, Loader2, Lock, MousePointer2, Redo2, Save, Square, Trash2, Undo2, Wand2, X, ZoomIn, ZoomOut,
+  Box, Copy, DoorOpen, Grid3x3, ImageUp, Loader2, Lock, MousePointer2, Redo2, Save, ScanSearch, Square, Trash2, Undo2, Wand2, X, ZoomIn, ZoomOut,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { saveExhibitionFloorplan, type BoothInput, type HallDimensions } from '@/app/actions/floorplan'
@@ -12,6 +12,11 @@ import {
 } from '@/lib/hall-layout'
 import { dirOf, tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
+import dynamic from 'next/dynamic'
+import type { PlanImportResult } from '@/components/PlanImageImport'
+
+// The plan reader (and its text-reading engine) loads only when the organizer opens it
+const PlanImageImport = dynamic(() => import('@/components/PlanImageImport'), { ssr: false })
 
 type Sel = { kind: 'booth' | 'aisle' | 'service' | 'opening'; id: string } | null
 type Tool = 'select' | 'booth' | 'aisle' | 'opening' | `service:${ServiceType}`
@@ -57,6 +62,7 @@ export default function HallDesigner({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [dirty, setDirty] = useState(false)
   const [gen, setGen] = useState({ w: 3, d: 3, aisle: 3, pricePerSqm: 350 })
+  const [showImport, setShowImport] = useState(false)
 
   const svgRef = useRef<SVGSVGElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -320,6 +326,37 @@ export default function HallDesigner({
     setMsg({ ok: true, text: L(`تم توليد ${nb.length - kept.length} بوث. عدّل ما تريد ثم احفظ.`, `Generated ${nb.length - kept.length} booths. Adjust what you like, then save.`) })
   }
 
+  // ── Build from a plan image ─────────────────────────────────────────────────
+  // The hall takes the image's size, booths go where they are in it, and the image sits underneath.
+  // Booths with bookings stay as they are.
+  const applyImport = (result: PlanImportResult) => {
+    setShowImport(false)
+    if (!result.hall) return
+    const { width_m, height_m } = result.hall
+    const kept = booths.filter(b => b.id && bookingStatusMap[b.id])
+    const keptNumbers = new Set(kept.map(b => b.booth_number.trim().toUpperCase()))
+    const placed: BoothInput[] = result.booths
+      .filter(b => !keptNumbers.has(b.booth_number.toUpperCase()))
+      .map(b => ({
+        booth_number: b.booth_number,
+        width_m: b.width_m,
+        height_m: b.height_m,
+        size_sqm: b.size_sqm,
+        price: b.price,
+        x: Math.min(Math.max(0, b.x ?? 0), Math.max(0, width_m - b.width_m)),
+        y: Math.min(Math.max(0, b.y ?? 0), Math.max(0, height_m - b.height_m)),
+        operational_status: 'operational',
+        open_sides: ['front'],
+      }))
+    setPast(ps => [...ps.slice(-40), { hall, booths, layout }]); setFuture([])
+    setHall({ width_m, height_m, total_area_sqm: width_m * height_m })
+    setBooths([...kept, ...placed])
+    setBackground({ url: result.imageUrl, opacity: 0.35 })
+    setSel(null)
+    setDirty(true)
+    setMsg({ ok: true, text: L(`رُسم المخطط من الصورة: ${placed.length} بوث في قاعة ${width_m}×${height_m} م. راجع الأماكن والفتحات ثم احفظ، وجرّب المعاينة ثلاثية الأبعاد.`, `Plan built from the image: ${placed.length} booths in a ${width_m}×${height_m} m hall. Check the positions and open sides, save, then try the 3D preview.`) })
+  }
+
   // ── Background plan ─────────────────────────────────────────────────────────
   const uploadBackground = async (file?: File) => {
     if (!file) return
@@ -414,6 +451,11 @@ export default function HallDesigner({
           {uploading ? <Loader2 size={15} className="animate-spin" /> : <ImageUp size={15} />}{L('مخطط جاهز', 'Upload plan')}
         </button>
         <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={e => uploadBackground(e.target.files?.[0])} />
+        <button type="button" onClick={() => setShowImport(true)}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#EDF5FF] px-3 text-xs font-bold text-[#0868E9] ring-1 ring-[#0868E9]/20 hover:bg-[#0868E9]/10">
+          <ScanSearch size={15} />{L('ارسم من صورة المخطط', 'Build from plan image')}
+        </button>
+        {showImport && <PlanImageImport exhibitionId={exhibitionId} target="floorplan" onDone={applyImport} onClose={() => setShowImport(false)} />}
         <button type="button" onClick={undo} disabled={!past.length} aria-label={L('تراجع', 'Undo')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Undo2 size={16} /></button>
         <button type="button" onClick={redo} disabled={!future.length} aria-label={L('إعادة', 'Redo')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200 disabled:opacity-40"><Redo2 size={16} /></button>
         <button type="button" onClick={() => setZoom(z => Math.min(4, z * 1.25))} aria-label={L('تقريب', 'Zoom in')} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-slate-600 ring-1 ring-slate-200"><ZoomIn size={16} /></button>

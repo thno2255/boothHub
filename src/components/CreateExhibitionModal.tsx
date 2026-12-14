@@ -14,7 +14,8 @@ import {
   ArrowLeft, 
   ArrowRight,
   Sparkles,
-  Check
+  Check,
+  ScanSearch,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createExhibition, updateExhibition, resubmitExhibitionDocuments } from '@/app/actions/exhibitions';
@@ -49,7 +50,7 @@ export default function CreateExhibitionModal() {
 
   // Wizard Step: 'basic' -> 'choose_method' -> 'interactive_floorplan' OR 'list_booths'
   const [step, setStep] = useState<WizardStep>('basic');
-  const [selectedMethod, setSelectedMethod] = useState<'floorplan' | 'list'>('floorplan');
+  const [selectedMethod, setSelectedMethod] = useState<'floorplan' | 'list' | 'image'>('floorplan');
   const [createdExhibitionId, setCreatedExhibitionId] = useState<string | null>(null);
   const [createdExhibitionTitle, setCreatedExhibitionTitle] = useState<string>('');
   const [categoryWarning, setCategoryWarning] = useState<string | null>(null);
@@ -378,8 +379,8 @@ export default function CreateExhibitionModal() {
                 </div>
               </div>
 
-              {/* Two Prominent Options */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              {/* Three ways: draw the plan (or let the system draw it from an image), list from a plan image, or a plain list */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 {/* OPTION 1: Interactive Floorplan */}
                 <div
                   onClick={() => setSelectedMethod('floorplan')}
@@ -422,12 +423,57 @@ export default function CreateExhibitionModal() {
                     </li>
                     <li className="flex items-center gap-1.5">
                       <CheckCircle2 size={13} className="text-green-500 shrink-0" />
-                      <span>{L('عرض خريطة تفاعلية للعارضين', 'Show exhibitors an interactive map')}</span>
+                      <span>{L('عرض خريطة تفاعلية وثلاثية الأبعاد للعارضين', 'Show exhibitors an interactive, 3D map')}</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <CheckCircle2 size={13} className="text-green-500 shrink-0" />
+                      <span>{L('أو ارفع صورة المخطط ويرسمه النظام لك', 'Or upload the plan image and the system draws it')}</span>
                     </li>
                   </ul>
                 </div>
 
-                {/* OPTION 2: List-Based Without Floorplan */}
+                {/* OPTION 2: Booth list read from the plan image */}
+                <div
+                  onClick={() => setSelectedMethod('image')}
+                  className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
+                    selectedMethod === 'image'
+                      ? 'border-[#0868E9] bg-[#EDF5FF]/40 shadow-md ring-2 ring-[#0868E9]/20'
+                      : 'border-[#E2E8F0] bg-white hover:border-gray-300 hover:bg-[#F8FAFC]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${
+                        selectedMethod === 'image' ? 'bg-[#0868E9] text-white shadow-sm' : 'bg-gray-100 text-gray-600'
+                      }`}>
+                        <ScanSearch size={22} />
+                      </div>
+                      {selectedMethod === 'image' && (
+                        <div className="w-6 h-6 rounded-full bg-[#0868E9] text-white flex items-center justify-center">
+                          <Check size={14} />
+                        </div>
+                      )}
+                    </div>
+                    <h3 className="font-bold text-base text-[#102E70] mb-1.5">
+                      {L('قائمة من صورة المخطط', 'List from the plan image')}
+                    </h3>
+                    <p className="text-xs text-[#65789A] leading-relaxed mb-4">
+                      {L('ترفع صورة المخطط، ويقرأ النظام منها أرقام البوثات ومساحاتها وأسعارها ويعبّي القائمة.', 'Upload the plan image and the system reads the booth numbers, sizes and prices into the list.')}
+                    </p>
+                  </div>
+                  <ul className="space-y-1.5 text-[11px] text-[#102E70]/80 pt-3 border-t border-[#E2E8F0]/70">
+                    <li className="flex items-center gap-1.5">
+                      <CheckCircle2 size={13} className="text-green-500 shrink-0" />
+                      <span>{L('بدون كتابة يدوية، تراجع النتيجة فقط', 'No typing: just review the result')}</span>
+                    </li>
+                    <li className="flex items-center gap-1.5">
+                      <CheckCircle2 size={13} className="text-green-500 shrink-0" />
+                      <span>{L('العميل يشوف صورة المخطط مع قائمة البوثات', 'Customers see the plan image with the booth list')}</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* OPTION 3: List-Based Without Floorplan */}
                 <div
                   onClick={() => setSelectedMethod('list')}
                   className={`p-5 rounded-2xl border-2 cursor-pointer transition-all flex flex-col justify-between ${
@@ -451,7 +497,7 @@ export default function CreateExhibitionModal() {
                     </div>
 
                     <h3 className="font-bold text-base text-[#102E70] mb-1.5">
-                      {L('إنشاء معرض بدون مخطط', 'Create without a plan')}
+                      {L('قائمة يدوية بدون مخطط', 'Manual list, no plan')}
                     </h3>
                     <p className="text-xs text-[#65789A] leading-relaxed mb-4">
                       {L('يختاره المنظم إذا لم يكن لديه مخطط أو لا يحتاج إلى عرض بصري، لإدارة البوثات عبر جدول منظم.', 'For organizers without a plan or who don’t need a visual one: manage booths in a table.')}
@@ -492,8 +538,10 @@ export default function CreateExhibitionModal() {
                   className="flex-1 py-3.5 bg-[#0868E9] hover:bg-[#0868E9]/90 text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-[#0868E9]/20 flex items-center justify-center gap-2"
                 >
                   <span>
-                    {selectedMethod === 'floorplan' 
-                      ? L('متابعة إلى محرر المخطط التفاعلي', 'Continue to the plan editor') 
+                    {selectedMethod === 'floorplan'
+                      ? L('متابعة إلى محرر المخطط التفاعلي', 'Continue to the plan editor')
+                      : selectedMethod === 'image'
+                      ? L('متابعة إلى رفع صورة المخطط', 'Continue to upload the plan image')
                       : L('متابعة إلى قائمة البوثات', 'Continue to the booth list')}
                   </span>
                   <ArrowLeft size={16} />
@@ -527,6 +575,7 @@ export default function CreateExhibitionModal() {
               <BoothsListEditor
                 exhibitionId={createdExhibitionId!}
                 exhibitionTitle={createdExhibitionTitle}
+                autoOpenImport={selectedMethod === 'image'}
                 onSaved={handleSaved}
                 onCancel={handleClose}
                 onSwitchToFloorplan={() => setStep('interactive_floorplan')}

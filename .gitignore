@@ -47,3 +47,6 @@ next-env.d.ts
 
 # local helpers
 push_to_github.bat
+
+# text-reader language data cached by scripts/eval-plan-reader.ts
+*.traineddata

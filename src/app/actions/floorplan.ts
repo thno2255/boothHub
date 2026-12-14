@@ -194,6 +194,9 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
     }
     if (input.layout) plan.layout = normalizeLayout(input.layout, hall.width_m)
     if (input.background) {
+      if (input.background.url && !isHallPlanImageUrl(input.background.url)) {
+        return { success: false, error: tr(lang, 'رابط صورة المخطط غير صالح. ارفع الصورة من جديد.', 'The plan image link isn’t valid. Upload the image again.') }
+      }
       plan.background_url = input.background.url
       plan.background_opacity = Math.min(1, Math.max(0.1, Number(input.background.opacity) || 0.55))
     }
@@ -259,6 +262,21 @@ export type SimpleBoothInput = {
 export type SaveBoothsListInput = {
   exhibitionId: string
   booths: SimpleBoothInput[]
+  /** Plan image shown to customers above the list: a hall-plans file, null to remove, omitted to keep */
+  planImageUrl?: string | null
+}
+
+/**
+ * Only images in public hall-plans storage on Supabase may be shown as a plan (any project, so plans
+ * saved before a project move keep working)
+ */
+function isHallPlanImageUrl(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && u.hostname.endsWith('.supabase.co') && u.pathname.startsWith('/storage/v1/object/public/hall-plans/') && !u.pathname.includes('..')
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -343,12 +361,18 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
     }
 
     // 5. Save the list and all booths in one transaction (migration 021)
-    const plan = {
+    const plan: Record<string, unknown> = {
       title: `بدون مخطط - ${exhibition.title || 'المعرض'}`,
       plan_file_url: 'no_floorplan',
       plan_mode: 'list',
       width: 0,
       height: 0,
+    }
+    if (input.planImageUrl !== undefined) {
+      if (input.planImageUrl && !isHallPlanImageUrl(input.planImageUrl)) {
+        return { success: false, error: tr(lang, 'رابط صورة المخطط غير صالح. ارفع الصورة من جديد.', 'The plan image link isn’t valid. Upload the image again.') }
+      }
+      plan.background_url = input.planImageUrl || null
     }
     const rows = booths.map(b => {
       const amenitiesList: string[] = []
