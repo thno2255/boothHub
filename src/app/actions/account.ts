@@ -42,6 +42,8 @@ export async function changeMyPassword(formData: FormData): Promise<AccountResul
     if (/same|different/i.test(error.message)) return { ok: false, message: tr(lang, 'اختر كلمة مرور مختلفة عن الحالية.', 'Choose a password different from your current one.') }
     return { ok: false, message: tr(lang, 'تعذّر تغيير كلمة المرور. حاول مرة أخرى.', 'Couldn’t change your password. Please try again.') }
   }
+  // End every other session (other devices, or someone who had the old password); this one stays
+  await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
   return { ok: true, message: tr(lang, 'تم تغيير كلمة المرور.', 'Your password was changed.') }
 }
 

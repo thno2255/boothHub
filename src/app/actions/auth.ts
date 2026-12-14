@@ -32,7 +32,8 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
   const confirmPassword = formData.get('confirmPassword') as string
   const fullName = (formData.get('fullName') as string)?.trim()
   const phone = (formData.get('phone') as string)?.trim()
-  const accountType = (formData.get('accountType') as string) || 'exhibitor'
+  // Only the two public account types; anything else would reach the database as-is
+  const accountType = formData.get('accountType') === 'organizer' ? 'organizer' : 'exhibitor'
   const organizationName = (formData.get('organizationName') as string)?.trim()
 
   if (!email || !password || !fullName) {
@@ -210,6 +211,11 @@ async function sendLoginCode(email: string): Promise<AuthActionResult> {
   const L = (ar: string, en: string) => tr(lang, ar, en)
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
+  // No account with this email: answer as if a code was sent, so the form can't be used to
+  // find out which emails are registered
+  if (error && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message))) {
+    return { success: true, needsCode: true, message: lang === 'en' ? `We sent a verification code to ${email}` : `أرسلنا رمز التحقق إلى ${email}` }
+  }
   if (error) {
     console.error('Login code error:', error.message)
     if (/rate limit|security purposes|seconds/i.test(error.message)) {

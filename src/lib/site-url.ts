@@ -5,12 +5,14 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://bo
 
 /**
  * The address the current request came in on, so auth links return to the same site (the live
- * domain, a preview, or localhost). Order: NEXT_PUBLIC_SITE_URL, the request's host, the live
- * domain in production, localhost in development.
+ * domain, a preview, or localhost). Order: NEXT_PUBLIC_SITE_URL, the live domain on Vercel
+ * production, the request's host, the live domain in production, localhost in development.
  */
 export async function getSiteUrl(): Promise<string> {
   const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (envUrl) return envUrl.replace(/\/+$/, '')
+  // The live site always links to its own domain, never to whatever Host a request carried
+  if (process.env.VERCEL_ENV === 'production') return SITE_URL
 
   try {
     const headerList = await headers()
