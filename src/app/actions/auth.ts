@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { formatSaudiPhoneNumber } from '@/lib/utils'
-import { normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
+import { isExistingAccountSignUp, normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
 import { after } from 'next/server'
 import { emailNewOrganizer } from '@/lib/email'
 import { getAuthRedirectUrl } from '@/lib/site-url'
@@ -20,6 +20,8 @@ export type AuthActionResult = {
   message?: string
   /** Password accepted; a one-time code was emailed and must be entered to finish signing in */
   needsCode?: boolean
+  /** Sign-up with an email that already has an account: send the visitor to sign in */
+  accountExists?: boolean
 }
 
 export async function sendPhoneOtp(phone: string): Promise<AuthActionResult> {
@@ -284,11 +286,12 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
     },
   })
 
+  if (isExistingAccountSignUp(data?.user, error)) {
+    return { success: false, accountExists: true, error: L('لديك حساب بهذا البريد من قبل. سجّل الدخول بدلاً من إنشاء حساب جديد.', 'You already have an account with this email. Sign in instead of creating a new one.') }
+  }
+
   if (error) {
     console.error('Signup error:', error.message)
-    if (error.message.includes('already registered')) {
-      return { success: false, error: L('هذا البريد الإلكتروني مسجل بالفعل', 'This email is already registered.') }
-    }
     if (error.message.includes('Password')) {
       return { success: false, error: L('كلمة المرور ضعيفة، يرجى اختيار كلمة مرور أقوى', 'That password is too weak. Please choose a stronger one.') }
     }

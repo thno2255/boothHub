@@ -6,7 +6,7 @@ import { Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Mail, Lock, ShieldCheck,
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, resendConfirmationEmail, verifyLoginCode, resendLoginCode } from '@/app/actions/auth';
-import { normalizeDigits } from '@/lib/validation';
+import { normalizeDigits, LOGIN_EMAIL_KEY } from '@/lib/validation';
 
 export default function Login() {
   return (
@@ -27,6 +27,16 @@ function LoginForm() {
   // Password State
   const [showPassword, setShowPassword] = useState(false);
   const [emailValue, setEmailValue] = useState('');
+  // Came from sign-up with an email that already has an account: fill it in once
+  useEffect(() => {
+    try {
+      const fromSignup = sessionStorage.getItem(LOGIN_EMAIL_KEY);
+      if (fromSignup) {
+        sessionStorage.removeItem(LOGIN_EMAIL_KEY);
+        setEmailValue(fromSignup); // eslint-disable-line react-hooks/set-state-in-effect
+      }
+    } catch {}
+  }, []);
   
   // UI Feedback States
   const [isLoading, setIsLoading] = useState(false);

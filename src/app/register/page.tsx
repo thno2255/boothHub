@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useLang } from '@/lib/use-lang';
 import { localePath, tr } from '@/lib/i18n';
+import { LOGIN_EMAIL_KEY } from '@/lib/validation';
 import { ArrowRight, Store, LayoutDashboard, Loader2, CheckCircle2, AlertCircle, Mail, Lock, Phone, User, Building2, Eye, EyeOff } from 'lucide-react';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -30,6 +31,9 @@ function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [accountExists, setAccountExists] = useState(false);
+  const nextForLogin = searchParams.get('next');
+  const loginHref = localePath(lang, '/login') + (nextForLogin ? `?next=${encodeURIComponent(nextForLogin)}` : '');
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,7 +48,13 @@ function RegisterForm() {
 
     try {
       const res = await signUp(formData);
-      if (!res.success) {
+      if (!res.success && res.accountExists) {
+        // Hand the email to the sign-in page inside the browser (not in the link), then go there
+        try { sessionStorage.setItem(LOGIN_EMAIL_KEY, String(formData.get('email') || '')); } catch {}
+        setAccountExists(true);
+        setErrorMessage(res.error || null);
+        setTimeout(() => router.push(loginHref), 2500);
+      } else if (!res.success) {
         setErrorMessage(res.error || L('حدث خطأ أثناء إنشاء الحساب', 'Something went wrong while creating the account'));
       } else if (res.message) {
         setSuccessMessage(res.message);
@@ -123,7 +133,17 @@ function RegisterForm() {
           {errorMessage && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-3 text-xs leading-relaxed">
               <AlertCircle size={18} className="shrink-0 text-red-500 mt-0.5" />
-              <span>{errorMessage}</span>
+              <div className="flex flex-col gap-2">
+                <span>{errorMessage}</span>
+                {accountExists && (
+                  <>
+                    <span className="text-red-600/80">{L('نحوّلك إلى صفحة تسجيل الدخول…', 'Taking you to the sign-in page…')}</span>
+                    <Link href={loginHref} className="self-start rounded-lg bg-[#0868E9] px-4 py-2 text-xs font-bold text-white hover:bg-[#0757c4]">
+                      {L('تسجيل الدخول الآن', 'Sign in now')}
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           )}
 

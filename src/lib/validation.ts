@@ -20,6 +20,22 @@ export function normalizeCR(v: string): string | null {
   return /^\d{10}$/.test(d) ? d : null
 }
 
+/**
+ * True when Supabase's sign-up answer means the email already has an account.
+ * With email confirmation on, Supabase returns no error for an existing email (so emails can't be
+ * probed); it returns a stand-in user with no sign-in identities and sends nothing.
+ */
+export function isExistingAccountSignUp(
+  user: { identities?: unknown[] | null } | null | undefined,
+  error: { code?: string; message?: string } | null | undefined,
+): boolean {
+  if (error) return error.code === 'user_already_exists' || /already registered/i.test(error.message || '')
+  return !!user && Array.isArray(user.identities) && user.identities.length === 0
+}
+
+/** Browser storage key: the email typed at sign-up, filled in on the sign-in page. */
+export const LOGIN_EMAIL_KEY = 'bh_login_email'
+
 /** Cookie that remembers where a new user was heading until they confirm their email. */
 export const NEXT_COOKIE = 'bh_next'
 

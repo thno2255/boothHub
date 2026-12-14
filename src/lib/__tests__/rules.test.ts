@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { canExhibitorCancelConfirmed, isBookingClosed, todayInRiyadh } from '@/lib/exhibition-dates'
-import { normalizeCR, normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
+import { isExistingAccountSignUp, normalizeCR, normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
 import { pageAlternates } from '@/lib/seo'
 import { cityLabel } from '@/lib/saudi-regions'
 import { categoryLabel } from '@/lib/categories'
@@ -89,5 +89,19 @@ describe('English names on public pages', () => {
   it('keeps the stored name in Arabic, or when no translation exists', () => {
     expect(cityLabel('بريدة', 'ar')).toBe('بريدة')
     expect(cityLabel('قرية صغيرة', 'en')).toBe('قرية صغيرة')
+  })
+})
+
+describe('sign-up with an email that already has an account', () => {
+  it('is recognised from the stand-in user Supabase returns', () => {
+    expect(isExistingAccountSignUp({ identities: [] }, null)).toBe(true)
+  })
+  it('is recognised from the error when confirmation is off', () => {
+    expect(isExistingAccountSignUp(null, { code: 'user_already_exists', message: 'User already registered' })).toBe(true)
+    expect(isExistingAccountSignUp(null, { message: 'User already registered' })).toBe(true)
+  })
+  it('a real new account is not mistaken for one', () => {
+    expect(isExistingAccountSignUp({ identities: [{ provider: 'email' }] }, null)).toBe(false)
+    expect(isExistingAccountSignUp(null, { message: 'Password should be at least 6 characters' })).toBe(false)
   })
 })
