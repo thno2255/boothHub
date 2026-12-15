@@ -16,6 +16,24 @@ export async function requirePlatformAdmin() {
   return { supabase, user }
 }
 
+export type AdminPermission = 'organizations' | 'exhibitions' | 'bookings' | 'payments' | 'users' | 'messages'
+export type StaffRole = 'owner' | 'manager' | 'bookings' | 'reviewer' | 'support'
+export type AdminAccess = { role: StaffRole; permissions: AdminPermission[]; isOwner: boolean; can: Record<AdminPermission, boolean> }
+
+/** The signed-in staff member's title and permissions (migration 024). The database checks them again on every action. */
+export async function getAdminAccess(supabase: Awaited<ReturnType<typeof createClient>>): Promise<AdminAccess> {
+  const { data } = await supabase.rpc('my_admin_access')
+  const access = (data || {}) as { role?: StaffRole; permissions?: AdminPermission[] }
+  const permissions = access.permissions || []
+  const has = (p: AdminPermission) => permissions.includes(p)
+  return {
+    role: access.role || 'support',
+    permissions,
+    isOwner: access.role === 'owner',
+    can: { organizations: has('organizations'), exhibitions: has('exhibitions'), bookings: has('bookings'), payments: has('payments'), users: has('users'), messages: has('messages') },
+  }
+}
+
 /** Reads ?page=, ?q= and ?status= from a page's searchParams. */
 export async function readListParams(
   searchParams: Promise<Record<string, string | string[] | undefined>>,
@@ -63,6 +81,7 @@ export type ExhibitionRow = {
   id: string; title: string; city: string; venue: string; start_date: string; end_date: string; status: string
   admin_hidden: boolean; admin_hidden_reason: string | null; organizer_name: string | null
   review_status?: string
+  booking_management?: string
   booths: { count: number }[] | null; bookings: { count: number }[] | null
 }
 export type ProfileRow = {

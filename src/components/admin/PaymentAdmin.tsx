@@ -22,7 +22,11 @@ const asResult = (p: Promise<{ success: boolean; error?: string }>, fallback: st
   p.then(r => (r.success ? { ok: true as const } : { ok: false as const, error: r.error || fallback }))
 
 /** Booth Hub team actions on a booking it manages, by payment stage. */
-export function ManagedBookingActions({ id, reference, status, stage, total, depositAmount }: {
+export function ManagedBookingActions({ id, reference, status, stage, total, depositAmount, canDecide = true, canRecord = true }: {
+  /** «bookings» permission: accept, reject, cancel */
+  canDecide?: boolean
+  /** «payments» permission: record a received transfer */
+  canRecord?: boolean
   id: string
   reference: string
   status: string
@@ -36,27 +40,27 @@ export function ManagedBookingActions({ id, reference, status, stage, total, dep
   const remaining = formatSAR(Math.max(total - (stage === 'deposit_paid' ? depositAmount || 0 : 0), 0), lang)
   return (
     <div className="flex flex-wrap gap-1.5">
-      {status === 'pending' && stage === 'none' && (
+      {canDecide && status === 'pending' && stage === 'none' && (
         <ActionButton label={L('قبول وطلب العربون', 'Accept and ask for deposit')} variant="primary" title={L(`قبول الطلب ${reference}`, `Accept request ${reference}`)}
           confirmText={L('يُحجز البوث للعارض، ويصله مبلغ العربون وبيانات التحويل وآخر موعد. يتأكد الحجز بعد استلام العربون.', 'The booth is held for the exhibitor, who gets the deposit amount, bank details and deadline. The booking is confirmed once the deposit arrives.')}
           run={() => acceptManagedBooking(id)} />
       )}
-      {status === 'pending' && stage === 'awaiting_deposit' && (
+      {canRecord && status === 'pending' && stage === 'awaiting_deposit' && (
         <ActionButton label={L('استلمنا العربون', 'Deposit received')} variant="neutral" title={L(`تسجيل عربون ${reference}`, `Record deposit for ${reference}`)}
           confirmText={L(`سجّل هذا فقط بعد ما تتأكد من وصول ${formatSAR(depositAmount, lang)} للحساب. يتأكد الحجز ويصل العارض إشعار.`, `Only record this after ${formatSAR(depositAmount, lang)} is in the account. The booking is confirmed and the exhibitor is notified.`)}
           run={() => recordBookingPayment(id, 'deposit')} />
       )}
-      {status === 'confirmed' && stage === 'deposit_paid' && (
+      {canRecord && status === 'confirmed' && stage === 'deposit_paid' && (
         <ActionButton label={L('استلمنا الباقي', 'Balance received')} variant="neutral" title={L(`تسجيل باقي ${reference}`, `Record balance for ${reference}`)}
           confirmText={L(`سجّل هذا فقط بعد ما تتأكد من وصول ${remaining} للحساب. يكتمل دفع الحجز.`, `Only record this after ${remaining} is in the account. The booking becomes paid in full.`)}
           run={() => recordBookingPayment(id, 'balance')} />
       )}
-      {status === 'pending' && (
+      {canDecide && status === 'pending' && (
         <ActionButton label={L('رفض', 'Reject')} variant="danger" title={L(`رفض الطلب ${reference}`, `Reject request ${reference}`)} needsReason reasonLabel={L('سبب عدم القبول', 'Reason for rejection')}
           confirmText={L('يعود البوث متاحاً، ويصل السبب إلى العارض في الإشعار والبريد.', 'The booth becomes available again. The reason is sent to the exhibitor by notification and email.')}
           run={r => asResult(updateBookingStatus(id, 'rejected', r), fallback)} />
       )}
-      {status === 'confirmed' && (
+      {canDecide && status === 'confirmed' && (
         <ActionButton label={L('إلغاء الحجز', 'Cancel booking')} variant="danger" title={L(`إلغاء الحجز ${reference}`, `Cancel booking ${reference}`)} needsReason reasonLabel={L('سبب الإلغاء', 'Reason for cancelling')}
           confirmText={L('يُلغى الحجز ويعود البوث متاحاً، ويصل السبب إلى العارض. أي مبلغ مستلم يُرد خارج المنصة.', 'The booking is cancelled and the booth becomes available. The reason is sent to the exhibitor. Any money received is refunded outside the platform.')}
           run={r => asResult(updateBookingStatus(id, 'cancelled', r), fallback)} />

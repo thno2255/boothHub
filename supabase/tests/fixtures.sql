@@ -4,7 +4,7 @@ INSERT INTO auth.users VALUES
  ('00000000-0000-0000-0000-00000000000a','exhibitor@t.test','{"full_name":"Ex","account_type":"exhibitor"}'),
  ('00000000-0000-0000-0000-00000000000c','owner@t.test','{"full_name":"Own","account_type":"organizer"}'),
  ('00000000-0000-0000-0000-0000000000ad','admin@t.test','{"full_name":"Adm","account_type":"exhibitor"}');
-INSERT INTO platform_admins(user_id) VALUES ('00000000-0000-0000-0000-0000000000ad');
+INSERT INTO platform_admins(user_id, role) VALUES ('00000000-0000-0000-0000-0000000000ad', 'owner');
 INSERT INTO organizations(id,name,contact_email,approval_status) VALUES ('10000000-0000-0000-0000-000000000001','Org','owner@t.test','approved');
 INSERT INTO organization_members(organization_id,user_id,role) VALUES ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000c','owner');
 INSERT INTO exhibitions(id,organization_id,title,category,city,venue,start_date,end_date,status,review_status,booking_management) VALUES

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Building2, CalendarDays, Home, Inbox, Mail, ScrollText, Ticket, Users } from 'lucide-react'
+import { Building2, CalendarDays, Home, Inbox, Mail, ScrollText, ShieldCheck, Ticket, Users } from 'lucide-react'
 import { tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 
@@ -15,6 +15,7 @@ const ITEMS = [
   { href: '/admin/messages', label: 'رسائل التواصل', en: 'Messages', icon: Inbox },
   { href: '/admin/newsletter', label: 'النشرة البريدية', en: 'Newsletter', icon: Mail },
   { href: '/admin/audit', label: 'سجل العمليات', en: 'Audit log', icon: ScrollText },
+  { href: '/admin/team', label: 'الفريق والصلاحيات', en: 'Team and access', icon: ShieldCheck },
 ]
 
 function isActive(pathname: string, href: string) {

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ExternalLink, LogOut } from 'lucide-react'
-import { requirePlatformAdmin } from '@/lib/admin'
+import { getAdminAccess, requirePlatformAdmin } from '@/lib/admin'
+import { STAFF_ROLE } from '@/lib/format'
 import { signOut } from '@/app/actions/auth'
 import { AdminMobileNav, AdminSidebarNav } from '@/components/admin/AdminNav'
 import ThemeToggle from '@/components/layout/ThemeToggle'
@@ -27,11 +28,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const home = localePath(lang, '/')
   const brand = L('بوث هب', 'Booth Hub')
 
-  const [{ count: pending }, { data: profile }, { count: review }] = await Promise.all([
+  const [{ count: pending }, { data: profile }, { count: review }, access] = await Promise.all([
     supabase.from('organizations').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending'),
     supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
     supabase.from('exhibitions').select('id', { count: 'exact', head: true }).eq('review_status', 'pending').neq('status', 'cancelled'),
+    getAdminAccess(supabase),
   ])
+  const roleDef = STAFF_ROLE[access.role] || STAFF_ROLE.support
   const pendingCount = pending || 0
   const name = profile?.full_name || user.email || ''
 
@@ -47,7 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <p className="mb-2 px-3.5 text-xs font-bold text-slate-400">{L('لوحة الإدارة', 'Admin')}</p>
             <AdminSidebarNav pending={pendingCount} review={review || 0} />
             <div className="mt-auto space-y-1 border-t border-slate-100 pt-4">
-              <div className="flex items-center justify-between px-3.5 pb-2"><p className="truncate text-xs text-slate-500">{name}</p><div className="flex shrink-0 items-center"><LanguageSwitch /><ThemeToggle /></div></div>
+              <div className="flex items-center justify-between px-3.5 pb-2"><div className="min-w-0"><p className="truncate text-xs text-slate-500">{name}</p><p className="truncate text-[11px] font-bold text-[#0868E9]">{tr(lang, roleDef.label, roleDef.en)}</p></div><div className="flex shrink-0 items-center"><LanguageSwitch /><ThemeToggle /></div></div>
               <Link href={home} className="flex h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">
                 <ExternalLink size={18} className="text-slate-400" />
                 {L('الموقع', 'View site')}

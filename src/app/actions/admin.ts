@@ -12,7 +12,10 @@ import { tr } from '@/lib/i18n'
 export type AdminActionResult = { ok: true } | { ok: false; error: string }
 
 async function failure(error: { message?: string } | null | undefined): Promise<AdminActionResult> {
-  return { ok: false, error: error?.message || tr(await getLang(), 'تعذر تنفيذ الإجراء', "Couldn't complete the action") }
+  const lang = await getLang()
+  // Each admin action needs its permission (migration 024); the database refuses it otherwise
+  if (error?.message?.includes('not allowed')) return { ok: false, error: tr(lang, 'ليست لديك صلاحية لهذا الإجراء. اطلبها من مالك المنصة.', 'You don’t have permission for this. Ask the platform owner.') }
+  return { ok: false, error: error?.message || tr(lang, 'تعذر تنفيذ الإجراء', "Couldn't complete the action") }
 }
 
 export async function setOrganizationStatus(

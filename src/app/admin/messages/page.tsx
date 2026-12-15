@@ -1,4 +1,4 @@
-import { requirePlatformAdmin, readListParams } from '@/lib/admin'
+import { requirePlatformAdmin, readListParams, getAdminAccess } from '@/lib/admin'
 import { formatDateTime } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -11,6 +11,7 @@ const TOPICS_EN: Record<string, string> = { general: 'General question', exhibit
 
 export default async function AdminMessages({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const p = await readListParams(searchParams)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
@@ -41,7 +42,7 @@ export default async function AdminMessages({ searchParams }: Props) {
                 <div className="flex flex-wrap items-center gap-3 text-sm">
                   <a href={`mailto:${m.email}?subject=${encodeURIComponent(L('رد من بوث هب', 'Reply from Booth Hub'))}`} className="font-semibold text-[#0868E9]" dir="ltr">{m.email}</a>
                   {m.phone && <a href={`tel:${m.phone}`} className="text-slate-500" dir="ltr">{m.phone}</a>}
-                  <MarkHandledButton id={m.id} handled={!!m.handled_at} />
+                  {access.can.messages && <MarkHandledButton id={m.id} handled={!!m.handled_at} />}
                 </div>
               </li>
             ))}

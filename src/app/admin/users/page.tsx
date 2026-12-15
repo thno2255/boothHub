@@ -1,4 +1,5 @@
-import { ilikeTerm, readListParams, requirePlatformAdmin, type ProfileRow } from '@/lib/admin'
+import Link from 'next/link'
+import { ilikeTerm, readListParams, requirePlatformAdmin, type ProfileRow, getAdminAccess } from '@/lib/admin'
 import { ACCOUNT_TYPE, ACCOUNT_TYPE_EN, formatDate, formatDateTime, mapLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -9,6 +10,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function AdminUsers({ searchParams }: Props) {
   const { supabase, user } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const p = await readListParams(searchParams)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
@@ -47,7 +49,7 @@ export default async function AdminUsers({ searchParams }: Props) {
               <tbody className="divide-y divide-slate-100">
                 {(rows as ProfileRow[]).map(u => (
                   <tr key={u.id}>
-                    <td className={`${td} font-semibold text-[#102E70]`}>{u.full_name}</td>
+                    <td className={td}><Link href={`/admin/users/${u.id}`} className="font-semibold text-[#102E70] hover:text-[#0868E9]">{u.full_name || u.email}</Link></td>
                     <td className={td}>
                       <p dir="ltr" className="text-right">{u.email}</p>
                       {/\d/.test(u.phone || '') && <p dir="ltr" className="text-right text-xs text-slate-500">{u.phone}</p>}
@@ -63,7 +65,7 @@ export default async function AdminUsers({ searchParams }: Props) {
                       ) : <StatusBadge label={L('نشط', 'Active')} tone="green" />}
                     </td>
                     <td className={`${td} text-end`}>
-                      {u.id !== user.id && <UserActions id={u.id} name={u.full_name || u.email} suspended={!!u.suspended_at} />}
+                      {u.id !== user.id && access.can.users && <UserActions id={u.id} name={u.full_name || u.email} suspended={!!u.suspended_at} />}
                     </td>
                   </tr>
                 ))}

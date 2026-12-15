@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
-import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type ExhibitionRow } from '@/lib/admin'
+import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type ExhibitionRow, getAdminAccess } from '@/lib/admin'
 import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, statusLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
@@ -11,17 +11,19 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function AdminExhibitions({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const p = await readListParams(searchParams)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
 
   let query = supabase
     .from('exhibitions')
-    .select('id, title, city, venue, start_date, end_date, status, review_status, admin_hidden, admin_hidden_reason, organizer_name, booths(count), bookings(count)', { count: 'exact' })
+    .select('id, title, city, venue, start_date, end_date, status, review_status, admin_hidden, admin_hidden_reason, organizer_name, booking_management, booths(count), bookings(count)', { count: 'exact' })
     .order('start_date', { ascending: false })
     .range(p.from, p.to)
   if (p.status === 'review') query = query.eq('review_status', 'pending').neq('status', 'cancelled')
   else if (p.status === 'admin_hidden') query = query.eq('admin_hidden', true)
+  else if (p.status === 'managed') query = query.eq('booking_management', 'platform').neq('status', 'cancelled')
   else if (p.status) query = query.eq('status', p.status)
   else query = query.neq('status', 'cancelled')
   if (p.q) query = query.or(`title.ilike.${ilikeTerm(p.q)},city.ilike.${ilikeTerm(p.q)},organizer_name.ilike.${ilikeTerm(p.q)}`)
@@ -36,6 +38,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
 
       <FilterTabs base="/admin/exhibitions" current={p.status} keep={{ q: p.q }} options={[
         { value: '', label: L('الكل', 'All') },
+        { value: 'managed', label: L('يديره فريق بوث هب', 'Managed by Booth Hub') },
         { value: 'review', label: L('بانتظار المراجعة', 'Awaiting review') },
         { value: 'published', label: L('منشور', 'Published') },
         { value: 'draft', label: L('مسودة', 'Draft') },
@@ -59,6 +62,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                       <td className={td}>
                         <Link href={`/admin/exhibitions/${e.id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{e.title}</Link>
                         <p className="text-xs text-slate-500">{e.city} · {e.venue}</p>
+                        {e.booking_management === 'platform' && <p className="mt-1"><StatusBadge label={L('يديره فريق بوث هب', 'Managed by Booth Hub')} tone="blue" /></p>}
                       </td>
                       <td className={td}>{e.organizer_name || '—'}</td>
                       <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(e.start_date, lang)}<br />{L('إلى', 'to')} {formatDate(e.end_date, lang)}</td>
@@ -81,7 +85,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                           {e.review_status !== 'approved' && e.status !== 'cancelled' && (
                             <Link href={`/admin/exhibitions/${e.id}`} className="inline-flex h-10 items-center rounded-xl bg-[#0868E9] px-3.5 text-sm font-bold text-white hover:bg-[#075ad0]">{L('مراجعة', 'Review')}</Link>
                           )}
-                          {e.status !== 'cancelled' && <ExhibitionActions id={e.id} title={e.title} adminHidden={e.admin_hidden} />}
+                          {e.status !== 'cancelled' && access.can.exhibitions && <ExhibitionActions id={e.id} title={e.title} adminHidden={e.admin_hidden} />}
                         </div>
                       </td>
                     </tr>

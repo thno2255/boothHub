@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, Building2, CalendarDays, Ticket, Users } from 'lucide-react'
-import { one, requirePlatformAdmin, type AuditRow, type BookingRow } from '@/lib/admin'
+import { one, requirePlatformAdmin, type AuditRow, type BookingRow, getAdminAccess } from '@/lib/admin'
 import { AUDIT_ACTION, AUDIT_ACTION_EN, BOOKING_STATUS, formatDateTime, formatSAR, mapLabel, statusLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -11,10 +11,13 @@ type Overview = Record<string, number>
 
 export default async function AdminOverview() {
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
 
-  const [{ data: overview }, { data: pendingOrgs }, { data: latestBookings }, { data: latestAudit }] = await Promise.all([
+  const todayRiyadh = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date())
+  const overdueFilter = `and(payment_stage.eq.awaiting_deposit,deposit_due_at.lt.${new Date().toISOString()}),and(payment_stage.eq.deposit_paid,balance_due_date.lt.${todayRiyadh})`
+  const [{ data: overview }, { data: pendingOrgs }, { data: latestBookings }, { data: latestAudit }, { count: managedCount }, { count: managedPending }, { count: receipts }, { count: overdue }] = await Promise.all([
     supabase.rpc('admin_overview'),
     supabase.from('organizations')
       .select('id, name, contact_email, created_at, approval_status')
@@ -29,6 +32,11 @@ export default async function AdminOverview() {
       .select('id, action, details, created_at')
       .order('created_at', { ascending: false })
       .limit(6),
+    // Exhibitions the Booth Hub team runs, and what is waiting on the team
+    supabase.from('exhibitions').select('id', { count: 'exact', head: true }).eq('booking_management', 'platform').in('status', ['published', 'draft', 'hidden']),
+    supabase.from('bookings').select('id, exhibitions!inner(booking_management)', { count: 'exact', head: true }).eq('status', 'pending').eq('payment_stage', 'none').eq('exhibitions.booking_management', 'platform'),
+    supabase.from('booking_payments').select('id', { count: 'exact', head: true }).eq('status', 'submitted'),
+    supabase.from('bookings').select('id', { count: 'exact', head: true }).in('status', ['pending', 'confirmed']).or(overdueFilter),
   ])
   const o = (overview || {}) as Overview
 
@@ -42,6 +50,26 @@ export default async function AdminOverview() {
   return (
     <>
       <PageHeader title={L('نظرة عامة', 'Overview')} description={L('ملخص المنصة، وما ينتظر قرارك.', 'A summary of the platform, and what is waiting for your decision.')} />
+
+      <section className="mb-6 rounded-2xl border border-[#0868E9]/20 bg-[#EDF5FF]/60 p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-[#102E70]">{L('معارض يديرها فريق بوث هب', 'Exhibitions run by the Booth Hub team')}</h2>
+          <Link href="/admin/exhibitions?status=managed" className="text-sm font-semibold text-[#0868E9]">{L('عرضها', 'View')}</Link>
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[
+            { label: L('معارض قائمة', 'Active exhibitions'), value: managedCount, href: '/admin/exhibitions?status=managed' },
+            { label: L('طلبات تنتظر قبولك', 'Requests waiting for you'), value: managedPending, href: '/admin/bookings?status=pending', alert: (managedPending || 0) > 0 },
+            { label: L('إيصالات للمراجعة', 'Receipts to review'), value: receipts, href: '/admin/bookings?status=payments', alert: (receipts || 0) > 0 },
+            { label: L('دفع متأخر', 'Overdue payments'), value: overdue, href: '/admin/bookings?status=overdue', alert: (overdue || 0) > 0 },
+          ].map(c => (
+            <Link key={c.label} href={c.href} className={`rounded-xl border bg-white p-3.5 transition hover:shadow-md ${c.alert ? 'border-[#FF6D5C]/40' : 'border-slate-200'}`}>
+              <p className={`text-xl font-extrabold ${c.alert ? 'text-[#FF6D5C]' : 'text-[#102E70]'}`}>{(c.value || 0).toLocaleString('en-US')}</p>
+              <p className="mt-0.5 text-sm text-slate-600">{c.label}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map(c => (
@@ -86,7 +114,7 @@ export default async function AdminOverview() {
                     <p className="truncate font-bold text-[#102E70]">{org.name}</p>
                     <p className="truncate text-xs text-slate-500">{org.contact_email || L('بدون بريد', 'No email')} · {L('سجّلت', 'Registered')} {formatDateTime(org.created_at, lang)}</p>
                   </div>
-                  <OrganizationActions id={org.id} name={org.name} status={org.approval_status} />
+                  {access.can.organizations && <OrganizationActions id={org.id} name={org.name} status={org.approval_status} />}
                 </li>
               ))}
             </ul>

@@ -1,4 +1,5 @@
-import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type OrganizationRow } from '@/lib/admin'
+import Link from 'next/link'
+import { countOf, ilikeTerm, readListParams, requirePlatformAdmin, type OrganizationRow, getAdminAccess } from '@/lib/admin'
 import { ORGANIZATION_STATUS, formatDate, formatDateTime, statusLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -9,6 +10,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function AdminOrganizations({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const p = await readListParams(searchParams)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
@@ -51,7 +53,7 @@ export default async function AdminOrganizations({ searchParams }: Props) {
                 <li key={org.id} className="flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-bold text-[#102E70]">{org.name}</p>
+                      <Link href={`/admin/organizations/${org.id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{org.name}</Link>
                       <StatusBadge label={statusLabel(s, lang)} tone={s.tone} />
                     </div>
                     <p className="text-sm text-slate-600">
@@ -68,7 +70,7 @@ export default async function AdminOrganizations({ searchParams }: Props) {
                       <p className="text-xs text-slate-500">{L('ملاحظة الإدارة', 'Admin note')} ({formatDateTime(org.reviewed_at, lang)}): {org.review_note}</p>
                     )}
                   </div>
-                  <OrganizationActions id={org.id} name={org.name} status={org.approval_status} />
+                  {access.can.organizations && <OrganizationActions id={org.id} name={org.name} status={org.approval_status} />}
                 </li>
               )
             })}

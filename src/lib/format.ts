@@ -89,6 +89,9 @@ export const AUDIT_ACTION: Record<string, string> = {
   'payment.recorded': 'سجّل دفعة مستلمة',
   'exhibition.payment_terms': 'عدّل شروط الدفع لمعرض',
   'platform.bank_account': 'عدّل حساب التحويل',
+  'team.added': 'أضاف موظفاً للفريق',
+  'team.updated': 'عدّل صلاحيات موظف',
+  'team.removed': 'أزال موظفاً من الفريق',
 }
 
 /** Payment progress of a booking the Booth Hub team manages */
@@ -128,6 +131,9 @@ export const AUDIT_ACTION_EN: Record<string, string> = {
   'payment.recorded': 'Recorded a received payment',
   'exhibition.payment_terms': 'Changed payment terms of an exhibition',
   'platform.bank_account': 'Changed the transfer account',
+  'team.added': 'Added a team member',
+  'team.updated': "Changed a team member's access",
+  'team.removed': 'Removed a team member',
 }
 
 export const EXHIBITOR_DOC_TYPE_EN: Record<string, string> = {
@@ -148,4 +154,22 @@ const boothCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'bas
 /** Booth numbers in the order people expect: A1, A2 … A10, A11 (not A1, A11, A2). */
 export function compareBoothNumbers(a?: string | null, b?: string | null): number {
   return boothCollator.compare((a || '').trim(), (b || '').trim())
+}
+
+/** Booth Hub team titles (migration 024). `permissions` mirrors staff_permissions() in the database. */
+export const STAFF_ROLE: Record<string, { label: string; en: string; hint: string; hintEn: string; permissions: string[] }> = {
+  owner: { label: 'مالك المنصة', en: 'Platform owner', hint: 'كل الصلاحيات، ويضيف الموظفين ويعدّل صلاحياتهم', hintEn: 'Everything, including adding staff and changing their access', permissions: ['organizations', 'exhibitions', 'bookings', 'payments', 'users', 'messages'] },
+  manager: { label: 'مدير عام', en: 'General manager', hint: 'كل الصلاحيات ما عدا إدارة الفريق', hintEn: 'Everything except managing the team', permissions: ['organizations', 'exhibitions', 'bookings', 'payments', 'users', 'messages'] },
+  bookings: { label: 'مسؤول الحجوزات والمدفوعات', en: 'Bookings and payments', hint: 'قبول الطلبات والإيصالات والدفعات وحساب التحويل', hintEn: 'Requests, receipts, payments and the transfer account', permissions: ['bookings', 'payments'] },
+  reviewer: { label: 'مراجع الجهات والمعارض', en: 'Organizations and exhibitions reviewer', hint: 'اعتماد الجهات والمعارض وإخفاؤها', hintEn: 'Approving and hiding organizations and exhibitions', permissions: ['organizations', 'exhibitions'] },
+  support: { label: 'دعم فني', en: 'Technical support', hint: 'يطّلع على كل شيء ويرد على رسائل التواصل', hintEn: 'Sees everything and handles contact messages', permissions: ['messages'] },
+}
+
+export const ADMIN_PERMISSION: Record<string, { label: string; en: string }> = {
+  organizations: { label: 'الجهات المنظمة: اعتماد ورفض وإيقاف', en: 'Organizations: approve, reject, suspend' },
+  exhibitions: { label: 'المعارض: اعتماد وإخفاء وحذف', en: 'Exhibitions: approve, hide, delete' },
+  bookings: { label: 'حجوزات معارض الفريق: قبول ورفض وإلغاء', en: 'Team-run bookings: accept, reject, cancel' },
+  payments: { label: 'المدفوعات: الإيصالات وتسجيل الدفعات وشروط الدفع وحساب التحويل', en: 'Payments: receipts, recording, terms, transfer account' },
+  users: { label: 'المستخدمون: إيقاف الحسابات', en: 'Users: suspend accounts' },
+  messages: { label: 'رسائل التواصل', en: 'Contact messages' },
 }

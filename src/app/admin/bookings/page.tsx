@@ -1,4 +1,5 @@
-import { ilikeTerm, one, readListParams, requirePlatformAdmin, type BookingRow } from '@/lib/admin'
+import Link from 'next/link'
+import { ilikeTerm, one, readListParams, requirePlatformAdmin, type BookingRow, getAdminAccess } from '@/lib/admin'
 import { BOOKING_STATUS, PAYMENT_STAGE, formatDate, formatDateTime, formatSAR, statusLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
@@ -9,6 +10,8 @@ import type { BankAccount } from '@/app/actions/payments'
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 type PaymentBookingRow = BookingRow & {
+  exhibitor_id: string
+  exhibition_id: string
   payment_stage: string
   deposit_amount: number | null
   deposit_due_at: string | null
@@ -26,6 +29,7 @@ const todayRiyadh = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riy
 
 export default async function AdminBookings({ searchParams }: Props) {
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const p = await readListParams(searchParams)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
@@ -54,7 +58,7 @@ export default async function AdminBookings({ searchParams }: Props) {
   } else {
     let query = supabase
       .from('bookings')
-      .select('id, booking_reference, status, total_amount, created_at, organization_name, contact_name, contact_phone, payment_stage, deposit_amount, deposit_due_at, balance_due_date, amount_paid, exhibitions(title, organizer_name, booking_management), booths(booth_number)', { count: 'exact' })
+      .select('id, booking_reference, status, total_amount, created_at, organization_name, contact_name, contact_phone, exhibitor_id, exhibition_id, payment_stage, deposit_amount, deposit_due_at, balance_due_date, amount_paid, exhibitions(title, organizer_name, booking_management), booths(booth_number)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(p.from, p.to)
     if (view === 'overdue') query = query.in('status', ['pending', 'confirmed']).or(overdueFilter)
@@ -109,7 +113,7 @@ export default async function AdminBookings({ searchParams }: Props) {
                             <p className="text-xs text-slate-500">{r.kind === 'deposit' ? L('العربون', 'Deposit') : L('باقي المبلغ', 'Remaining amount')} · {L('من', 'of')} {formatSAR(b?.total_amount, lang)}</p>
                           </td>
                           <td className={`${td} whitespace-nowrap text-xs`}>{formatDateTime(r.created_at, lang)}</td>
-                          <td className={td}><PaymentReviewActions paymentId={r.id} reference={b?.booking_reference || ''} amount={Number(r.amount) || 0} /></td>
+                          <td className={td}>{access.can.payments ? <PaymentReviewActions paymentId={r.id} reference={b?.booking_reference || ''} amount={Number(r.amount) || 0} /> : <span className="text-xs text-slate-400">{L('للاطلاع', 'View only')}</span>}</td>
                         </tr>
                       )
                     })}
@@ -123,7 +127,7 @@ export default async function AdminBookings({ searchParams }: Props) {
             <Panel title={L('حساب التحويل', 'Transfer account')}>
               <div className="p-5">
                 <p className="mb-4 text-sm text-slate-600">{L('يظهر للعارض بعد قبول طلبه في معرض يديره فريق بوث هب، ويُرسل له في البريد.', 'Shown to exhibitors once their request in a team-managed exhibition is accepted, and sent in the email.')}</p>
-                <BankAccountForm current={(bank as BankAccount | null) || null} />
+                {access.can.payments ? <BankAccountForm current={(bank as BankAccount | null) || null} /> : bank ? <p className="text-sm text-slate-700">{bank.bank_name} · {bank.account_name} · <span dir="ltr" className="font-mono">{bank.iban}</span></p> : <p className="text-sm text-slate-500">{L('لم يُضف بعد.', 'Not set yet.')}</p>}
               </div>
             </Panel>
           </div>
@@ -146,11 +150,11 @@ export default async function AdminBookings({ searchParams }: Props) {
                       <tr key={b.id}>
                         <td className={`${td} font-mono text-xs`} dir="ltr">{b.booking_reference}</td>
                         <td className={td}>
-                          <p className="font-semibold text-[#102E70]">{one(b.exhibitions)?.title || '—'}</p>
+                          <Link href={`/admin/exhibitions/${b.exhibition_id}`} className="font-semibold text-[#102E70] hover:text-[#0868E9]">{one(b.exhibitions)?.title || '—'}</Link>
                           <p className="text-xs text-slate-500">{L('بوث', 'Booth')} {one(b.booths)?.booth_number || '—'} · {one(b.exhibitions)?.organizer_name || '—'}</p>
                         </td>
                         <td className={td}>
-                          <p>{b.organization_name || b.contact_name}</p>
+                          <Link href={`/admin/users/${b.exhibitor_id}`} className="font-semibold text-[#102E70] hover:text-[#0868E9]">{b.organization_name || b.contact_name}</Link>
                           <p className="text-xs text-slate-500">{b.contact_name} · <span dir="ltr">{b.contact_phone}</span></p>
                         </td>
                         <td className={`${td} whitespace-nowrap`}>
@@ -176,8 +180,8 @@ export default async function AdminBookings({ searchParams }: Props) {
                           {managed && (
                             <div className="flex flex-col items-start gap-1.5">
                               <span className="text-[11px] font-bold text-[#0868E9]">{L('يديره فريق بوث هب', 'Managed by Booth Hub')}</span>
-                              {active && (
-                                <ManagedBookingActions id={b.id} reference={b.booking_reference} status={b.status} stage={b.payment_stage}
+                              {active && (access.can.bookings || access.can.payments) && (
+                                <ManagedBookingActions canDecide={access.can.bookings} canRecord={access.can.payments} id={b.id} reference={b.booking_reference} status={b.status} stage={b.payment_stage}
                                   total={Number(b.total_amount) || 0} depositAmount={b.deposit_amount == null ? null : Number(b.deposit_amount)} />
                               )}
                             </div>

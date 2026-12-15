@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowRight, ExternalLink, FileText } from 'lucide-react'
-import { one, requirePlatformAdmin } from '@/lib/admin'
+import { one, requirePlatformAdmin, getAdminAccess } from '@/lib/admin'
 import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, formatDateTime, statusLabel } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
@@ -9,6 +9,7 @@ import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
 import HallPreviewButton from '@/components/hall/HallPreviewButton'
 import { PaymentTermsForm } from '@/components/admin/PaymentAdmin'
+import { AdminBookingList, loadAdminBookings } from '@/components/admin/AdminBookingList'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -20,14 +21,16 @@ type Docs = {
 export default async function AdminExhibitionDetail({ params }: Props) {
   const { id } = await params
   const { supabase } = await requirePlatformAdmin()
+  const access = await getAdminAccess(supabase)
   const lang = await getLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
 
-  const [{ data: ex }, { data: docsRow }] = await Promise.all([
+  const [{ data: ex }, { data: docsRow }, bookings] = await Promise.all([
     supabase.from('exhibitions')
-      .select('id, title, category, city, venue, start_date, end_date, status, review_status, review_note, reviewed_at, admin_hidden, booking_management, deposit_percent, deposit_due_days, balance_due_days, organizations(name, approval_status, contact_email, phone), booths(count)')
+      .select('id, organization_id, title, category, city, venue, start_date, end_date, status, review_status, review_note, reviewed_at, admin_hidden, booking_management, deposit_percent, deposit_due_days, balance_due_days, organizations(name, approval_status, contact_email, phone), booths(count)')
       .eq('id', id).maybeSingle(),
     supabase.from('exhibition_documents').select('*').eq('exhibition_id', id).maybeSingle(),
+    loadAdminBookings(supabase, { exhibitionId: id }),
   ])
   if (!ex) notFound()
   const docs = docsRow as Docs | null
@@ -102,10 +105,10 @@ export default async function AdminExhibitionDetail({ params }: Props) {
           <Panel title={L('القرار', 'Decision')}>
             <div className="space-y-3 p-5">
               {ex.review_note && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{L('آخر سبب رفض:', 'Last rejection reason:')} {ex.review_note as string}</p>}
-              {docs ? <ExhibitionReviewActions id={ex.id as string} title={ex.title as string} status={ex.review_status as string} />
+              {!access.can.exhibitions ? <p className="text-sm text-slate-500">{L('القرار لمن عنده صلاحية المعارض.', 'Decisions need the exhibitions permission.')}</p> : docs ? <ExhibitionReviewActions id={ex.id as string} title={ex.title as string} status={ex.review_status as string} />
                 : <p className="text-sm text-slate-500">{L('ينتظر رفع الوثائق.', 'Waiting for documents.')}</p>}
               <div className="border-t border-slate-100 pt-3">
-                <ExhibitionActions id={ex.id as string} title={ex.title as string} adminHidden={!!ex.admin_hidden} />
+                {access.can.exhibitions && <ExhibitionActions id={ex.id as string} title={ex.title as string} adminHidden={!!ex.admin_hidden} />}
               </div>
             </div>
           </Panel>
@@ -113,16 +116,21 @@ export default async function AdminExhibitionDetail({ params }: Props) {
             <Panel title={L('شروط الدفع (يديره فريق بوث هب)', 'Payment terms (managed by Booth Hub)')}>
               <div className="p-5">
                 <p className="mb-4 text-sm text-slate-600">{L('العارض يحوّل العربون بعد قبول طلبه ليتأكد الحجز، والباقي قبل بداية المعرض. التغيير ينطبق على الطلبات التي تُقبل بعده.', 'The exhibitor transfers the deposit after acceptance to confirm the booking, and the rest before the start. Changes apply to requests accepted afterwards.')}</p>
-                <PaymentTermsForm exhibitionId={ex.id as string} depositPercent={Number(ex.deposit_percent) || 30} depositDueDays={Number(ex.deposit_due_days) || 3} balanceDueDays={Number(ex.balance_due_days ?? 7)} />
+                {access.can.payments ? <PaymentTermsForm exhibitionId={ex.id as string} depositPercent={Number(ex.deposit_percent) || 30} depositDueDays={Number(ex.deposit_due_days) || 3} balanceDueDays={Number(ex.balance_due_days ?? 7)} />
+                  : <p className="text-sm text-slate-700">{L(`العربون ${ex.deposit_percent}% خلال ${ex.deposit_due_days} أيام، والباقي قبل المعرض بـ ${ex.balance_due_days} أيام.`, `Deposit ${ex.deposit_percent}% within ${ex.deposit_due_days} days; the rest ${ex.balance_due_days} days before the start.`)}</p>}
               </div>
             </Panel>
           )}
           <Panel title={L('المنظم', 'Organizer')}>
             <div className="space-y-1 p-5 text-sm">
-              <p className="font-bold text-[#102E70]">{org?.name || '—'}</p>
+              <Link href={`/admin/organizations/${ex.organization_id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{org?.name || '—'}</Link>
               {org?.contact_email && <p className="text-slate-500">{org.contact_email}</p>}
               {/\d/.test(org?.phone || '') && <p dir="ltr" className="text-right text-slate-500">{org?.phone}</p>}
               <p className="pt-2 text-slate-500">{L('البوثات المضافة:', 'Booths added:')} {booths}</p>
+              <p className="text-slate-500">
+                {L('مؤكد:', 'Confirmed:')} {bookings.rows.filter(b => b.status === 'confirmed').length}
+                {' · '}{L('قيد المراجعة:', 'Under review:')} {bookings.rows.filter(b => b.status === 'pending').length}
+              </p>
               {booths > 0 && <div className="pt-2"><HallPreviewButton exhibitionId={ex.id as string} title={ex.title as string} /></div>}
               {ex.status === 'published' && (
                 <Link href={localePath(lang, `/explore/${ex.id}`)} target="_blank" className="inline-flex h-10 items-center gap-1.5 font-semibold text-[#0868E9]">{L('صفحة المعرض', 'Exhibition page')}<ExternalLink size={14} /></Link>
@@ -130,6 +138,12 @@ export default async function AdminExhibitionDetail({ params }: Props) {
             </div>
           </Panel>
         </div>
+      </div>
+
+      <div className="mt-5">
+        <Panel title={L(`الحاجزون (${bookings.rows.length})`, `Bookings (${bookings.rows.length})`)}>
+          <AdminBookingList rows={bookings.rows} urls={bookings.urls} lang={lang} show="exhibitor" />
+        </Panel>
       </div>
     </>
   )
