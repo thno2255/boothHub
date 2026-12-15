@@ -123,7 +123,7 @@ function ActionButton({ label, variant, title, needsReason, reasonLabel, confirm
                 disabled={pending}
                 className="h-11 rounded-xl px-5 text-sm font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
               >
-                {L('تراجع', 'Cancel')}
+                {L('تراجع', 'Go back')}
               </button>
             </div>
           </div>
@@ -228,7 +228,7 @@ export function BookingDecisionActions({ id, reference, status }: { id: string; 
           run={r => asAdmin(updateBookingStatus(id, 'rejected', r), fallback)} />
       )}
       {status === 'confirmed' && (
-        <ActionButton label={L('إلغاء', 'Cancel')} variant="danger" title={L(`إلغاء الحجز ${reference}`, `Cancel booking ${reference}`)} needsReason reasonLabel={L('سبب الإلغاء', 'Reason for cancelling')}
+        <ActionButton label={L('إلغاء الحجز', 'Cancel booking')} variant="danger" title={L(`إلغاء الحجز ${reference}`, `Cancel booking ${reference}`)} needsReason reasonLabel={L('سبب الإلغاء', 'Reason for cancelling')}
           confirmText={L('يُلغى الحجز المؤكد ويعود البوث متاحاً، ويصل السبب إلى العارض في الإشعار والبريد.', 'The confirmed booking is cancelled and the booth becomes available. The reason is sent to the exhibitor by notification and email.')}
           run={r => asAdmin(updateBookingStatus(id, 'cancelled', r), fallback)} />
       )}

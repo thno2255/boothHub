@@ -14,6 +14,28 @@ export function normalizeSaudiMobile(v: string): string | null {
   return /^5\d{8}$/.test(d) ? `+966${d}` : null
 }
 
+/** Booking contact fields, checked the same way in the browser and on the server. */
+export const CONTACT_NAME_MAX = 120
+export const ORG_NAME_MAX = 200
+export type BookingContactProblem = 'name' | 'phone' | 'org'
+export function checkBookingContact(input: { contactName?: string; contactPhone?: string; organizationName?: string }):
+  { ok: true; contactName: string; contactPhone: string; organizationName: string } | { ok: false; problem: BookingContactProblem } {
+  const contactName = (input.contactName || '').trim().replace(/\s+/g, ' ')
+  const organizationName = (input.organizationName || '').trim().replace(/\s+/g, ' ')
+  if (contactName.length < 2 || contactName.length > CONTACT_NAME_MAX) return { ok: false, problem: 'name' }
+  const contactPhone = normalizeSaudiMobile(input.contactPhone || '')
+  if (!contactPhone) return { ok: false, problem: 'phone' }
+  if (organizationName.length > ORG_NAME_MAX) return { ok: false, problem: 'org' }
+  return { ok: true, contactName, contactPhone, organizationName }
+}
+
+export function bookingContactMessage(problem: BookingContactProblem, lang: 'ar' | 'en'): string {
+  const ar = lang !== 'en'
+  if (problem === 'name') return ar ? 'اكتب اسم مسؤول التواصل كاملاً (حرفين على الأقل).' : 'Enter the contact person’s full name (at least 2 letters).'
+  if (problem === 'phone') return ar ? 'رقم الجوال غير صحيح. اكتبه بصيغة 05XXXXXXXX.' : 'The mobile number isn’t valid. Use the format 05XXXXXXXX.'
+  return ar ? `اسم الجهة طويل، الحد ${ORG_NAME_MAX} حرف.` : `The organization name is too long (max ${ORG_NAME_MAX} characters).`
+}
+
 /** Saudi commercial registration: 10 digits. */
 export function normalizeCR(v: string): string | null {
   const d = normalizeDigits(v || '').replace(/\s/g, '')

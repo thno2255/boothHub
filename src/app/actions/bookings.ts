@@ -11,6 +11,7 @@ import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { getBoothLayout } from '@/lib/public-data'
 import { getLang } from '@/lib/lang-server'
 import { tr, type Lang } from '@/lib/i18n'
+import { checkBookingContact, bookingContactMessage } from '@/lib/validation'
 
 /** English for the Arabic messages the create_booth_booking function raises (P0001). Unknown ones are shown as they are. */
 const RPC_MESSAGES_EN: Record<string, string> = {
@@ -59,6 +60,8 @@ export type BookingRecord = {
   exhibition_venue?: string
   exhibition_dates?: string
   exhibition_start_date?: string
+  /** False when the exhibition can no longer be read (ended or hidden): no link, plan or self-cancel */
+  exhibition_visible?: boolean
   booth_number?: string
   booth_size_sqm?: number
   booth_price?: number
@@ -215,6 +218,10 @@ export async function createBooking(data: {
     }
   }
 
+  // Contact details reach the organizer, so they must be usable: a real name and a Saudi mobile
+  const contact = checkBookingContact(data)
+  if (!contact.ok) return { success: false, error: bookingContactMessage(contact.problem, lang) }
+
   // 1. Verify booth exists and resolve its true exhibition_id directly from the database
   const { data: boothRecord, error: boothFetchError } = await supabase
     .from('booths')
@@ -265,9 +272,9 @@ export async function createBooking(data: {
   const { data: rpcData, error: rpcError } = await supabase.rpc('create_booth_booking', {
     p_booth_id: data.boothId,
     p_exhibition_id: targetExhibitionId,
-    p_organization_name: data.organizationName || user.user_metadata?.organization_name || '',
-    p_contact_name: data.contactName,
-    p_contact_phone: data.contactPhone,
+    p_organization_name: contact.organizationName || String(user.user_metadata?.organization_name || '').slice(0, 200),
+    p_contact_name: contact.contactName,
+    p_contact_phone: contact.contactPhone,
     p_doc_type: data.docType || null,
     p_doc_file: data.docFile || null,
     p_tax_cert_file: data.docType === 'commercial_register' && data.taxCertFile ? data.taxCertFile : null
@@ -330,9 +337,10 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       booking_reference: b.booking_reference,
       booth_id: b.booth_id,
       exhibition_id: b.exhibition_id,
-      exhibition_title: b.exhibitions?.title || tr(lang, 'معرض محذوف', 'Deleted exhibition'),
+      exhibition_title: b.exhibitions?.title || tr(lang, 'معرض لم يعد معروضاً', 'Exhibition no longer listed'),
       exhibition_start_date: b.exhibitions?.start_date || undefined,
-      booth_number: b.booths?.booth_number || 'A1',
+      exhibition_visible: Boolean(b.exhibitions),
+      booth_number: b.booths?.booth_number || '—',
       organization_name: b.organization_name,
       contact_name: b.contact_name,
       contact_phone: b.contact_phone,
@@ -424,7 +432,7 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       exhibition_venue: b.exhibitions?.venue,
       exhibition_dates: b.exhibitions?.start_date && b.exhibitions?.end_date ? `${b.exhibitions.start_date} ${tr(lang, 'إلى', 'to')} ${b.exhibitions.end_date}` : undefined,
       exhibition_start_date: b.exhibitions?.start_date || undefined,
-      booth_number: b.booths?.booth_number || 'B1',
+      booth_number: b.booths?.booth_number || '—',
       booth_size_sqm: b.booths?.size_sqm ? Number(b.booths.size_sqm) : undefined,
       booth_price: b.booths?.price ? Number(b.booths.price) : undefined,
       organization_name: b.organization_name || b.contact_name,

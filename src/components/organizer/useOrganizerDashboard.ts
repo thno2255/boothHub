@@ -136,6 +136,7 @@ export function useOrganizerDashboard({
 
   const handleConfirmDelete = async () => {
     if (!deleteExhibitionModal) return;
+    if (deleteConfirmTitleInput.trim() !== (deleteExhibitionModal.title || '').trim()) return;
 
     const targetEx = deleteExhibitionModal;
     setDeleteModalError(null);
@@ -151,10 +152,11 @@ export function useOrganizerDashboard({
       // Optimistic instant state update across exhibitions, booths, and bookings
       setExhibitions(prev => prev.filter(e => e.id !== targetEx.id));
       setBooths(prev => prev.filter(b => b.exhibition_id !== targetEx.id));
-      setBookings(prev => prev.filter(b => b.exhibition_id !== targetEx.id));
+      // The bookings stay on record as cancelled
+      setBookings(prev => prev.map(b => b.exhibition_id === targetEx.id && (b.status === 'pending' || b.status === 'confirmed') ? { ...b, status: 'cancelled' } : b));
       setDeleteExhibitionModal(null);
       setDeleteModalError(null);
-      setActionMessage({ text: L(`تم حذف المعرض "${deletedTitle}" وكافة بياناته بنجاح`, `“${deletedTitle}” and all its data were deleted`), type: 'success' });
+      setActionMessage({ text: L(`أُلغي المعرض «${deletedTitle}» وحجوزاته النشطة`, `“${deletedTitle}” and its active bookings were cancelled`), type: 'success' });
     }
   };
 

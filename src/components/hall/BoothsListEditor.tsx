@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import type { PlanImportResult } from '@/components/hall/PlanImageImport';
 import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2, Search, ArrowRight, ShieldCheck, Layers, Loader2, X, RotateCcw, Check, Wand2, ScanSearch, ImageIcon } from 'lucide-react';
-import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
+import { SimpleBoothInput, saveExhibitionBoothsList, getExhibitionFloorplanData } from '@/app/actions/floorplan';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 import { compareBoothNumbers } from '@/lib/format';
@@ -19,6 +19,8 @@ interface BoothsListEditorProps {
   bookedBoothIds?: string[];
   bookingStatusMap?: Record<string, 'pending' | 'confirmed'>;
   onSaved?: () => void;
+  /** Told whenever the list gains or loses unsaved changes */
+  onDirtyChange?: (dirty: boolean) => void;
   onCancel?: () => void;
   onSwitchToFloorplan?: () => void;
   /** Plan image shown to customers above the list */
@@ -34,6 +36,7 @@ export default function BoothsListEditor({
   bookedBoothIds = [],
   bookingStatusMap = {},
   onSaved,
+  onDirtyChange,
   onCancel,
   onSwitchToFloorplan,
   initialPlanImageUrl = null,
@@ -83,6 +86,18 @@ export default function BoothsListEditor({
 
   // Plan image shown to customers, and the window that reads booths from it
   const [planImageUrl, setPlanImageUrl] = useState<string | null>(initialPlanImageUrl);
+
+  // Unsaved changes: compare with what was last loaded or saved
+  const snapshotOf = (list: SimpleBoothInput[], img: string | null) => JSON.stringify({ list, img });
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(booths, planImageUrl));
+  const dirty = useMemo(() => snapshotOf(booths, planImageUrl) !== savedSnapshot, [booths, planImageUrl, savedSnapshot]);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    if (!dirty) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [dirty]);
   const [showImport, setShowImport] = useState(autoOpenImport);
 
   // Feedback States
@@ -217,6 +232,9 @@ export default function BoothsListEditor({
 
     if (editingIndex === index) {
       handleCancelEdit();
+    } else if (editingIndex !== null && index < editingIndex) {
+      // The row being edited moves up one place; keep pointing at the same booth
+      setEditingIndex(editingIndex - 1);
     }
     setBooths(prev => prev.filter((_, idx) => idx !== index));
   };
@@ -297,6 +315,19 @@ export default function BoothsListEditor({
         setErrorMsg(res.error || L('فشل حفظ البوثات في قاعدة البيانات', 'Could not save the booths'));
       } else {
         setSuccessMsg(res.message || L('تم حفظ قائمة بوثات المعرض بنجاح!', 'Booth list saved.'));
+        // Pick up the ids the server gave new booths, so the next save updates them instead of re-creating them
+        const fresh = await getExhibitionFloorplanData(exhibitionId);
+        if (fresh) {
+          const list: SimpleBoothInput[] = fresh.booths.map(b => ({
+            id: b.id, booth_number: b.booth_number, name: b.name, size_sqm: b.size_sqm, price: b.price,
+            width_m: b.width_m, height_m: b.height_m, description: b.name, operational_status: b.operational_status || 'operational',
+          }));
+          setBooths(list);
+          setEditingIndex(null);
+          setSavedSnapshot(snapshotOf(list, planImageUrl));
+        } else {
+          setSavedSnapshot(snapshotOf(booths, planImageUrl));
+        }
         if (onSaved) {
           setTimeout(() => onSaved(), 1000);
         }
@@ -416,7 +447,10 @@ export default function BoothsListEditor({
 
           {onCancel && (
             <button
-              onClick={onCancel}
+              onClick={() => {
+                if (dirty && !window.confirm(L('عندك تعديلات على البوثات ما انحفظت. تبي تطلع بدون حفظ؟', 'You have unsaved booth changes. Leave without saving?'))) return;
+                onCancel();
+              }}
               className="p-2 hover:bg-gray-100 rounded-xl text-[#65789A]"
               title={L('إغلاق', 'Close')}
             >
@@ -660,10 +694,14 @@ export default function BoothsListEditor({
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 onClick={() => handleStartEdit(originalIndex)}
+                                disabled={Boolean(isBooked || bookingStatus)}
+                                aria-label={L(`تعديل البوث ${booth.booth_number}`, `Edit booth ${booth.booth_number}`)}
                                 className={`p-1.5 rounded-lg border transition-all ${
-                                  isEditing ? 'bg-[#0868E9] text-white border-[#0868E9]' : 'hover:bg-blue-50 text-[#0868E9] border-[#E2E8F0]'
+                                  isBooked || bookingStatus
+                                    ? 'opacity-30 cursor-not-allowed bg-gray-50 text-gray-400 border-gray-200'
+                                    : isEditing ? 'bg-[#0868E9] text-white border-[#0868E9]' : 'hover:bg-blue-50 text-[#0868E9] border-[#E2E8F0]'
                                 }`}
-                                title={L('تعديل بيانات البوث', 'Edit booth')}
+                                title={isBooked || bookingStatus ? L('عليه حجز، فرقمه ومساحته وسعره وحالته مقفلة', 'It has a booking, so its number, size, price and status are locked') : L('تعديل بيانات البوث', 'Edit booth')}
                               >
                                 <Edit3 size={14} />
                               </button>

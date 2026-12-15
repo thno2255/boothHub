@@ -28,6 +28,7 @@ import { createClient } from '@/lib/supabase/client';
 import { dirOf, fmtSAR, localePath, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
 import { compareBoothNumbers } from '@/lib/format';
+import { checkBookingContact, bookingContactMessage, CONTACT_NAME_MAX, ORG_NAME_MAX } from '@/lib/validation';
 
 // three.js only loads when the visitor opens the 3D view
 const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
@@ -335,6 +336,12 @@ export default function Floorplan({
 
     if (isOrganizer) {
       setBookingError(organizerNote);
+      return;
+    }
+
+    const contact = checkBookingContact({ contactName, contactPhone, organizationName: orgName });
+    if (!contact.ok) {
+      setBookingError(bookingContactMessage(contact.problem, lang));
       return;
     }
 
@@ -1253,6 +1260,8 @@ export default function Floorplan({
                       type="text" 
                       value={orgName} 
                       onChange={(e) => setOrgName(e.target.value)}
+                      maxLength={ORG_NAME_MAX}
+                      autoComplete="organization"
                       placeholder={tr(lang, 'مثال: شركة الحلول المتقدمة', 'e.g. Advanced Solutions Co.')}
                       className="w-full px-4 py-2.5 bg-secondary-bg border border-border rounded-xl text-base sm:text-sm focus:outline-none focus:border-primary"
                     />
@@ -1266,6 +1275,8 @@ export default function Floorplan({
                         required
                         value={contactName} 
                         onChange={(e) => setContactName(e.target.value)}
+                        maxLength={CONTACT_NAME_MAX}
+                        autoComplete="name"
                         placeholder={tr(lang, 'الاسم الثلاثي', 'Full name')}
                         className="w-full px-4 py-2.5 bg-secondary-bg border border-border rounded-xl text-base sm:text-sm focus:outline-none focus:border-primary"
                       />
@@ -1277,6 +1288,9 @@ export default function Floorplan({
                         required
                         value={contactPhone} 
                         onChange={(e) => setContactPhone(e.target.value)}
+                        inputMode="tel"
+                        autoComplete="tel-national"
+                        maxLength={20}
                         placeholder="05xxxxxxxx"
                         dir="ltr"
                         className="w-full px-4 py-2.5 bg-secondary-bg border border-border rounded-xl text-base sm:text-sm focus:outline-none focus:border-primary"

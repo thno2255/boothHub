@@ -9,7 +9,7 @@ import { getExhibitionBooths } from '@/app/actions/bookings'
 import { isUserExhibitionManager } from '@/lib/exhibition-access'
 import { getBoothLayout } from '@/lib/public-data'
 import { getLang } from '@/lib/lang-server'
-import { tr } from '@/lib/i18n'
+import { tr, type Lang } from '@/lib/i18n'
 
 export type BoothInput = {
   id?: string
@@ -70,6 +70,48 @@ async function savePlanAtomically(
   return tr(lang, 'تعذّر حفظ المخطط. لم يُحفظ أي تغيير.', 'Couldn’t save the plan. Nothing was changed.')
 }
 
+type StoredBooth = {
+  id: string
+  booth_number: string
+  size_sqm: number | string | null
+  price: number | string | null
+  operational_status?: string | null
+  position_x?: number | string | null
+  position_y?: number | string | null
+  width?: number | string | null
+  height?: number | string | null
+  rotation?: number | string | null
+}
+
+/**
+ * A booth with a pending or confirmed booking keeps its number, size, price and status:
+ * the exhibitor booked exactly that. Returns an error message, or null when nothing locked changed.
+ */
+function lockedBoothChangeError(
+  booths: Array<{ id?: string; booth_number: string; size_sqm: number; price: number; operational_status?: string }>,
+  existing: Map<string, StoredBooth>,
+  bookedIds: Set<string>,
+  lang: Lang,
+): string | null {
+  const same = (a: unknown, b: unknown) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 0.01
+  for (const b of booths) {
+    if (!b.id || !bookedIds.has(b.id)) continue
+    const old = existing.get(b.id)
+    if (!old) continue
+    const changed =
+      b.booth_number.trim().toUpperCase() !== String(old.booth_number || '').trim().toUpperCase() ||
+      !same(b.size_sqm, old.size_sqm) ||
+      !same(b.price, old.price) ||
+      (b.operational_status || 'operational') !== (old.operational_status || 'operational')
+    if (changed) {
+      return tr(lang,
+        `البوث (${old.booth_number}) عليه حجز، فلا يمكن تغيير رقمه أو مساحته أو سعره أو حالته. أعد قيمه كما كانت ثم احفظ.`,
+        `Booth (${old.booth_number}) has a booking, so its number, size, price and status can’t change. Put them back and save again.`)
+    }
+  }
+  return null
+}
+
 /**
  * Save complete exhibition floor plan & booths
  * Validates ownership, bounds, non-overlap, and preserves booked booths.
@@ -104,7 +146,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
     // 2. Fetch existing booths and active bookings for this exhibition
     const { data: existingBooths } = await supabase
       .from('booths')
-      .select('id, booth_number, size_sqm, price')
+      .select('id, booth_number, size_sqm, price, operational_status, position_x, position_y, width, height, rotation')
       .eq('exhibition_id', exhibitionId)
 
     const { data: activeBookings } = await supabase
@@ -114,7 +156,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
       .in('status', ['pending', 'confirmed'])
 
     const bookedBoothIds = new Set((activeBookings || []).map(b => b.booth_id))
-    const existingBoothsMap = new Map((existingBooths || []).map(b => [b.id, b]))
+    const existingBoothsMap = new Map<string, StoredBooth>((existingBooths || []).map(b => [b.id, b as StoredBooth]))
 
     // 3. Prevent deleting or modifying reserved booths inappropriately
     // Check if any booked booth was omitted from input
@@ -128,6 +170,9 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
         }
       }
     }
+
+    const lockedErr = lockedBoothChangeError(booths, existingBoothsMap, bookedBoothIds, lang)
+    if (lockedErr) return { success: false, error: lockedErr }
 
     // 4. Validate hall dimensions
     if (hall.width_m <= 0 || hall.height_m <= 0) {
@@ -316,7 +361,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
 
     const { data: existingBooths } = await queryClient
       .from('booths')
-      .select('id, booth_number, size_sqm, price')
+      .select('id, booth_number, size_sqm, price, operational_status, position_x, position_y, width, height, rotation')
       .eq('exhibition_id', exhibitionId)
 
     const { data: activeBookings } = await queryClient
@@ -326,7 +371,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
       .in('status', ['pending', 'confirmed'])
 
     const bookedBoothIds = new Set((activeBookings || []).map(b => b.booth_id))
-    const existingBoothsMap = new Map((existingBooths || []).map(b => [b.id, b]))
+    const existingBoothsMap = new Map<string, StoredBooth>((existingBooths || []).map(b => [b.id, b as StoredBooth]))
 
     // 3. Strictly prevent deleting or omitting reserved booths
     const newBoothIds = new Set(booths.map(b => b.id).filter(Boolean))
@@ -339,6 +384,11 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
         }
       }
     }
+
+    const lockedErr = lockedBoothChangeError(
+      booths.map(x => ({ ...x, size_sqm: Number(x.size_sqm), price: Number(x.price) })),
+      existingBoothsMap, bookedBoothIds, lang)
+    if (lockedErr) return { success: false, error: lockedErr }
 
     // 4. Validate unique booth numbers and positive area/price
     const numbersSet = new Set<string>()
@@ -361,12 +411,18 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
     }
 
     // 5. Save the list and all booths in one transaction (migration 021)
+    // The list keeps the drawn hall (size and booth positions) so switching back to the
+    // interactive plan later finds it as it was. plan_mode alone decides what customers see.
+    const { data: storedPlan } = await queryClient
+      .from('exhibition_plans')
+      .select('title, width, height')
+      .eq('exhibition_id', exhibitionId)
+      .maybeSingle()
     const plan: Record<string, unknown> = {
-      title: `بدون مخطط - ${exhibition.title || 'المعرض'}`,
-      plan_file_url: 'no_floorplan',
+      title: storedPlan?.title || `بدون مخطط - ${exhibition.title || 'المعرض'}`,
       plan_mode: 'list',
-      width: 0,
-      height: 0,
+      width: Number(storedPlan?.width) || 0,
+      height: Number(storedPlan?.height) || 0,
     }
     if (input.planImageUrl !== undefined) {
       if (input.planImageUrl && !isHallPlanImageUrl(input.planImageUrl)) {
@@ -377,23 +433,24 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
     const rows = booths.map(b => {
       const amenitiesList: string[] = []
       if (b.name && b.name.trim()) amenitiesList.push(b.name.trim())
-      if (b.description && b.description.trim()) amenitiesList.push(b.description.trim())
+      if (b.description && b.description.trim() && !amenitiesList.includes(b.description.trim())) amenitiesList.push(b.description.trim())
       if (Array.isArray(b.amenities)) {
         b.amenities.forEach(a => {
           if (a && typeof a === 'string' && !amenitiesList.includes(a)) amenitiesList.push(a)
         })
       }
       const side = Math.round(Math.sqrt(Number(b.size_sqm) || 9))
+      const stored = b.id ? existingBoothsMap.get(b.id) : undefined
       return {
-        id: b.id && existingBoothsMap.has(b.id) ? b.id : null,
+        id: stored ? b.id : null,
         booth_number: b.booth_number.trim(),
         size_sqm: Number(b.size_sqm) || 9,
         price: Number(b.price) || 0,
-        position_x: 0,
-        position_y: 0,
-        width: Number(b.width_m) || side,
-        height: Number(b.height_m) || side,
-        rotation: 0,
+        position_x: Number(stored?.position_x) || 0,
+        position_y: Number(stored?.position_y) || 0,
+        width: Number(b.width_m) || Number(stored?.width) || side,
+        height: Number(b.height_m) || Number(stored?.height) || side,
+        rotation: Number(stored?.rotation) || 0,
         operational_status: b.operational_status || 'operational',
         amenities: amenitiesList,
       }

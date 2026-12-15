@@ -105,10 +105,10 @@ function LoginForm() {
         } else if (errorParam.includes('access_denied') || errorParam.includes('invalid') || errorParam.includes('failed')) {
           setErrorMessage(L('رابط التحقق غير صالح أو تم استخدامه مسبقاً.', 'The verification link is invalid or has already been used.'));
         } else {
-          setErrorMessage(decodeURIComponent(errorParam));
+          setErrorMessage(errorParam); // already decoded by URLSearchParams; decoding again throws on '%'
         }
       } else if (messageParam) {
-        setSuccessMessage(decodeURIComponent(messageParam));
+        setSuccessMessage(messageParam);
       }
     }
   }, []);

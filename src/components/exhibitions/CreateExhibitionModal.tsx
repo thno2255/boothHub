@@ -116,22 +116,29 @@ export default function CreateExhibitionModal() {
     }
   };
 
-  const handleClose = () => {
+  const resetWizard = () => {
     setIsOpen(false);
     setStep('basic');
     setCreatedExhibitionId(null);
     setError(null);
-    setNotice(null);
+  };
+
+  // Step 1 already saved the exhibition as a draft. Closing later must not look like nothing was saved,
+  // or the organizer creates it again: say so and reload so the draft shows in the list.
+  const handleClose = () => {
+    const savedDraft = Boolean(createdExhibitionId);
+    resetWizard();
+    if (!savedDraft) { setNotice(null); return; }
+    setNotice({ ok: false, text: L('انحفظ المعرض كمسودة ووصلت وثائقه للإدارة. تقدر تضيف البوثات لاحقاً من «إدارة البوثات» في بطاقة المعرض.', 'The exhibition was saved as a draft and its documents sent for review. You can add booths later from “Booths” on its card.') });
+    setTimeout(() => window.location.reload(), 2500);
   };
 
   // The exhibition was saved as a draft in step 1 together with its documents.
   const handleSaved = async () => {
     // New exhibitions wait for the admin to review their documents; approval publishes them.
+    resetWizard();
     setNotice({ ok: true, text: L('وصلت وثائق المعرض لإدارة المنصة. ويُنشر تلقائياً بعد الاعتماد، ويصلك إشعار بذلك.', 'Booth Hub has your exhibition documents. It will be published automatically once approved, and we’ll notify you.') });
-    setTimeout(() => {
-      handleClose();
-      window.location.reload();
-    }, 2500);
+    setTimeout(() => window.location.reload(), 2500);
   };
 
   const isFullScreenStep = step === 'interactive_floorplan' || step === 'list_booths';

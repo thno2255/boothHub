@@ -124,7 +124,11 @@ export default async function ExhibitorDashboard() {
                   <li key={b.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Link href={localePath(lang, `/explore/${b.exhibition_id}`)} className="font-bold text-[#102E70] hover:text-[#0868E9]">{b.exhibition_title}</Link>
+                        {b.exhibition_visible !== false ? (
+                          <Link href={localePath(lang, `/explore/${b.exhibition_id}`)} className="font-bold text-[#102E70] hover:text-[#0868E9]">{b.exhibition_title}</Link>
+                        ) : (
+                          <span className="font-bold text-slate-500">{b.exhibition_title}</span>
+                        )}
                         <StatusBadge label={s.label} tone={s.tone} />
                       </div>
                       <p className="mt-1 text-sm text-slate-500">
@@ -163,8 +167,12 @@ export default async function ExhibitorDashboard() {
                     </div>
                     {(b.status === 'pending' || b.status === 'confirmed') && (
                       <div className="flex flex-wrap gap-2">
-                        <BoothLocatorButton exhibitionId={b.exhibition_id} boothId={b.booth_id} title={b.exhibition_title || L('المعرض', 'Exhibition')} />
-                        {b.status === 'pending' || canExhibitorCancelConfirmed(b.exhibition_start_date) ? (
+                        {b.exhibition_visible !== false && (
+                          <BoothLocatorButton exhibitionId={b.exhibition_id} boothId={b.booth_id} title={b.exhibition_title || L('المعرض', 'Exhibition')} />
+                        )}
+                        {b.status === 'confirmed' && b.exhibition_visible === false ? (
+                          <p className="self-center text-xs text-slate-500">{L('المعرض لم يعد معروضاً في المنصة. للإلغاء أو أي استفسار تواصل معنا.', 'The exhibition is no longer listed. To cancel or ask anything, contact us.')}</p>
+                        ) : b.status === 'pending' || canExhibitorCancelConfirmed(b.exhibition_start_date) ? (
                           <CancelBookingButton bookingId={b.id} reference={b.booking_reference} />
                         ) : (
                           <p className="self-center text-xs text-slate-500">{L('الإلغاء متاح حتى 7 أيام قبل بداية المعرض. للإلغاء الآن تواصل مع المنظم.', 'Cancelling closes 7 days before the start. To cancel now, contact the organizer.')}</p>

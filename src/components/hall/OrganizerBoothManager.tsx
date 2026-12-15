@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Layers, LayoutList, ArrowRight, Store, Sparkles, X, Loader2, ScanSearch } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -13,7 +13,7 @@ const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
 });
 import HallDesigner from '@/components/hall/HallDesigner';
 import BoothsListEditor from '@/components/hall/BoothsListEditor';
-import { HallDimensions, BoothInput, SimpleBoothInput, registerExhibitionPlanMode } from '@/app/actions/floorplan';
+import { HallDimensions, BoothInput, SimpleBoothInput, getExhibitionFloorplanData } from '@/app/actions/floorplan';
 import { parseSides, type HallLayout, type HallBooth } from '@/lib/hall-layout';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
@@ -29,17 +29,19 @@ interface OrganizerBoothManagerProps {
   initialHasFloorplan?: boolean;
 }
 
-export default function OrganizerBoothManager({
-  exhibition,
-  hall,
-  layout,
-  background,
-  booths,
-  bookedBoothIds,
-  bookingStatusMap = {},
-  initialHasFloorplan = true
-}: OrganizerBoothManagerProps) {
+export default function OrganizerBoothManager(props: OrganizerBoothManagerProps) {
+  const { exhibition, initialHasFloorplan = true } = props;
+  // Latest saved data. Reloaded on every tab switch so each editor starts from what is really
+  // stored (a list save gives new booths their ids, and the other editor must see them).
+  const [data, setData] = useState(() => ({
+    hall: props.hall, layout: props.layout, background: props.background, booths: props.booths,
+    bookedBoothIds: props.bookedBoothIds, bookingStatusMap: props.bookingStatusMap || {},
+  }));
+  const [version, setVersion] = useState(0);
+  const { hall, layout, background, booths, bookedBoothIds, bookingStatusMap } = data;
   const [hasFloorplan, setHasFloorplan] = useState<boolean>(initialHasFloorplan);
+  const [dirty, setDirty] = useState(false);
+  const onDirtyChange = useCallback((d: boolean) => setDirty(d), []);
   const [show3d, setShow3d] = useState(false);
   const router = useRouter();
   const lang = useLang();
@@ -83,25 +85,31 @@ export default function OrganizerBoothManager({
   // Which of the three ways is on. A list starts as "from plan image" when the plan has an image;
   // after that the organizer's own choice wins, so "manual list" can be picked even when an image exists
   // (the image is then dropped when the list is saved).
+  // Switching tabs only changes the editor: what customers see changes when the organizer saves.
   const [listKind, setListKind] = useState<'list' | 'image'>(background.url ? 'image' : 'list');
   const [importNonce, setImportNonce] = useState(0);
   const activeOption: 'list' | 'image' | 'floorplan' = hasFloorplan ? 'floorplan' : listKind;
+  const confirmLeave = () => !dirty || window.confirm(L(
+    'عندك تعديلات ما انحفظت، وبتضيع لو انتقلت. تبي تكمل؟',
+    'You have unsaved changes that will be lost. Continue?'));
   const chooseOption = async (opt: 'list' | 'image' | 'floorplan') => {
-    if (opt === 'floorplan') { if (!hasFloorplan) await handleSwitchToInteractive(); return; }
-    if (hasFloorplan) await handleSwitchToListMode();
+    if (opt === activeOption && opt !== 'image') return;
+    if (!confirmLeave()) return;
+    const fresh = await getExhibitionFloorplanData(exhibition.id);
+    if (fresh) {
+      setData({
+        hall: fresh.hall, layout: fresh.layout, background: fresh.background, booths: fresh.booths,
+        bookedBoothIds: fresh.bookedBoothIds, bookingStatusMap: fresh.bookingStatusMap || {},
+      });
+    }
+    setDirty(false);
+    setVersion(v => v + 1);
+    if (opt === 'floorplan') { setHasFloorplan(true); return; }
+    setHasFloorplan(false);
     setListKind(opt);
     if (opt === 'image') setImportNonce(n => n + 1);
   };
-
-  const handleSwitchToInteractive = async () => {
-    setHasFloorplan(true);
-    await registerExhibitionPlanMode(exhibition.id, 'floorplan');
-  };
-
-  const handleSwitchToListMode = async () => {
-    setHasFloorplan(false);
-    await registerExhibitionPlanMode(exhibition.id, 'list');
-  };
+  const handleSwitchToInteractive = () => chooseOption('floorplan');
 
   return (
     <div className="h-screen flex flex-col font-sans select-none overflow-hidden" dir={dirOf(lang)}>
@@ -110,6 +118,7 @@ export default function OrganizerBoothManager({
         <div className="flex items-center gap-3">
           <Link
             href="/dashboard/organizer"
+            onClick={e => { if (!confirmLeave()) e.preventDefault(); }}
             className="flex items-center gap-1.5 text-blue-200 hover:text-white transition-colors py-1 px-2.5 rounded-lg hover:bg-white/10"
           >
             <ArrowRight size={14} />
@@ -168,6 +177,7 @@ export default function OrganizerBoothManager({
         {hasFloorplan ? (
           /* Case A: Interactive Floorplan View */
           <HallDesigner
+            key={`plan-${version}`}
             exhibitionId={exhibition.id}
             initialHall={hall}
             initialBooths={booths}
@@ -175,11 +185,12 @@ export default function OrganizerBoothManager({
             initialBackground={background}
             bookingStatusMap={bookingStatusMap}
             onPreview3d={() => { router.refresh(); setShow3d(true); }}
+            onDirtyChange={onDirtyChange}
           />
         ) : (
           /* Case B: List-Based Booths Editor (No drawing canvas, no 40x30 hall grid) */
           <BoothsListEditor
-            key={`${listKind}-${importNonce}`}
+            key={`${listKind}-${importNonce}-${version}`}
             exhibitionId={exhibition.id}
             initialPlanImageUrl={listKind === 'image' ? background.url : null}
             autoOpenImport={importNonce > 0}
@@ -188,6 +199,7 @@ export default function OrganizerBoothManager({
             bookedBoothIds={bookedBoothIds}
             bookingStatusMap={bookingStatusMap}
             onSwitchToFloorplan={handleSwitchToInteractive}
+            onDirtyChange={onDirtyChange}
           />
         )}
       </div>

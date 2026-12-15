@@ -30,7 +30,7 @@ const boothKey = (b: BoothInput, i: number) => b.id || `new-${i}`
 const STATUS_FILL: Record<string, string> = { confirmed: '#CBD5E1', pending: '#FDE68A' }
 
 export default function HallDesigner({
-  exhibitionId, initialHall, initialBooths, initialLayout, initialBackground, bookingStatusMap = {}, onPreview3d, onSaved, onCancel,
+  exhibitionId, initialHall, initialBooths, initialLayout, initialBackground, bookingStatusMap = {}, onPreview3d, onSaved, onCancel, onDirtyChange,
 }: {
   exhibitionId: string
   initialHall: HallDimensions
@@ -41,6 +41,8 @@ export default function HallDesigner({
   onPreview3d?: () => void
   /** Called after a successful save instead of reloading the page (create wizard) */
   onSaved?: () => void
+  /** Told whenever the plan gains or loses unsaved changes */
+  onDirtyChange?: (dirty: boolean) => void
   onCancel?: () => void
 }) {
   const lang = useLang()
@@ -84,6 +86,8 @@ export default function HallDesigner({
     return () => ro.disconnect()
   }, [W, H])
   const ppm = fit * zoom
+
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
   // Warn before leaving with unsaved changes
   useEffect(() => {
@@ -419,10 +423,10 @@ export default function HallDesigner({
     </button>
   )
   const input = 'h-10 w-full rounded-lg border border-slate-200 px-2.5 text-base text-[#102E70] outline-none focus:border-[#0868E9] sm:text-sm'
-  const numField = (label: string, value: number, onChange: (v: number) => void, step = 0.5) => (
+  const numField = (label: string, value: number, onChange: (v: number) => void, step = 0.5, disabled = false) => (
     <label className="block">
       <span className="mb-1 block text-[11px] font-bold text-slate-500">{label}</span>
-      <input type="number" lang="en" step={step} value={Number.isFinite(value) ? value : 0} onChange={e => onChange(Number(e.target.value))} className={input} dir="ltr" />
+      <input type="number" lang="en" step={step} value={Number.isFinite(value) ? value : 0} onChange={e => onChange(Number(e.target.value))} disabled={disabled} className={`${input} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`} dir="ltr" />
     </label>
   )
 
@@ -570,17 +574,18 @@ export default function HallDesigner({
                 <h3 className="text-sm font-extrabold text-[#102E70]">{L('بوث', 'Booth')} {selBooth.booth_number}</h3>
                 {locked(selBooth) && <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700"><Lock size={11} />{L('عليه حجز', 'Booked')}</span>}
               </div>
+              {locked(selBooth) && <p className="rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">{L('عليه حجز، فرقمه ومقاسه وسعره وحالته مقفلة. تقدر تعدّل الأضلاع المفتوحة فقط.', 'It has a booking, so its number, size, price and status are locked. You can still change its open sides.')}</p>}
               <label className="block">
                 <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('رقم البوث', 'Booth number')}</span>
-                <input value={selBooth.booth_number} onChange={e => updateBooth({ booth_number: e.target.value })} className={input} dir="ltr" />
+                <input value={selBooth.booth_number} onChange={e => updateBooth({ booth_number: e.target.value })} disabled={locked(selBooth)} className={`${input} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`} dir="ltr" />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {numField(L('العرض (م)', 'Width (m)'), selBooth.width_m, v => updateBooth({ width_m: v }))}
-                {numField(L('العمق (م)', 'Depth (m)'), selBooth.height_m, v => updateBooth({ height_m: v }))}
-                {numField(L('السعر (ريال)', 'Price (SAR)'), selBooth.price, v => updateBooth({ price: v }), 50)}
+                {numField(L('العرض (م)', 'Width (m)'), selBooth.width_m, v => updateBooth({ width_m: v }), 0.5, locked(selBooth))}
+                {numField(L('العمق (م)', 'Depth (m)'), selBooth.height_m, v => updateBooth({ height_m: v }), 0.5, locked(selBooth))}
+                {numField(L('السعر (ريال)', 'Price (SAR)'), selBooth.price, v => updateBooth({ price: v }), 50, locked(selBooth))}
                 <label className="block">
                   <span className="mb-1 block text-[11px] font-bold text-slate-500">{L('الحالة', 'Status')}</span>
-                  <select value={selBooth.operational_status || 'operational'} onChange={e => updateBooth({ operational_status: e.target.value as BoothInput['operational_status'] })} className={input}>
+                  <select value={selBooth.operational_status || 'operational'} onChange={e => updateBooth({ operational_status: e.target.value as BoothInput['operational_status'] })} disabled={locked(selBooth)} className={`${input} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`}>
                     <option value="operational">{L('متاح', 'Available')}</option>
                     <option value="maintenance">{L('صيانة', 'Maintenance')}</option>
                     <option value="disabled">{L('موقوف', 'Disabled')}</option>

@@ -26,7 +26,7 @@ const OrganizerAIAssistant = dynamic(() => import('@/components/organizer/Organi
 
 export default function OrganizerDashboardClient(props: OrganizerDashboardClientProps) {
   const ctx = useOrganizerDashboard(props);
-  const { profile, organizationReview, lang, L, unreadCount, mounted, activeTab, setActiveTab, mobileMenuOpen, setMobileMenuOpen, exhibitions, bookings, booths, selectedBooking, setSelectedBooking, actionLoading, actionMessage, setActionMessage, setBookingStatusFilter, setBoothStatusFilter, editingExhibition, setEditingExhibition, hidingExhibition, setHidingExhibition, deleteExhibitionModal, setDeleteExhibitionModal, deleteModalError, isExhibitionActionLoading, activeExhibitionsCount, totalBoothsCount, confirmedBoothsCount, pendingBookingsCount, occupancyRate, confirmedRevenue, handleToggleHide, handleDeleteRequest, handleConfirmDelete, handleRefreshExhibitions, handleUpdateStatus, exhibitorsList} = ctx;
+  const { profile, organizationReview, lang, L, unreadCount, mounted, activeTab, setActiveTab, mobileMenuOpen, setMobileMenuOpen, exhibitions, bookings, booths, selectedBooking, setSelectedBooking, actionLoading, actionMessage, setActionMessage, setBookingStatusFilter, setBoothStatusFilter, editingExhibition, setEditingExhibition, hidingExhibition, setHidingExhibition, deleteExhibitionModal, setDeleteExhibitionModal, deleteModalError, isExhibitionActionLoading, activeExhibitionsCount, totalBoothsCount, confirmedBoothsCount, pendingBookingsCount, occupancyRate, confirmedRevenue, handleToggleHide, handleDeleteRequest, handleConfirmDelete, handleRefreshExhibitions, handleUpdateStatus, exhibitorsList, deleteConfirmTitleInput, setDeleteConfirmTitleInput} = ctx;
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col md:flex-row text-slate-800">
@@ -684,9 +684,19 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
             </div>
 
             <h3 className="text-lg font-bold text-[#102E70] mb-1">{L('تأكيد حذف المعرض', 'Delete exhibition?')}</h3>
-            <p className="text-xs text-red-600 font-medium mb-4">
-              {L('تحذير: سيتم حذف هذا المعرض نهائياً مع كافة الصالات والبوثات وسجلات الحجز المرتبطة به.', 'Warning: this permanently deletes the exhibition with all its halls, booths and booking records.')}
-            </p>
+            {(() => {
+              const mine = bookings.filter(b => b.exhibition_id === deleteExhibitionModal.id);
+              const confirmedN = mine.filter(b => b.status === 'confirmed').length;
+              const pendingN = mine.filter(b => b.status === 'pending').length;
+              return (
+                <p className="text-xs text-red-600 font-medium mb-4 leading-relaxed">
+                  {confirmedN + pendingN > 0
+                    ? L(`سيُلغى المعرض ويختفي من الموقع، وتُلغى حجوزاته النشطة (${confirmedN} مؤكد و${pendingN} قيد المراجعة)، ويوصل لأصحابها إشعار وإيميل. ما يمكن التراجع عن هذا.`,
+                        `The exhibition will be cancelled and removed from the site. Its active bookings (${confirmedN} confirmed, ${pendingN} pending) will be cancelled and those exhibitors notified by email. This can’t be undone.`)
+                    : L('سيُلغى المعرض ويختفي من الموقع. ما يمكن التراجع عن هذا.', 'The exhibition will be cancelled and removed from the site. This can’t be undone.')}
+                </p>
+              );
+            })()}
 
             <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 mb-5 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
@@ -711,6 +721,17 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
               </div>
             </div>
 
+            <label className="block mb-5">
+              <span className="mb-1.5 block text-xs font-bold text-slate-600">{L('للتأكيد، اكتب اسم المعرض كما هو:', 'To confirm, type the exhibition name exactly:')}</span>
+              <input
+                value={deleteConfirmTitleInput}
+                onChange={e => setDeleteConfirmTitleInput(e.target.value)}
+                placeholder={deleteExhibitionModal.title}
+                autoComplete="off"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100"
+              />
+            </label>
+
             {deleteModalError && (
               <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
                 <AlertCircle size={16} className="shrink-0 text-red-500" />
@@ -721,7 +742,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                disabled={isExhibitionActionLoading}
+                disabled={isExhibitionActionLoading || deleteConfirmTitleInput.trim() !== (deleteExhibitionModal.title || '').trim()}
                 onClick={handleConfirmDelete}
                 className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-red-600/20 disabled:opacity-50"
               >
@@ -733,7 +754,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
                 ) : (
                   <>
                     <Trash2 size={16} />
-                    <span>{L('نعم، تأكيد حذف المعرض نهائياً', 'Yes, delete permanently')}</span>
+                    <span>{L('نعم، احذف المعرض', 'Yes, delete the exhibition')}</span>
                   </>
                 )}
               </button>
