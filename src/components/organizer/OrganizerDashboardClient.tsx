@@ -33,8 +33,8 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
       
       {/* ━━━━━━━━━━━━━━━━━━━━ Sidebar (Modern Light SaaS) ━━━━━━━━━━━━━━━━━━━━ */}
       <aside className={`
-        fixed inset-y-0 start-0 z-40 w-64 bg-white border-e border-slate-200/90 shadow-sm flex flex-col transition-transform duration-300 md:static md:translate-x-0
-        ${mobileMenuOpen ? 'translate-x-0' : 'rtl:translate-x-full ltr:-translate-x-full'}
+        fixed inset-y-0 start-0 z-40 w-64 bg-white border-e border-slate-200/90 shadow-sm flex flex-col transition-transform duration-300 md:static
+        ${mobileMenuOpen ? 'translate-x-0' : 'max-md:rtl:translate-x-full max-md:ltr:-translate-x-full'}
       `}>
         {/* Brand / Logo */}
         <div className="h-20 flex items-center justify-between px-6 border-b border-slate-100 bg-gradient-to-l from-white via-white to-blue-50/40">
