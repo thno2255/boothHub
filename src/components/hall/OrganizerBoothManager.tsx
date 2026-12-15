@@ -80,12 +80,16 @@ export default function OrganizerBoothManager({
     operational_status: b.operational_status || 'operational'
   }));
 
-  // Which of the three ways is on: a list with a plan image counts as "list from plan image"
+  // Which of the three ways is on. A list starts as "from plan image" when the plan has an image;
+  // after that the organizer's own choice wins, so "manual list" can be picked even when an image exists
+  // (the image is then dropped when the list is saved).
+  const [listKind, setListKind] = useState<'list' | 'image'>(background.url ? 'image' : 'list');
   const [importNonce, setImportNonce] = useState(0);
-  const activeOption: 'list' | 'image' | 'floorplan' = hasFloorplan ? 'floorplan' : (background.url || importNonce ? 'image' : 'list');
+  const activeOption: 'list' | 'image' | 'floorplan' = hasFloorplan ? 'floorplan' : listKind;
   const chooseOption = async (opt: 'list' | 'image' | 'floorplan') => {
     if (opt === 'floorplan') { if (!hasFloorplan) await handleSwitchToInteractive(); return; }
     if (hasFloorplan) await handleSwitchToListMode();
+    setListKind(opt);
     if (opt === 'image') setImportNonce(n => n + 1);
   };
 
@@ -175,9 +179,9 @@ export default function OrganizerBoothManager({
         ) : (
           /* Case B: List-Based Booths Editor (No drawing canvas, no 40x30 hall grid) */
           <BoothsListEditor
-            key={importNonce}
+            key={`${listKind}-${importNonce}`}
             exhibitionId={exhibition.id}
-            initialPlanImageUrl={background.url}
+            initialPlanImageUrl={listKind === 'image' ? background.url : null}
             autoOpenImport={importNonce > 0}
             exhibitionTitle={exhibition.title}
             initialBooths={simpleBooths}

@@ -27,6 +27,7 @@ import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, Boo
 import { createClient } from '@/lib/supabase/client';
 import { dirOf, fmtSAR, localePath, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
+import { compareBoothNumbers } from '@/lib/format';
 
 // three.js only loads when the visitor opens the 3D view
 const Hall3D = dynamic(() => import('@/components/hall/Hall3D'), {
@@ -387,7 +388,7 @@ export default function Floorplan({
 
   // Filtered booths for list mode
   const filteredBooths = useMemo(() => {
-    return booths.filter(b => {
+    return [...booths].sort((a, b) => compareBoothNumbers(a.number, b.number)).filter(b => {
       // Search term filter
       if (searchTerm.trim()) {
         const q = searchTerm.trim().toLowerCase();
@@ -966,7 +967,7 @@ export default function Floorplan({
                 onChange={e => { const b = booths.find(x => x.id === e.target.value); if (b) handleStartBooking(b); }}
               >
                 <option value="">{tr(lang, '— البوثات المتاحة —', '— Available booths —')}</option>
-                {booths.filter(b => b.status === 'available').map(b => (
+                {booths.filter(b => b.status === 'available').sort((a, b) => compareBoothNumbers(a.number, b.number)).map(b => (
                   <option key={b.id} value={b.id}>
                     {tr(lang, 'بوث', 'Booth')} {b.number}{b.size_sqm ? ` · ${b.size_sqm} ${tr(lang, 'م²', 'm²')}` : ''}{b.price ? ` · ${b.price.toLocaleString(lang === 'en' ? 'en-US' : 'ar-SA')} ${tr(lang, 'ريال', 'SAR')}` : ''}
                   </option>

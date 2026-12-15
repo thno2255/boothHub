@@ -113,3 +113,14 @@ describe('sign-up with an email that already has an account', () => {
     expect(isExistingAccountSignUp(null, { message: 'Password should be at least 6 characters' })).toBe(false)
   })
 })
+
+import { compareBoothNumbers } from '@/lib/format'
+describe('booth number order', () => {
+  it('sorts numbers inside labels as numbers', () => {
+    const list = ['A11', 'B1', 'A2', 'A1', 'A10', 'B10', 'B2', '105', '12', ' A3']
+    expect([...list].sort(compareBoothNumbers)).toEqual(['12', '105', 'A1', 'A2', ' A3', 'A10', 'A11', 'B1', 'B2', 'B10'])
+  })
+  it('ignores letter case', () => {
+    expect(compareBoothNumbers('a2', 'A10')).toBeLessThan(0)
+  })
+})

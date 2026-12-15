@@ -123,3 +123,9 @@ export const statusLabel = (entry: { label: string; en: string } | undefined, la
 /** Label from a pair of plain maps (e.g. ACCOUNT_TYPE / ACCOUNT_TYPE_EN). */
 export const mapLabel = (ar: Record<string, string>, en: Record<string, string>, key: string, lang: Lang) =>
   (lang === 'en' ? en[key] : ar[key]) || key
+
+const boothCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+/** Booth numbers in the order people expect: A1, A2 … A10, A11 (not A1, A11, A2). */
+export function compareBoothNumbers(a?: string | null, b?: string | null): number {
+  return boothCollator.compare((a || '').trim(), (b || '').trim())
+}

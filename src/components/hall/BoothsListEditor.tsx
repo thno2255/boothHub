@@ -7,6 +7,7 @@ import { Plus, Trash2, Edit3, Save, CheckCircle2, AlertCircle, Store, Maximize2,
 import { SimpleBoothInput, saveExhibitionBoothsList } from '@/app/actions/floorplan';
 import { dirOf, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
+import { compareBoothNumbers } from '@/lib/format';
 
 // The plan reader (and its text-reading engine) loads only when the organizer opens it
 const PlanImageImport = dynamic(() => import('@/components/hall/PlanImageImport'), { ssr: false });
@@ -309,7 +310,7 @@ export default function BoothsListEditor({
 
   // Filtered booths list
   const filteredBooths = useMemo(() => {
-    return booths.filter(b => {
+    return [...booths].sort((a, b) => compareBoothNumbers(a.booth_number, b.booth_number)).filter(b => {
       // Search filter
       if (searchTerm.trim()) {
         const q = searchTerm.trim().toLowerCase();
