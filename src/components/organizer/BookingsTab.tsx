@@ -1,5 +1,6 @@
 'use client'
 
+import { PAYMENT_STAGE, statusLabel } from '@/lib/format';
 import { CalendarCheck2, Search, Check, X, Loader2 } from 'lucide-react';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
 
@@ -161,11 +162,13 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                               </span>
                             </td>
                             <td className="p-4">
-                              <span className={`text-[11px] font-medium ${
-                                b.payment_status === 'paid' ? 'text-green-600' : 'text-slate-400'
-                              }`}>
-                                {b.payment_status === 'paid' ? L('مدفوع', 'Paid') : L('غير مسجّل', 'Not recorded')}
-                              </span>
+                              {b.managed_by_platform ? (
+                                <span className={`text-[11px] font-medium ${b.payment_stage === 'paid_in_full' ? 'text-green-600' : b.payment_stage === 'none' ? 'text-slate-400' : 'text-amber-600'}`}>
+                                  {statusLabel(PAYMENT_STAGE[b.payment_stage || 'none'], lang)}
+                                </span>
+                              ) : (
+                                <span className="text-[11px] font-medium text-slate-400">{L('تتابعه أنت', 'You track it')}</span>
+                              )}
                             </td>
                             <td className="p-4 text-center">
                               <div className="flex items-center justify-center gap-1.5">
@@ -175,7 +178,10 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                                 >
                                   {L('التفاصيل', 'Details')}
                                 </button>
-                                {b.status === 'pending' && (
+                                {b.managed_by_platform && (b.status === 'pending' || b.status === 'confirmed') && (
+                                  <span className="text-[11px] font-bold text-[#0868E9]" title={L('القبول والدفع عند فريق بوث هب', 'The Booth Hub team handles acceptance and payment')}>{L('يديره فريق بوث هب', 'Managed by Booth Hub')}</span>
+                                )}
+                                {b.status === 'pending' && !b.managed_by_platform && (
                                   <>
                                     <button
                                       disabled={actionLoading === b.id}
@@ -195,7 +201,7 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                                     </button>
                                   </>
                                 )}
-                                {b.status === 'confirmed' && (
+                                {b.status === 'confirmed' && !b.managed_by_platform && (
                                   <button
                                     disabled={actionLoading === b.id}
                                     onClick={() => handleUpdateStatus(b.id, 'cancelled')}

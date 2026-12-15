@@ -83,6 +83,20 @@ export const AUDIT_ACTION: Record<string, string> = {
   'exhibition.unhidden': 'رفع إخفاء معرض',
   'user.suspended': 'أوقف مستخدماً',
   'user.restored': 'ألغى إيقاف مستخدم',
+  'booking.accepted': 'قبل طلب حجز وطلب العربون',
+  'payment.verified': 'قبل إيصال دفع',
+  'payment.rejected': 'رفض إيصال دفع',
+  'payment.recorded': 'سجّل دفعة مستلمة',
+  'exhibition.payment_terms': 'عدّل شروط الدفع لمعرض',
+  'platform.bank_account': 'عدّل حساب التحويل',
+}
+
+/** Payment progress of a booking the Booth Hub team manages */
+export const PAYMENT_STAGE: Record<string, { label: string; en: string; tone: Tone }> = {
+  none: { label: 'لم يُقبل بعد', en: 'Not accepted yet', tone: 'slate' },
+  awaiting_deposit: { label: 'بانتظار العربون', en: 'Awaiting deposit', tone: 'amber' },
+  deposit_paid: { label: 'دُفع العربون', en: 'Deposit paid', tone: 'blue' },
+  paid_in_full: { label: 'مدفوع بالكامل', en: 'Paid in full', tone: 'green' },
 }
 
 export const REVIEW_STATUS: Record<string, { label: string; en: string; tone: Tone }> = {
@@ -108,6 +122,12 @@ export const AUDIT_ACTION_EN: Record<string, string> = {
   'exhibition.unhidden': 'Unhid an exhibition',
   'user.suspended': 'Suspended a user',
   'user.restored': 'Restored a user',
+  'booking.accepted': 'Accepted a booking and asked for the deposit',
+  'payment.verified': 'Accepted a payment receipt',
+  'payment.rejected': 'Rejected a payment receipt',
+  'payment.recorded': 'Recorded a received payment',
+  'exhibition.payment_terms': 'Changed payment terms of an exhibition',
+  'platform.bank_account': 'Changed the transfer account',
 }
 
 export const EXHIBITOR_DOC_TYPE_EN: Record<string, string> = {

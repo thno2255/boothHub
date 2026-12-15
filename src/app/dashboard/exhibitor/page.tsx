@@ -15,6 +15,8 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 import LanguageSwitch from '@/components/layout/LanguageSwitch';
 import { notificationText } from '@/lib/notification-text';
 import BoothLocatorButton from '@/components/hall/BoothLocatorButton';
+import ManagedBookingPayment from '@/components/bookings/ManagedBookingPayment';
+import { getMyPaymentInfo } from '@/app/actions/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +43,10 @@ export default async function ExhibitorDashboard() {
   const contacts = new Map(((contactRows || []) as Contact[]).map(c => [c.booking_id, c]));
 
   if (profile?.account_type === 'organizer') redirect('/dashboard/organizer');
+
+  // Bank details and receipts for bookings the Booth Hub team manages
+  const managedIds = bookings.filter(b => b.managed_by_platform && (b.status === 'pending' || b.status === 'confirmed')).map(b => b.id);
+  const paymentInfo = managedIds.length ? await getMyPaymentInfo(managedIds) : { bank: null, payments: [] };
 
   const notifications = notes || [];
   const unread = notifications.filter(n => !n.is_read).length;
@@ -134,7 +140,22 @@ export default async function ExhibitorDashboard() {
                       <p className="mt-1 text-sm text-slate-500">
                         {L('بوث', 'Booth')} {b.booth_number || '—'} · {formatSAR(b.total_amount, lang)} · <span className="font-mono">{b.booking_reference}</span> · {formatDate(b.created_at, lang)}
                       </p>
-                      {b.status === 'confirmed' && (() => {
+                      {b.managed_by_platform && (b.status === 'pending' || b.status === 'confirmed') && (
+                        <ManagedBookingPayment
+                          bookingId={b.id}
+                          reference={b.booking_reference}
+                          status={b.status}
+                          stage={b.payment_stage || 'none'}
+                          total={b.total_amount}
+                          depositAmount={b.deposit_amount ?? null}
+                          depositDueAt={b.deposit_due_at ?? null}
+                          balanceDueDate={b.balance_due_date ?? null}
+                          amountPaid={b.amount_paid || 0}
+                          bank={paymentInfo.bank}
+                          payments={paymentInfo.payments.filter(x => x.booking_id === b.id)}
+                        />
+                      )}
+                      {b.status === 'confirmed' && !b.managed_by_platform && (() => {
                         const c = contacts.get(b.id);
                         return (
                           <div className="mt-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-sm">

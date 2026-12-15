@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, X } from 'lucide-react'
-import { updateBookingStatus } from '@/app/actions/bookings'
 import {
   reviewExhibition,
   setExhibitionHidden,
@@ -26,7 +25,7 @@ const VARIANT: Record<Variant, string> = {
  * One admin button. Actions that reach the other party (reject, suspend, hide) ask for a
  * reason first, because the reason is sent to them. Others run after a single confirmation.
  */
-function ActionButton({ label, variant, title, needsReason, reasonLabel, confirmText, run }: {
+export function ActionButton({ label, variant, title, needsReason, reasonLabel, confirmText, run }: {
   label: string
   variant: Variant
   title: string
@@ -203,35 +202,6 @@ export function ExhibitionReviewActions({ id, title, status }: { id: string; tit
       <ActionButton label={status === 'approved' ? L('سحب الاعتماد', 'Withdraw approval') : L('رفض', 'Reject')} variant="danger" title={L(`رفض «${title}»`, `Reject “${title}”`)} needsReason reasonLabel={L('سبب الرفض', 'Reason for rejection')}
         confirmText={L('يعود المعرض مسودة، ويصل السبب إلى المنظم ليعدّل الوثائق ويرسلها من جديد.', 'The exhibition goes back to draft, and the reason is sent to the organizer so they can fix the documents and resubmit.')}
         run={r => reviewExhibition(id, false, r)} />
-    </div>
-  )
-}
-
-const asAdmin = (p: Promise<{ success: boolean; error?: string }>, fallback: string): Promise<AdminActionResult> =>
-  p.then(r => (r.success ? { ok: true as const } : { ok: false as const, error: r.error || fallback }))
-
-/** Bookings of exhibitions the platform manages are decided by the admin team. */
-export function BookingDecisionActions({ id, reference, status }: { id: string; reference: string; status: string }) {
-  const lang = useLang()
-  const L = (ar: string, en: string) => tr(lang, ar, en)
-  const fallback = L('تعذّر تنفيذ الإجراء', "Couldn't complete the action")
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {status === 'pending' && (
-        <ActionButton label={L('تأكيد', 'Confirm')} variant="primary" title={L(`تأكيد الطلب ${reference}`, `Confirm request ${reference}`)}
-          confirmText={L('يتأكد الحجز، ويصل إلى العارض إشعار وبريد.', 'The booking is confirmed, and the exhibitor gets a notification and an email.')}
-          run={() => asAdmin(updateBookingStatus(id, 'confirmed'), fallback)} />
-      )}
-      {status === 'pending' && (
-        <ActionButton label={L('رفض', 'Reject')} variant="danger" title={L(`رفض الطلب ${reference}`, `Reject request ${reference}`)} needsReason reasonLabel={L('سبب عدم القبول', 'Reason for rejection')}
-          confirmText={L('يصل السبب إلى العارض في الإشعار والبريد.', 'The reason is sent to the exhibitor by notification and email.')}
-          run={r => asAdmin(updateBookingStatus(id, 'rejected', r), fallback)} />
-      )}
-      {status === 'confirmed' && (
-        <ActionButton label={L('إلغاء الحجز', 'Cancel booking')} variant="danger" title={L(`إلغاء الحجز ${reference}`, `Cancel booking ${reference}`)} needsReason reasonLabel={L('سبب الإلغاء', 'Reason for cancelling')}
-          confirmText={L('يُلغى الحجز المؤكد ويعود البوث متاحاً، ويصل السبب إلى العارض في الإشعار والبريد.', 'The confirmed booking is cancelled and the booth becomes available. The reason is sent to the exhibitor by notification and email.')}
-          run={r => asAdmin(updateBookingStatus(id, 'cancelled', r), fallback)} />
-      )}
     </div>
   )
 }

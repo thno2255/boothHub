@@ -1,5 +1,6 @@
 "use client"
 
+import { PAYMENT_STAGE, statusLabel } from '@/lib/format';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { LayoutDashboard, Store, Layers, CalendarCheck2, Users, BarChart3, Bell, Settings, LogOut, CheckCircle2, Clock, AlertCircle, Check, X, Loader2, Menu, TrendingUp, DollarSign, PackageCheck, AlertTriangle, Trash2, EyeOff, MessageCircle} from 'lucide-react';
@@ -550,17 +551,29 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">{L('حالة السداد:', 'Payment status:')}</span>
-                  <span className={`font-bold ${selectedBooking.payment_status === 'paid' ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {selectedBooking.payment_status === 'paid' ? L('مدفوع', 'Paid') : L('غير مسجّل', 'Not recorded')}
+                  <span className={`font-bold ${selectedBooking.payment_stage === 'paid_in_full' ? 'text-emerald-600' : 'text-slate-500'}`}>
+                    {selectedBooking.managed_by_platform
+                      ? statusLabel(PAYMENT_STAGE[selectedBooking.payment_stage || 'none'], lang)
+                      : L('تتابعه أنت مع العارض', 'You track it with the exhibitor')}
                   </span>
                 </div>
+                {selectedBooking.managed_by_platform && (selectedBooking.amount_paid || 0) > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">{L('المستلم:', 'Received:')}</span>
+                    <span className="font-bold text-emerald-700">{(selectedBooking.amount_paid || 0).toLocaleString()} {selectedBooking.currency}</span>
+                  </div>
+                )}
               </div>
 
             </div>
 
             {/* Drawer Actions */}
             <div className="p-6 border-t border-slate-100 bg-white space-y-2">
-              {selectedBooking.status === 'pending' ? (
+              {selectedBooking.managed_by_platform && (selectedBooking.status === 'pending' || selectedBooking.status === 'confirmed') ? (
+                <div className="rounded-xl bg-[#EDF5FF] p-3 text-center text-xs font-bold text-[#102E70]">
+                  {L('هذا المعرض يديره فريق بوث هب: القبول واستلام المبالغ وتنظيم العارضين من الفريق، وتتابع الحالة من هنا.', 'The Booth Hub team manages this exhibition: acceptance, payments and exhibitor arrangement. You can follow the status here.')}
+                </div>
+              ) : selectedBooking.status === 'pending' ? (
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     disabled={actionLoading === selectedBooking.id}

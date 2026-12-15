@@ -19,7 +19,15 @@ const TITLES: Record<string, string> = {
   'طلب حجز جديد': 'New booking request',
   'ألغى العارض طلبه': 'Exhibitor cancelled',
   'انتهى طلب بلا رد': 'Request expired without a reply',
+  'قُبل طلبك: حوّل العربون': 'Request accepted: transfer the deposit',
+  'وصل إيصال دفع': 'Payment receipt received',
+  'لم يُقبل إيصال الدفع': 'Payment receipt not accepted',
+  'اكتمل دفع الحجز': 'Booking paid in full',
+  'تذكير: موعد العربون': 'Reminder: deposit due',
+  'تذكير: باقي مبلغ الحجز': 'Reminder: remaining amount due',
 }
+
+const payKind = (k: string) => (k === 'العربون' ? 'deposit' : 'remaining amount')
 
 /** " (BH-…)." plus an optional " السبب: …" */
 const tail = (s: string) => s.replace(/\s*السبب:\s*/, ' Reason: ')
@@ -37,6 +45,12 @@ const MESSAGES: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^أوقفت إدارة المنصة الجهة المنظمة لمعرض «(.*?)» مؤقتاً\./, m => `The platform has temporarily suspended the organizer of "${m[1]}". Your booking stays, and we'll let you know of any update.`],
   [/^وصل طلب حجز للبوث (.*?) في «(.*?)» برقم (.*?)\.$/, m => `New request for booth ${m[1]} at "${m[2]}" (${m[3]}).`],
   [/^ألغى العارض الحجز (.*?) للبوث (.*?)\.$/, m => `The exhibitor cancelled booking ${m[1]} for booth ${m[2]}.`],
+  [/^قبل فريق بوث هب طلب حجز البوث (.*?) في «(.*?)» \((.*?)\)\. حوّل العربون (\S+) ريال وارفع الإيصال من لوحتك قبل (\S+) ليتأكد الحجز\.$/, m => `The Booth Hub team accepted your request for booth ${m[1]} at "${m[2]}" (${m[3]}). Transfer the ${m[4]} SAR deposit and upload the receipt from your dashboard before ${m[5]} to confirm your booking.`],
+  [/^رفع العارض إيصال (العربون|باقي المبلغ) \((\S+) ريال\) للحجز (.*?) في «(.*?)»\.$/, m => `The exhibitor uploaded a ${payKind(m[1])} receipt (${m[2]} SAR) for booking ${m[3]} at "${m[4]}".`],
+  [/^لم يقبل فريق بوث هب إيصال (العربون|باقي المبلغ) للحجز (.*?) في «(.*?)»\. السبب: (.*?) ارفع إيصالاً صحيحاً من لوحتك\.$/, m => `The Booth Hub team didn't accept the ${payKind(m[1])} receipt for booking ${m[2]} at "${m[3]}". Reason: ${m[4]} Please upload a correct receipt from your dashboard.`],
+  [/^استلم فريق بوث هب كامل مبلغ الحجز (.*?) في «(.*?)»\. نراك في المعرض\.$/, m => `The Booth Hub team received the full amount for booking ${m[1]} at "${m[2]}". See you at the exhibition.`],
+  [/^موعد تحويل عربون الحجز (.*?) في «(.*?)» \((\S+) ريال\) (\S+)\. حوّله وارفع الإيصال من لوحتك\.$/, m => `The ${m[3]} SAR deposit for booking ${m[1]} at "${m[2]}" is due ${m[4]}. Transfer it and upload the receipt from your dashboard.`],
+  [/^آخر موعد لتحويل باقي مبلغ الحجز (.*?) في «(.*?)» \((\S+) ريال\) هو (\S+)\. حوّله وارفع الإيصال من لوحتك\.$/, m => `The remaining ${m[3]} SAR for booking ${m[1]} at "${m[2]}" is due by ${m[4]}. Transfer it and upload the receipt from your dashboard.`],
   [/^انتهى الطلب (.*?) للبوث (.*?) دون رد، وعاد البوث متاحاً\.$/, m => `Request ${m[1]} for booth ${m[2]} expired without a reply, and the booth is available again.`],
 ]
 

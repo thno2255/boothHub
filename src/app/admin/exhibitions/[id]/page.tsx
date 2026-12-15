@@ -8,6 +8,7 @@ import { localePath, tr } from '@/lib/i18n'
 import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
 import HallPreviewButton from '@/components/hall/HallPreviewButton'
+import { PaymentTermsForm } from '@/components/admin/PaymentAdmin'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -24,7 +25,7 @@ export default async function AdminExhibitionDetail({ params }: Props) {
 
   const [{ data: ex }, { data: docsRow }] = await Promise.all([
     supabase.from('exhibitions')
-      .select('id, title, category, city, venue, start_date, end_date, status, review_status, review_note, reviewed_at, admin_hidden, organizations(name, approval_status, contact_email, phone), booths(count)')
+      .select('id, title, category, city, venue, start_date, end_date, status, review_status, review_note, reviewed_at, admin_hidden, booking_management, deposit_percent, deposit_due_days, balance_due_days, organizations(name, approval_status, contact_email, phone), booths(count)')
       .eq('id', id).maybeSingle(),
     supabase.from('exhibition_documents').select('*').eq('exhibition_id', id).maybeSingle(),
   ])
@@ -108,6 +109,14 @@ export default async function AdminExhibitionDetail({ params }: Props) {
               </div>
             </div>
           </Panel>
+          {ex.booking_management === 'platform' && (
+            <Panel title={L('شروط الدفع (يديره فريق بوث هب)', 'Payment terms (managed by Booth Hub)')}>
+              <div className="p-5">
+                <p className="mb-4 text-sm text-slate-600">{L('العارض يحوّل العربون بعد قبول طلبه ليتأكد الحجز، والباقي قبل بداية المعرض. التغيير ينطبق على الطلبات التي تُقبل بعده.', 'The exhibitor transfers the deposit after acceptance to confirm the booking, and the rest before the start. Changes apply to requests accepted afterwards.')}</p>
+                <PaymentTermsForm exhibitionId={ex.id as string} depositPercent={Number(ex.deposit_percent) || 30} depositDueDays={Number(ex.deposit_due_days) || 3} balanceDueDays={Number(ex.balance_due_days ?? 7)} />
+              </div>
+            </Panel>
+          )}
           <Panel title={L('المنظم', 'Organizer')}>
             <div className="space-y-1 p-5 text-sm">
               <p className="font-bold text-[#102E70]">{org?.name || '—'}</p>

@@ -217,6 +217,100 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
   }
 }
 
+// ── Payments for bookings the Booth Hub team manages ──────────────────────────
+
+const riyadhDate = (iso: string | null) =>
+  iso ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date(iso)) : ''
+
+/** Emails for the deposit/balance flow. Call without awaiting the result in the UI path. */
+export async function emailPaymentEvent(
+  bookingId: string,
+  event: 'accepted' | 'receipt_submitted' | 'payment_verified' | 'payment_rejected',
+  note?: string | null
+) {
+  const b = await bookingContext(bookingId)
+  const admin = createAdminClient()
+  if (!b || !admin) return
+  const { data: row } = await admin
+    .from('bookings')
+    .select('payment_stage, deposit_amount, deposit_due_at, balance_due_date, amount_paid')
+    .eq('id', bookingId)
+    .maybeSingle()
+  if (!row) return
+  const where = `البوث ${b.booth} في «${b.exhibitionTitle}» (رقم الطلب ${b.ref})`
+  const whereEn = `booth ${b.booth} at "${b.exhibitionTitle}" (request ${b.ref})`
+  const remaining = Math.max(b.amount - (Number(row.amount_paid) || 0), 0)
+
+  if (event === 'receipt_submitted') {
+    await sendEmail({
+      to: await adminEmails(), subject: `إيصال دفع جديد: ${b.ref}`, heading: 'وصل إيصال دفع',
+      lines: [`رفع العارض إيصال تحويل للحجز ${where}.`, 'راجع الإيصال وقارنه بكشف الحساب، ثم اقبله أو ارفضه مع ذكر السبب.'],
+      cta: { label: 'راجع الإيصال', path: '/admin/bookings?status=payments' },
+      en: { subject: `New payment receipt: ${b.ref}`, heading: 'A payment receipt came in', lines: [`The exhibitor uploaded a transfer receipt for ${whereEn}.`, 'Check it against the bank statement, then accept or reject it with a reason.'], cta: 'Review the receipt' },
+    })
+    return
+  }
+
+  const exhibitor = await userEmail(b.exhibitorId)
+  if (!exhibitor) return
+
+  if (event === 'accepted') {
+    const { data: bank } = await admin.from('platform_bank_account').select('bank_name, account_name, iban').maybeSingle()
+    const deposit = Number(row.deposit_amount) || 0
+    const due = riyadhDate(row.deposit_due_at as string | null)
+    const bankLines = bank ? [`البنك: ${bank.bank_name}`, `اسم الحساب: ${bank.account_name}`, `الآيبان: ${bank.iban}`] : ['تجد بيانات الحساب البنكي في لوحتك.']
+    const bankLinesEn = bank ? [`Bank: ${bank.bank_name}`, `Account name: ${bank.account_name}`, `IBAN: ${bank.iban}`] : ['You will find the bank details in your dashboard.']
+    await sendEmail({
+      to: exhibitor, subject: `قُبل طلبك: حوّل العربون ${b.ref}`, heading: 'قُبل طلب حجزك',
+      lines: [
+        `قبل فريق بوث هب طلب حجز ${where}، والبوث محجوز لك حتى ${due}.`,
+        `حوّل العربون ${deposit} ريال (من إجمالي ${b.amount} ريال) واكتب رقم الطلب ${b.ref} في وصف التحويل:`,
+        ...bankLines,
+        'بعد التحويل ارفع الإيصال من لوحتك، ويتأكد الحجز بعد ما نتحقق منه.',
+        ...(row.balance_due_date ? [`باقي المبلغ يُسدَّد قبل ${row.balance_due_date}.`] : []),
+      ],
+      cta: { label: 'ارفع الإيصال', path: '/dashboard/exhibitor' },
+      en: {
+        subject: `Request accepted: transfer the deposit for ${b.ref}`, heading: 'Your booking request was accepted',
+        lines: [
+          `The Booth Hub team accepted your request for ${whereEn}. The booth is held for you until ${due}.`,
+          `Transfer the deposit of ${deposit} SAR (of ${b.amount} SAR in total) and put ${b.ref} in the transfer description:`,
+          ...bankLinesEn,
+          'After the transfer, upload the receipt from your dashboard. Your booking is confirmed once we check it.',
+          ...(row.balance_due_date ? [`The rest is due before ${row.balance_due_date}.`] : []),
+        ],
+        cta: 'Upload the receipt',
+      },
+    })
+  } else if (event === 'payment_verified') {
+    const full = row.payment_stage === 'paid_in_full'
+    await sendEmail({
+      to: exhibitor,
+      subject: full ? `اكتمل دفع حجزك ${b.ref}` : `تأكّد حجزك: ${b.exhibitionTitle}`,
+      heading: full ? 'اكتمل دفع الحجز' : 'وصل العربون وتأكّد حجزك',
+      lines: full
+        ? [`استلمنا كامل مبلغ حجز ${where}. نراك في المعرض.`, 'يمكنك معرفة موقع بوثك في القاعة من لوحتك.']
+        : [`استلمنا العربون وتأكّد حجز ${where}.`, `الباقي ${remaining} ريال، حوّله وارفع إيصاله قبل ${row.balance_due_date || 'بداية المعرض'}.`],
+      cta: { label: 'افتح لوحتك', path: '/dashboard/exhibitor' },
+      en: {
+        subject: full ? `Booking ${b.ref} is paid in full` : 'Your booking is confirmed',
+        heading: full ? 'Your booking is paid in full' : 'Deposit received, booking confirmed',
+        lines: full
+          ? [`We received the full amount for ${whereEn}. See you at the exhibition.`, 'You can find your booth in the hall from your dashboard.']
+          : [`We received the deposit and confirmed ${whereEn}.`, `The remaining ${remaining} SAR is due before ${row.balance_due_date || 'the exhibition starts'}. Transfer it and upload the receipt.`],
+        cta: 'Open your dashboard',
+      },
+    })
+  } else if (event === 'payment_rejected') {
+    await sendEmail({
+      to: exhibitor, subject: `لم يُقبل إيصال الدفع ${b.ref}`, heading: 'لم يُقبل إيصال الدفع',
+      lines: [`راجع فريق بوث هب إيصال حجز ${where} ولم يقبله.`, ...(note ? [`السبب: ${note}`] : []), 'ارفع إيصالاً صحيحاً من لوحتك، أو تواصل معنا إن كان عندك سؤال.'],
+      cta: { label: 'ارفع الإيصال', path: '/dashboard/exhibitor' },
+      en: { subject: `Payment receipt not accepted: ${b.ref}`, heading: 'Your payment receipt was not accepted', lines: [`The Booth Hub team checked the receipt for ${whereEn} and could not accept it.`, ...(note ? [`Reason: ${note}`] : []), 'Upload a correct receipt from your dashboard, or contact us if you have a question.'], cta: 'Upload the receipt' },
+    })
+  }
+}
+
 // ── Exhibitions and organizations ─────────────────────────────────────────────
 
 async function exhibitionRow(exhibitionId: string) {

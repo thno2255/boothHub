@@ -73,6 +73,13 @@ export type BookingRecord = {
   currency: string
   status: 'pending' | 'confirmed' | 'cancelled' | 'rejected' | 'expired'
   payment_status?: 'paid' | 'pending' | 'unpaid'
+  /** Booth Hub team manages this exhibition's bookings and payments */
+  managed_by_platform?: boolean
+  payment_stage?: 'none' | 'awaiting_deposit' | 'deposit_paid' | 'paid_in_full'
+  deposit_amount?: number | null
+  deposit_due_at?: string | null
+  balance_due_date?: string | null
+  amount_paid?: number
   exhibitor_doc_type?: string | null
   has_tax_cert?: boolean
   created_at: string
@@ -321,13 +328,19 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       .from('bookings')
       .select(`
         *,
-        exhibitions (id, title, status, start_date),
+        exhibitions (id, title, status, start_date, booking_management),
         booths (booth_number)
       `)
       .eq('exhibitor_id', user.id)
       .order('created_at', { ascending: false })
 
     if (error || !data) return []
+
+    // Exhibitions that ended or were hidden can't be read from the table any more;
+    // this function returns just their title, dates and status for the exhibitor's own bookings (022)
+    const { data: booked } = await supabase.rpc('my_booking_exhibitions')
+    type BookedExhibition = { exhibition_id: string; title: string; start_date: string | null; status: string; admin_hidden: boolean; booking_management?: string }
+    const bookedById = new Map(((booked as BookedExhibition[] | null) || []).map(e => [e.exhibition_id, e]))
 
     // Old test exhibitions are hidden; bookings of cancelled or ended exhibitions stay as history
     const activeBookings = data.filter((b: any) => b.exhibition_id && !deletedIds.has(b.exhibition_id))
@@ -337,9 +350,15 @@ export async function getUserBookings(): Promise<BookingRecord[]> {
       booking_reference: b.booking_reference,
       booth_id: b.booth_id,
       exhibition_id: b.exhibition_id,
-      exhibition_title: b.exhibitions?.title || tr(lang, 'معرض لم يعد معروضاً', 'Exhibition no longer listed'),
-      exhibition_start_date: b.exhibitions?.start_date || undefined,
+      exhibition_title: b.exhibitions?.title || bookedById.get(b.exhibition_id)?.title || tr(lang, 'معرض لم يعد معروضاً', 'Exhibition no longer listed'),
+      exhibition_start_date: b.exhibitions?.start_date || bookedById.get(b.exhibition_id)?.start_date || undefined,
       exhibition_visible: Boolean(b.exhibitions),
+      managed_by_platform: (b.exhibitions?.booking_management || bookedById.get(b.exhibition_id)?.booking_management) === 'platform',
+      payment_stage: b.payment_stage || 'none',
+      deposit_amount: b.deposit_amount == null ? null : Number(b.deposit_amount),
+      deposit_due_at: b.deposit_due_at || null,
+      balance_due_date: b.balance_due_date || null,
+      amount_paid: Number(b.amount_paid) || 0,
       booth_number: b.booths?.booth_number || '—',
       organization_name: b.organization_name,
       contact_name: b.contact_name,
@@ -409,7 +428,7 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       .from('bookings')
       .select(`
         *,
-        exhibitions (id, title, city, venue, start_date, end_date),
+        exhibitions (id, title, city, venue, start_date, end_date, booking_management),
         booths (id, booth_number, size_sqm, price)
       `)
       .in('exhibition_id', activeExhibitionIds)
@@ -442,8 +461,14 @@ export async function getOrganizerBookings(): Promise<BookingRecord[]> {
       total_amount: Number(b.total_amount),
       currency: b.currency,
       status: b.status,
-      // No payment is collected on the platform yet, so confirmed does not mean paid
-      payment_status: 'unpaid',
+      // Payments are tracked only when the Booth Hub team manages the exhibition
+      payment_status: b.payment_stage === 'paid_in_full' ? 'paid' : b.payment_stage === 'deposit_paid' ? 'pending' : 'unpaid',
+      managed_by_platform: b.exhibitions?.booking_management === 'platform',
+      payment_stage: b.payment_stage || 'none',
+      deposit_amount: b.deposit_amount == null ? null : Number(b.deposit_amount),
+      deposit_due_at: b.deposit_due_at || null,
+      balance_due_date: b.balance_due_date || null,
+      amount_paid: Number(b.amount_paid) || 0,
       exhibitor_doc_type: b.exhibitor_doc_type || null,
       has_tax_cert: !!b.tax_cert_file,
       created_at: b.created_at
