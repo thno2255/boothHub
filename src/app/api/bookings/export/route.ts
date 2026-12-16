@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getLang } from '@/lib/lang-server'
 import { bookingSheet, type ExportBooking } from '@/lib/booking-export'
 import { buildXlsx } from '@/lib/xlsx'
+import { getAdminAccess } from '@/lib/admin'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const COLUMNS =
@@ -25,10 +26,12 @@ export async function GET(req: NextRequest) {
 
   const { data: isStaff } = await supabase.rpc('is_platform_admin')
   const staff = isStaff === true
+  // Emails only for staff who handle bookings; other staff get the same columns as organizers
+  const withEmail = staff && (await getAdminAccess(supabase)).can.bookings
 
   let query = supabase
     .from('bookings')
-    .select(staff ? `${COLUMNS}, profiles(full_name, email)` : COLUMNS)
+    .select(withEmail ? `${COLUMNS}, profiles(full_name, email)` : COLUMNS)
     .order('created_at', { ascending: true })
     .limit(5000)
   if (exhibition) query = query.eq('exhibition_id', exhibition)
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest) {
   if (error) return NextResponse.json({ error: 'export failed' }, { status: 500 })
 
   const rows = (data || []) as unknown as ExportBooking[]
-  const { header, cells } = bookingSheet(rows, lang, staff)
+  const { header, cells } = bookingSheet(rows, lang, withEmail)
   const file = buildXlsx({ sheetName: lang === 'en' ? 'Bookings' : 'الحجوزات', header, rows: cells, rtl: lang !== 'en' })
 
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(new Date())

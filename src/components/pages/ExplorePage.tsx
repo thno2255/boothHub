@@ -134,7 +134,8 @@ export default async function ExplorePage({
                   type="text" 
                   name="search"
                   defaultValue={search || ''}
-                  placeholder={L('ابحث باسم المعرض...', 'Search by exhibition name…')} 
+                  placeholder={L('ابحث باسم المعرض...', 'Search by exhibition name…')}
+                  aria-label={L('ابحث باسم المعرض', 'Search by exhibition name')} 
                   className="w-full pl-4 pr-12 py-3.5 bg-white/90 border border-[#E2E8F0] rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-[#0868E9] focus:bg-white focus:ring-2 focus:ring-[#0868E9]/15 transition-all text-start font-medium text-[#102E70] placeholder:text-[#94A3B8]"
                 />
               </div>
@@ -143,12 +144,13 @@ export default async function ExplorePage({
               <div className="flex flex-wrap sm:flex-nowrap gap-3">
                 <select 
                   name="city"
+                  aria-label={L('المدينة أو المنطقة', 'City or region')}
                   defaultValue={city || 'المدينة'}
                   className="px-4 py-3.5 bg-white/90 border border-[#E2E8F0] rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-[#0868E9] focus:bg-white focus:ring-2 focus:ring-[#0868E9]/15 transition-all min-w-[140px] font-semibold text-[#102E70] cursor-pointer"
                 >
                   <option value="المدينة">{L('كل المدن والمناطق', 'All cities')}</option>
                   <optgroup label={L('المدن والمناطق الشائعة', 'Popular cities and regions')}>
-                    <option value="القصيم">{L('القصيم (كامل المنطقة)', 'Qassim (whole region)')}</option>
+                    <option value="القصيم">{L('القصيم (المنطقة كاملة)', 'Qassim (whole region)')}</option>
                     {['بريدة', 'عنيزة', 'الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'الخبر', 'الأحساء', 'أبها', 'تبوك', 'حائل', 'جازان', 'نجران'].map(c => (
                       <option key={c} value={c}>{L(c, CITY_EN[c] || c)}</option>
                     ))}
@@ -167,6 +169,7 @@ export default async function ExplorePage({
 
                 <select 
                   name="category"
+                  aria-label={L('تصنيف المعرض', 'Exhibition category')}
                   defaultValue={category || 'النوع'}
                   className="px-4 py-3.5 bg-white/90 border border-[#E2E8F0] rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-[#0868E9] focus:bg-white focus:ring-2 focus:ring-[#0868E9]/15 transition-all min-w-[130px] font-semibold text-[#102E70] cursor-pointer"
                 >

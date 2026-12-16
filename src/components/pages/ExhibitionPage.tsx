@@ -150,6 +150,7 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
               isOrganizer={isOrganizer} 
               bookingClosed={bookingClosed}
               hasFloorplan={exhibition.has_floorplan !== false} 
+              managed={exhibition.booking_management === 'platform'}
             />
           </div>
 

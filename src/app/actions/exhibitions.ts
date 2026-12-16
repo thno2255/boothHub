@@ -39,6 +39,7 @@ export type Exhibition = {
   total_booths?: number
   organization_name?: string
   has_floorplan?: boolean
+  booking_management?: 'organizer' | 'platform'
 }
 
 // Fallback seed data in case database tables are not yet created in Supabase

@@ -50,10 +50,12 @@ export default async function BookBoothPage({ params, searchParams }: Props) {
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
             {closed
               ? L('انتهى وقت الحجز لأن المعرض بدأ.', 'Booking has closed because the exhibition has started.')
-              : L('اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب، وسيصلك بريد بقرار المنظم.', 'Pick an available booth (green), attach your business document and send the request. We’ll email you the organizer’s decision.')}
+              : exhibition.booking_management === 'platform'
+                ? L('اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب. يراجع فريق بوث هب وثائقك، وبعد القبول تدفع العربون أو المبلغ كاملاً ليتأكد الحجز.', 'Pick an available booth (green), attach your business document and send the request. The Booth Hub team reviews your documents; once accepted, pay the deposit or the full amount to confirm the booking.')
+                : L('اختر بوثاً متاحاً (أخضر)، وأرفق وثيقة نشاطك، وأرسل الطلب، وسيصلك بريد بقرار المنظم.', 'Pick an available booth (green), attach your business document and send the request. We’ll email you the organizer’s decision.')}
           </p>
         </div>
-        <Floorplan exhibitionId={exhibition.id} bookingClosed={closed} hasFloorplan={exhibition.has_floorplan !== false} mode="book" initialBoothId={booth} />
+        <Floorplan exhibitionId={exhibition.id} bookingClosed={closed} hasFloorplan={exhibition.has_floorplan !== false} mode="book" initialBoothId={booth} managed={exhibition.booking_management === 'platform'} />
       </main>
     </div>
   )

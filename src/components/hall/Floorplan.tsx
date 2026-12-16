@@ -43,6 +43,7 @@ export default function Floorplan({
   hasFloorplan: explicitHasFloorplan,
   mode = 'browse',
   initialBoothId,
+  managed = false,
 }: { 
   exhibitionId: string
   isOrganizer?: boolean 
@@ -51,6 +52,8 @@ export default function Floorplan({
   /** 'browse' on the public page: booking moves to the exhibitor dashboard. 'book' inside the dashboard. */
   mode?: 'browse' | 'book'
   initialBoothId?: string
+  /** The Booth Hub team runs bookings and payments for this exhibition */
+  managed?: boolean
 }) {
   const router = useRouter();
   const lang = useLang();
@@ -128,10 +131,8 @@ export default function Floorplan({
         const data = await getExhibitionBooths(exhibitionId);
         setBooths(data);
         // Coming from the public page with a booth already chosen
-        if (initialBoothId) {
-          const pre = data.find(b => b.id === initialBoothId);
-          if (pre) setSelectedBooth(pre);
-        }
+        const pre = initialBoothId ? data.find(b => b.id === initialBoothId) : undefined;
+        if (pre) setSelectedBooth(pre);
 
         // Pre-fill user data if logged in
         const supabase = createClient();
@@ -159,6 +160,9 @@ export default function Floorplan({
 
           const managerStatus = await checkIsExhibitionManagerAction(exhibitionId);
           setIsOrganizer(managerStatus);
+          // "Book this booth now" on the exhibition page: open the request form straight away.
+          // On phones the selected-booth panel is hidden, so without this the choice was lost.
+          if (mode === 'book' && !bookingClosed && !managerStatus && pre?.status === 'available') setIsModalOpen(true);
         }
       } catch (e) {
         console.error('Error loading booths:', e);
@@ -736,7 +740,7 @@ export default function Floorplan({
                         {selectedBooth.status === 'available' 
                           ? (bookingClosed ? tr(lang, 'الحجز مغلق', 'Booking closed') : tr(lang, 'متاح للحجز', 'Available to book'))
                           : selectedBooth.status === 'pending'
-                            ? tr(lang, 'طلب حجز قيد مراجعة المنظم', 'Booking request under organizer review')
+                            ? (managed ? tr(lang, 'طلب حجز قيد مراجعة فريق بوث هب', 'Booking request under Booth Hub team review') : tr(lang, 'طلب حجز قيد مراجعة المنظم', 'Booking request under organizer review'))
                             : selectedBooth.status === 'booked'
                               ? tr(lang, 'حجز مؤكد وغير متاح', 'Confirmed booking, not available')
                               : tr(lang, 'غير متاح (تحت الصيانة)', 'Unavailable (under maintenance)')}
@@ -934,7 +938,7 @@ export default function Floorplan({
                     </button>
                   ) : selectedBooth.status === 'pending' ? (
                     <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl text-center text-xs font-semibold">
-                      {tr(lang, 'طلب حجز هذا البوث قيد المراجعة حالياً من قبل المنظم', 'The organizer is reviewing a booking request for this booth')}
+                      {managed ? tr(lang, 'طلب حجز هذا البوث قيد المراجعة حالياً من فريق بوث هب', 'The Booth Hub team is reviewing a booking request for this booth') : tr(lang, 'طلب حجز هذا البوث قيد المراجعة حالياً من قبل المنظم', 'The organizer is reviewing a booking request for this booth')}
                     </div>
                   ) : selectedBooth.status === 'booked' ? (
                     <div className="p-3.5 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-center text-xs font-semibold">
@@ -976,7 +980,7 @@ export default function Floorplan({
                 <option value="">{tr(lang, '— البوثات المتاحة —', '— Available booths —')}</option>
                 {booths.filter(b => b.status === 'available').sort((a, b) => compareBoothNumbers(a.number, b.number)).map(b => (
                   <option key={b.id} value={b.id}>
-                    {tr(lang, 'بوث', 'Booth')} {b.number}{b.size_sqm ? ` · ${b.size_sqm} ${tr(lang, 'م²', 'm²')}` : ''}{b.price ? ` · ${b.price.toLocaleString(lang === 'en' ? 'en-US' : 'ar-SA')} ${tr(lang, 'ريال', 'SAR')}` : ''}
+                    {tr(lang, 'بوث', 'Booth')} {b.number}{b.size_sqm ? ` · ${b.size_sqm} ${tr(lang, 'م²', 'm²')}` : ''}{b.price ? ` · ${fmtSAR(lang, b.price)}` : ''}
                   </option>
                 ))}
               </select>
@@ -1201,7 +1205,7 @@ export default function Floorplan({
                 <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3 className="text-2xl font-bold text-primary-dark mb-2">{tr(lang, 'وصل طلبك للمنظم', 'Your request reached the organizer')}</h3>
+                <h3 className="text-2xl font-bold text-primary-dark mb-2">{managed ? tr(lang, 'وصل طلبك لفريق بوث هب', 'Your request reached the Booth Hub team') : tr(lang, 'وصل طلبك للمنظم', 'Your request reached the organizer')}</h3>
                 <p className="text-foreground text-sm mb-6">
                   {tr(lang, 'تم تسجيل طلب حجز البوث رقم', 'We’ve recorded your booking request for booth')} <span className="font-bold text-primary font-mono">{bookingSuccess.boothNumber}</span>.
                 </p>
@@ -1321,7 +1325,7 @@ export default function Floorplan({
                     {docType === 'commercial_register' && (
                       <DocumentField key="tax" name="taxCert" label={tr(lang, 'الشهادة الضريبية (إن وجدت)', 'Tax certificate (if any)')} onChange={setTaxCertFile} />
                     )}
-                    <p className="text-xs text-gray-500">{tr(lang, 'تظهر الوثيقة للمنظم فقط ليراجع طلبك.', 'Only the organizer sees the document, to review your request.')}</p>
+                    <p className="text-xs text-gray-500">{managed ? tr(lang, 'يراجع فريق بوث هب الوثيقة ليقبل طلبك.', 'The Booth Hub team checks the document to accept your request.') : tr(lang, 'تظهر الوثيقة للمنظم فقط ليراجع طلبك.', 'Only the organizer sees the document, to review your request.')}</p>
                   </fieldset>
 
                   <div className="p-4 bg-light-blue-bg/60 rounded-2xl border border-primary/10 text-xs space-y-1.5 text-primary-dark">
@@ -1329,7 +1333,7 @@ export default function Floorplan({
                       <span>{tr(lang, 'قيمة البوث المستحقة:', 'Booth amount due:')}</span>
                       <span className="text-primary text-sm">{selectedBooth.price.toLocaleString('en-US')} {tr(lang, 'ريال سعودي', 'SAR')}</span>
                     </div>
-                    <p className="text-gray-500">{tr(lang, 'يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.', 'The booking is confirmed once the organizer approves it, and you’ll be notified of the decision.')}</p>
+                    <p className="text-gray-500">{managed ? tr(lang, 'بعد قبول فريق بوث هب تدفع العربون أو المبلغ كاملاً ليتأكد الحجز. لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً قبل المعرض.', 'Once the Booth Hub team accepts, pay the deposit or the full amount to confirm the booking. The booth is handed over only after full payment before the exhibition.') : tr(lang, 'يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.', 'The booking is confirmed once the organizer approves it, and you’ll be notified of the decision.')}</p>
                   </div>
 
                   <button 

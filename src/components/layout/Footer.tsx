@@ -219,6 +219,8 @@ export default function Footer() {
                       if (status !== 'idle') setStatus('idle');
                     }}
                     placeholder={L('أدخل بريدك الإلكتروني...', 'Your email address')}
+                    aria-label={L('بريدك الإلكتروني للنشرة البريدية', 'Your email for the newsletter')}
+                    autoComplete="email"
                     disabled={status === 'loading'}
                     className="w-full bg-[#0B255E]/80 border border-[#1685FF]/35 rounded-xl px-4 py-3 pe-11 text-sm text-white placeholder-[#89A1CC] focus:outline-none focus:border-[#1685FF] focus:ring-2 focus:ring-[#1685FF]/25 transition-all"
                     dir={dirOf(lang)}
