@@ -247,7 +247,7 @@ export const SAUDI_REGIONS: SaudiRegion[] = [
   },
 ];
 
-/** English names for the explore filter. Stored values stay Arabic. */
+/** English names for every city and region in the list above. Stored values stay Arabic. */
 export const REGION_EN: Record<string, string> = {
   qassim: 'Qassim', riyadh: 'Riyadh', makkah: 'Makkah', eastern: 'Eastern Province', madinah: 'Madinah',
   asir: 'Asir', tabuk: 'Tabuk', hail: 'Hail', northern_borders: 'Northern Borders', jazan: 'Jazan',
@@ -257,6 +257,32 @@ export const CITY_EN: Record<string, string> = {
   'بريدة': 'Buraydah', 'عنيزة': 'Unaizah', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'الدمام': 'Dammam',
   'مكة المكرمة': 'Makkah', 'المدينة المنورة': 'Madinah', 'الخبر': 'Khobar', 'الأحساء': 'Al Ahsa',
   'أبها': 'Abha', 'تبوك': 'Tabuk', 'حائل': 'Hail', 'جازان': 'Jazan', 'نجران': 'Najran',
+  'الرس': 'Ar Rass', 'المذنب': 'Al Mithnab', 'البكيرية': 'Al Bukayriyah', 'البدائع': 'Al Badaei', 'الأسياح': 'Al Asyah',
+  'رياض الخبراء': 'Riyadh Al Khabra', 'عيون الجواء': 'Uyun Al Jiwa', 'الشماسية': 'Ash Shimasiyah', 'النبهانية': 'An Nabhaniyah', 'عقلة الصقور': 'Uqlat As Suqur',
+  'ضرية': 'Dariyah', 'الخرج': 'Al Kharj', 'الدرعية': 'Diriyah', 'المجمعة': 'Al Majmaah', 'الدوادمي': 'Ad Dawadmi',
+  'وادي الدواسر': 'Wadi Ad Dawasir', 'الزلفي': 'Az Zulfi', 'شقراء': 'Shaqra', 'حوطة بني تميم': 'Hawtat Bani Tamim', 'الأفلاج': 'Al Aflaj',
+  'الغاط': 'Al Ghat', 'عفيف': 'Afif', 'القويعية': 'Al Quwayiyah', 'رماح': 'Rumah', 'ثادق': 'Thadiq',
+  'حريملاء': 'Huraymila', 'الحريق': 'Al Hariq', 'مرات': 'Marat', 'السليل': 'As Sulayyil', 'الرين': 'Ar Rayn',
+  'الطائف': 'Taif', 'القنفذة': 'Al Qunfudhah', 'رابغ': 'Rabigh', 'الليث': 'Al Lith', 'خليص': 'Khulays',
+  'الجموم': 'Al Jumum', 'تربة': 'Turabah', 'رنية': 'Ranyah', 'الخرمة': 'Al Khurmah', 'أضم': 'Adham',
+  'العرضيات': 'Al Ardiyat', 'الكامل': 'Al Kamil', 'ميسان': 'Maysan', 'بحرة': 'Bahrah', 'الظهران': 'Dhahran',
+  'الجبيل': 'Jubail', 'القطيف': 'Qatif', 'حفر الباطن': 'Hafar Al Batin', 'الخفجي': 'Khafji', 'رأس تنورة': 'Ras Tanura',
+  'بقيق': 'Abqaiq', 'النعيرية': 'An Nuayriyah', 'قرية العليا': 'Qaryat Al Ulya', 'العديد': 'Al Udayd', 'ينبع': 'Yanbu',
+  'العلا': 'AlUla', 'بدر': 'Badr', 'الحناكية': 'Al Hanakiyah', 'مهد الذهب': 'Mahd Adh Dhahab', 'خيبر': 'Khaybar',
+  'العيص': 'Al Ais', 'وادي الفرع': 'Wadi Al Fara', 'خميس مشيط': 'Khamis Mushait', 'أحد رفيدة': 'Ahad Rufaidah', 'محايل عسير': 'Muhayil Asir',
+  'بيشة': 'Bisha', 'النماص': 'An Namas', 'تنومة': 'Tanomah', 'بارق': 'Bareq', 'رجال ألمع': 'Rijal Almaa',
+  'سراة عبيدة': 'Sarat Abidah', 'ظهران الجنوب': 'Dhahran Al Janub', 'بلقرن': 'Balqarn', 'المجاردة': 'Al Majardah', 'طريب': 'Tarib',
+  'البرك': 'Al Birk', 'تثليث': 'Tathlith', 'ضباء': 'Duba', 'الوجه': 'Al Wajh', 'تيماء': 'Tayma',
+  'أملج': 'Umluj', 'حقل': 'Haql', 'البدع': 'Al Bad', 'بقعاء': 'Baqaa', 'الغزالة': 'Al Ghazalah',
+  'الشنان': 'Ash Shinan', 'الشملي': 'Ash Shamli', 'سميراء': 'Samira', 'موقق': 'Mawqaq', 'الحائط': 'Al Hait',
+  'السليمي': 'As Sulaymi', 'عرعر': 'Arar', 'رفحاء': 'Rafha', 'طريف': 'Turaif', 'العويقيلة': 'Al Uwayqilah',
+  'صبيا': 'Sabya', 'أبو عريش': 'Abu Arish', 'صامطة': 'Samtah', 'بيش': 'Baish', 'الدرب': 'Ad Darb',
+  'فيفا': 'Fifa', 'فرسان': 'Farasan', 'الدائر': 'Ad Dair', 'العارضة': 'Al Aridah', 'ضمد': 'Damad',
+  'أحد المسارحة': 'Ahad Al Masarihah', 'الطوال': 'At Tuwal', 'هروب': 'Harub', 'الريث': 'Ar Rayth', 'العيدابي': 'Al Aydabi',
+  'شرورة': 'Sharurah', 'حبونا': 'Habuna', 'بدر الجنوب': 'Badr Al Janub', 'يدمة': 'Yadamah', 'ثار': 'Thar',
+  'خباش': 'Khabash', 'الباحة': 'Al Baha', 'بلجرشي': 'Baljurashi', 'المندق': 'Al Mandaq', 'المخواة': 'Al Makhwah',
+  'قلوة': 'Qilwah', 'العقيق': 'Al Aqiq', 'الحجرة': 'Al Hujrah', 'غامد الزناد': 'Ghamid Az Zinad', 'بني حسن': 'Bani Hasan',
+  'سكاكا': 'Sakaka', 'القريات': 'Al Qurayyat', 'دومة الجندل': 'Dumat Al Jandal', 'طبرجل': 'Tabarjal',
 }
 
 /** A city or region name for display: English when known, else as stored. */

@@ -158,7 +158,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                               {/* 3-dots Dropdown Menu */}
                               {openMenuExhId === ex.id && (
                                 <div 
-                                  className="absolute end-0 top-8 z-30 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 text-right animate-in fade-in zoom-in-95 duration-150"
+                                  className="absolute end-0 top-8 z-30 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 text-start animate-in fade-in zoom-in-95 duration-150"
                                   dir={dirOf(lang)}
                                 >
                                   {/* 1. View Exhibition */}
@@ -178,7 +178,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                       setEditingExhibition(ex);
                                       setOpenMenuExhId(null);
                                     }}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-right cursor-pointer"
+                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-start cursor-pointer"
                                   >
                                     <Edit3 size={14} className="text-slate-400" />
                                     <span>{L('تعديل بيانات المعرض', 'Edit exhibition')}</span>
@@ -192,7 +192,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                       setActiveTab('booths');
                                       setOpenMenuExhId(null);
                                     }}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-right cursor-pointer"
+                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-start cursor-pointer"
                                   >
                                     <Store size={14} className="text-slate-400" />
                                     <span>{L('إدارة البوثات', 'Booths')}</span>
@@ -206,7 +206,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                       setActiveTab('bookings');
                                       setOpenMenuExhId(null);
                                     }}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-right cursor-pointer"
+                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-[#0868E9] transition-colors w-full text-start cursor-pointer"
                                   >
                                     <CalendarCheck2 size={14} className="text-slate-400" />
                                     <span>{L('إدارة الحجوزات', 'Bookings')}</span>
@@ -220,7 +220,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                         setHidingExhibition(ex);
                                         setOpenMenuExhId(null);
                                       }}
-                                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors w-full text-right cursor-pointer"
+                                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition-colors w-full text-start cursor-pointer"
                                     >
                                       <EyeOff size={14} className="text-amber-500" />
                                       <span>{L('إخفاء المعرض', 'Hide exhibition')}</span>
@@ -229,7 +229,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                     <button
                                       type="button"
                                       onClick={() => handleToggleHide(ex)}
-                                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors w-full text-right cursor-pointer"
+                                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-colors w-full text-start cursor-pointer"
                                     >
                                       <Eye size={14} className="text-emerald-500" />
                                       <span>{L('إظهار المعرض', 'Show exhibition')}</span>
@@ -242,7 +242,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteRequest(ex)}
-                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors w-full text-right cursor-pointer"
+                                    className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors w-full text-start cursor-pointer"
                                   >
                                     <Trash2 size={14} className="text-red-500" />
                                     <span>{L('حذف المعرض', 'Delete exhibition')}</span>

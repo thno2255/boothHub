@@ -159,16 +159,16 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                     {/* Gradient shade overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none"></div>
 
-                    {/* Top Right Badge (RTL): Category */}
-                    <div className="absolute top-4 right-4 z-10">
+                    {/* Badges: category at the start, availability at the end. They wrap instead of overlapping (English labels are longer) */}
+                    <div className="absolute top-4 inset-x-4 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                    <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-md text-[#102E70] border border-white/70 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-black/5">
                         {getCategoryIcon(ex.category)}
                         <span>{categoryLabel(ex.category, lang)}</span>
                       </span>
                     </div>
 
-                    {/* Top Left Badge (RTL): Available Booths */}
-                    <div className="absolute top-4 left-4 z-10">
+                    <div className="shrink-0">
                       {isSoldOut ? (
                         <span className="inline-flex items-center gap-1.5 bg-[#FF6D5C] text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-[#FF6D5C]/30">
                           <span>{unavailableLabel}</span>
@@ -176,14 +176,15 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       ) : (
                         <span className="inline-flex items-center gap-1.5 bg-[#10B981] text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-[#10B981]/30">
                           <Store size={13} className="shrink-0" />
-                          <span>{lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}</span>
+                          <span>{lang === 'en' ? `${available} ${available === 1 ? 'booth' : 'booths'} available` : `${available} بوث متاح`}</span>
                         </span>
                       )}
+                    </div>
                     </div>
                   </div>
 
                   {/* Card Content Details */}
-                  <div className="p-6 sm:p-7 flex flex-col flex-grow text-right">
+                  <div className="p-6 sm:p-7 flex flex-col flex-grow text-start">
                     
                     {/* Exhibition Title */}
                     <h3 className="text-xl sm:text-[22px] font-bold text-[#102E70] mb-5 tracking-tight line-clamp-1">
@@ -209,7 +210,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                         <Store size={17} className="text-[#0868E9] shrink-0" />
                         <span className="font-medium">
-                          {isSoldOut ? unavailableLabel : lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}
+                          {isSoldOut ? unavailableLabel : lang === 'en' ? `${available} ${available === 1 ? 'booth' : 'booths'} available` : `${available} بوث متاح`}
                         </span>
                       </div>
                     </div>
@@ -220,7 +221,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
                       className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 bg-[#0868E9] text-white font-bold rounded-2xl text-sm sm:text-[15px] hover:bg-[#0759c9] hover:shadow-lg hover:shadow-[#0868E9]/25 active:translate-y-0 hover:-translate-y-0.5 transition-all duration-200 group/btn mt-auto"
                     >
                       <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 group-hover/btn:bg-white/25 transition-colors">
-                        <ArrowLeft size={14} className="transform group-hover/btn:-translate-x-0.5 transition-transform" />
+                        <ArrowLeft size={14} className="transform group-hover/btn:-translate-x-0.5 ltr:-scale-x-100 ltr:group-hover/btn:translate-x-0.5 transition-transform" />
                       </span>
                       <span>{L('استعراض المخطط والتفاصيل', 'View plan and details')}</span>
                     </Link>
@@ -241,7 +242,7 @@ export default function FeaturedExhibitions({ exhibitions }: FeaturedExhibitions
               className="inline-flex items-center gap-2 text-[#0868E9] hover:text-[#102E70] font-semibold text-base transition-colors group shrink-0"
             >
               <span>{L('عرض جميع المعارض المتاحة', 'See all exhibitions')}</span>
-              <ArrowLeft size={17} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
+              <ArrowLeft size={17} className="transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200" />
             </Link>
             <span className="h-px bg-gradient-to-r from-[#0868E9]/25 to-transparent flex-grow"></span>
           </div>

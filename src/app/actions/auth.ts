@@ -20,6 +20,8 @@ export type AuthActionResult = {
   message?: string
   /** Password accepted; a one-time code was emailed and must be entered to finish signing in */
   needsCode?: boolean
+  /** The email isn't confirmed yet: offer to resend the activation link */
+  needsConfirmation?: boolean
   /** Sign-up with an email that already has an account: send the visitor to sign in */
   accountExists?: boolean
 }
@@ -61,7 +63,7 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
   // Where the visitor was heading (e.g. the booth they picked). Kept in the link and, for email
   // templates that drop it, in a short-lived cookie read when the confirmation link is opened.
   const next = safeNextPath(formData.get('next'))
-  const emailRedirectTo = await getAuthRedirectUrl('/auth/confirm' + (next ? `?next=${encodeURIComponent(next)}` : ''))
+  const emailRedirectTo = await getAuthRedirectUrl(`/auth/confirm?lang=${lang}` + (next ? `&next=${encodeURIComponent(next)}` : ''))
   if (next) {
     (await cookies()).set(NEXT_COOKIE, next, { path: '/', maxAge: 60 * 60 * 24, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' })
   }
@@ -173,7 +175,7 @@ export async function signIn(formData: FormData): Promise<AuthActionResult> {
       return { success: false, error: L('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'Incorrect email or password.') }
     }
     if (error.message.includes('Email not confirmed')) {
-      return { success: false, error: L('يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول', 'Please confirm your email before signing in.') }
+      return { success: false, needsConfirmation: true, error: L('يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول', 'Please confirm your email before signing in.') }
     }
     if (error.message.includes('Invalid path') || error.message.includes('PGRST125')) {
       return { success: false, error: L('تعذر الاتصال بخدمة المصادقة، يرجى التأكد من إعدادات الربط', 'Couldn’t reach the sign-in service. Please check the connection settings.') }
@@ -303,7 +305,7 @@ export async function resetPasswordForEmail(email: string): Promise<AuthActionRe
   }
 
   const supabase = await createClient()
-  const resetRedirectTo = await getAuthRedirectUrl('/auth/callback?next=/reset-password')
+  const resetRedirectTo = await getAuthRedirectUrl(`/auth/callback?next=/reset-password&lang=${lang}`)
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
     redirectTo: resetRedirectTo,
   })
@@ -409,7 +411,7 @@ export async function resendConfirmationEmail(email: string): Promise<AuthAction
   }
 
   const supabase = await createClient()
-  const emailRedirectTo = await getAuthRedirectUrl('/auth/confirm')
+  const emailRedirectTo = await getAuthRedirectUrl(`/auth/confirm?lang=${lang}`)
 
   const { error } = await supabase.auth.resend({
     type: 'signup',

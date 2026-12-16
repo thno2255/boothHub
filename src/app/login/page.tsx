@@ -42,6 +42,8 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Offer «resend activation link» for an unconfirmed email or a broken/expired verification link (either language)
+  const [canResend, setCanResend] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Second step: the emailed code
@@ -100,6 +102,7 @@ function LoginForm() {
       const messageParam = params.get('message');
 
       if (errorParam) {
+        setCanResend(true);
         if (errorParam.includes('expired') || errorParam.includes('otp_expired')) {
           setErrorMessage(L('انتهت صلاحية رابط التحقق، يرجى طلب رابط جديد أو تسجيل الدخول.', 'The verification link has expired. Request a new one or sign in.'));
         } else if (errorParam.includes('access_denied') || errorParam.includes('invalid') || errorParam.includes('failed')) {
@@ -149,6 +152,7 @@ function LoginForm() {
       const res = await signIn(formData);
       if (!res.success) {
         setErrorMessage(res.error || L('فشل تسجيل الدخول', 'Sign-in failed'));
+        setCanResend(Boolean(res.needsConfirmation));
       } else if (res.needsCode) {
         setStep('code');
         setCode('');
@@ -198,7 +202,7 @@ function LoginForm() {
       <div className="flex-1 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-24">
         <div className="w-full max-w-sm mx-auto">
           <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className="ltr:rotate-180" />
             <span>{L('العودة للرئيسية', 'Back to home')}</span>
           </Link>
 
@@ -229,7 +233,7 @@ function LoginForm() {
                 <AlertCircle size={18} className="shrink-0 text-red-500 mt-0.5" />
                 <span>{errorMessage}</span>
               </div>
-              {step === 'password' && (errorMessage.includes('تأكيد') || errorMessage.includes('رابط التحقق')) && (
+              {step === 'password' && canResend && (
                 <div className="pt-2 border-t border-red-200/60 flex items-center justify-between">
                   <span className="text-[11px] text-red-600">{L('لم تصلك الرسالة أو انتهت صلاحيتها؟', 'Didn\'t get the email, or did it expire?')}</span>
                   <button

@@ -57,7 +57,7 @@ export default async function ExhibitorDashboard() {
   const navItem = 'inline-flex h-11 items-center gap-2.5 rounded-xl px-3.5 text-sm font-semibold transition';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-right" dir={dirOf(lang)}>
+    <div className="min-h-screen bg-slate-50 text-start" dir={dirOf(lang)}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href={localePath(lang, '/')} aria-label={L('بوث هب', 'Booth Hub')}>
@@ -86,7 +86,7 @@ export default async function ExhibitorDashboard() {
             {unread > 0 && <span className="rounded-full bg-[#FF6D5C] px-1.5 text-xs font-bold text-white">{unread}</span>}
           </a>
           <Link href={localePath(lang, '/explore')} className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><Store size={16} />{L('المعارض', 'Exhibitions')}</Link>
-          <Link href="/ai-assistant" className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><MessageCircle size={16} />{L('المساعد', 'Assistant')}</Link>
+          {lang !== 'en' && <Link href="/ai-assistant" className={`${navItem} shrink-0 bg-white text-slate-600 ring-1 ring-slate-200`}><MessageCircle size={16} />{L('المساعد', 'Assistant')}</Link>}
         </nav>
       </header>
 

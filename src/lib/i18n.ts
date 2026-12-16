@@ -23,7 +23,7 @@ export function localePath(lang: Lang, path: string): string {
 }
 
 /** Pages that exist in English; everything else (dashboards, admin) is Arabic for now. */
-const EN_READY = [/^\/$/, /^\/explore(\/[^/]+)?$/, /^\/about$/, /^\/how-it-works$/, /^\/contact$/, /^\/terms$/, /^\/privacy$/, /^\/login$/, /^\/register$/, /^\/forgot-password$/]
+const EN_READY = [/^\/$/, /^\/explore(\/[^/]+)?$/, /^\/about$/, /^\/how-it-works$/, /^\/contact$/, /^\/terms$/, /^\/privacy$/, /^\/login$/, /^\/register$/, /^\/forgot-password$/, /^\/reset-password$/]
 export const hasEnglish = (arabicPath: string) => EN_READY.some(r => r.test(arabicPath))
 
 export const dirOf = (lang: Lang) => (lang === 'en' ? 'ltr' : 'rtl')

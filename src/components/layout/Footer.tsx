@@ -6,7 +6,7 @@ import { Mail, ArrowLeft, ArrowUp, ChevronLeft, CheckCircle2, AlertCircle, Messa
 import { useState } from 'react';
 import { subscribeNewsletter } from '@/app/actions/newsletter';
 import { useLang } from '@/lib/use-lang';
-import { localePath, tr } from '@/lib/i18n';
+import { dirOf, localePath, tr } from '@/lib/i18n';
 
 export default function Footer() {
   const lang = useLang();
@@ -46,7 +46,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative text-white overflow-hidden" dir="rtl">
+    <footer className="relative text-white overflow-hidden" dir={dirOf(lang)}>
       {/* 1. Seamless Top Wave Divider */}
       <div className="w-full overflow-hidden leading-none pointer-events-none -mb-[1px] bg-transparent">
         <svg
@@ -91,7 +91,7 @@ export default function Footer() {
         <div className="container mx-auto px-4 md:px-8 relative z-10 max-w-7xl">
           
           {/* Main 4 Columns Layout */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 mb-14 items-start text-right">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 mb-14 items-start text-start">
             
             {/* Column 1: Booth Hub Brand Identity (Right in RTL) */}
             <div className="flex flex-col">
@@ -135,13 +135,13 @@ export default function Footer() {
               <ul className="flex flex-col gap-3.5 text-sm sm:text-[15px]">
                 <li>
                   <Link href={P('/explore')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('استكشف المعارض', 'Exhibitions')}</span>
                   </Link>
                 </li>
                 <li>
                   <Link href={P('/how-it-works')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('كيف تعمل المنصة', 'How it works')}</span>
                   </Link>
                 </li>
@@ -149,14 +149,14 @@ export default function Footer() {
                 {lang !== 'en' && (
                   <li>
                     <Link href="/ai-assistant" className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                      <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                      <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                       <span>المساعد الذكي</span>
                     </Link>
                   </li>
                 )}
                 <li>
                   <Link href={P('/about')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('من نحن', 'About')}</span>
                   </Link>
                 </li>
@@ -173,25 +173,25 @@ export default function Footer() {
               <ul className="flex flex-col gap-3.5 text-sm sm:text-[15px]">
                 <li>
                   <Link href={P('/contact#faq')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('الأسئلة الشائعة', 'FAQ')}</span>
                   </Link>
                 </li>
                 <li>
                   <Link href={P('/contact')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('تواصل معنا', 'Contact us')}</span>
                   </Link>
                 </li>
                 <li>
                   <Link href={P('/terms')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('الشروط والأحكام', 'Terms')}</span>
                   </Link>
                 </li>
                 <li>
                   <Link href={P('/privacy')} className="text-[#D5E2F5] hover:text-white flex items-center gap-2 group transition-colors duration-200">
-                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 transition-transform duration-200 shrink-0" />
+                    <ChevronLeft size={14} className="text-[#1685FF] transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200 shrink-0" />
                     <span>{L('سياسة الخصوصية', 'Privacy')}</span>
                   </Link>
                 </li>
@@ -220,10 +220,10 @@ export default function Footer() {
                     }}
                     placeholder={L('أدخل بريدك الإلكتروني...', 'Your email address')}
                     disabled={status === 'loading'}
-                    className="w-full bg-[#0B255E]/80 border border-[#1685FF]/35 rounded-xl px-4 py-3 pl-11 text-sm text-white placeholder-[#89A1CC] focus:outline-none focus:border-[#1685FF] focus:ring-2 focus:ring-[#1685FF]/25 transition-all"
-                    dir="rtl"
+                    className="w-full bg-[#0B255E]/80 border border-[#1685FF]/35 rounded-xl px-4 py-3 pe-11 text-sm text-white placeholder-[#89A1CC] focus:outline-none focus:border-[#1685FF] focus:ring-2 focus:ring-[#1685FF]/25 transition-all"
+                    dir={dirOf(lang)}
                   />
-                  <Mail size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#89A1CC] pointer-events-none" />
+                  <Mail size={18} className="absolute end-3.5 top-1/2 -translate-y-1/2 text-[#89A1CC] pointer-events-none" />
                 </div>
 
                 <button
@@ -272,7 +272,7 @@ export default function Footer() {
               <button
                 onClick={scrollToTop}
                 aria-label={L('العودة لأعلى الصفحة', 'Back to top')}
-                className="w-9 h-9 rounded-full bg-[#0866E8]/25 hover:bg-[#0866E8] border border-[#1685FF]/40 text-[#D5E2F5] hover:text-white flex items-center justify-center shadow-md shadow-[#0866E8]/20 hover:shadow-[#1685FF]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ml-2 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#0866E8]/25 hover:bg-[#0866E8] border border-[#1685FF]/40 text-[#D5E2F5] hover:text-white flex items-center justify-center shadow-md shadow-[#0866E8]/20 hover:shadow-[#1685FF]/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 ms-2 cursor-pointer"
                 title={L('العودة لأعلى الصفحة', 'Back to top')}
               >
                 <ArrowUp size={16} />

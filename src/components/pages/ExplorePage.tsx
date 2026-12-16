@@ -135,7 +135,7 @@ export default async function ExplorePage({
                   name="search"
                   defaultValue={search || ''}
                   placeholder={L('ابحث باسم المعرض...', 'Search by exhibition name…')} 
-                  className="w-full pl-4 pr-12 py-3.5 bg-white/90 border border-[#E2E8F0] rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-[#0868E9] focus:bg-white focus:ring-2 focus:ring-[#0868E9]/15 transition-all text-right font-medium text-[#102E70] placeholder:text-[#94A3B8]"
+                  className="w-full pl-4 pr-12 py-3.5 bg-white/90 border border-[#E2E8F0] rounded-xl sm:rounded-2xl text-sm focus:outline-none focus:border-[#0868E9] focus:bg-white focus:ring-2 focus:ring-[#0868E9]/15 transition-all text-start font-medium text-[#102E70] placeholder:text-[#94A3B8]"
                 />
               </div>
 
@@ -189,13 +189,14 @@ export default async function ExplorePage({
             </form>
           </div>
 
-          {/* AI Assistant Banner Card (Premium SaaS styling with soft glow & brand motif) */}
+          {/* AI Assistant Banner Card. The assistant is Arabic only for now, so English visitors don't see it */}
+          {lang !== 'en' && (
           <div className="mb-12 max-w-5xl mx-auto bg-gradient-to-r from-white/95 via-[#EFF6FF]/95 to-[#EAF3FF]/90 backdrop-blur-md p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-[#0868E9]/25 flex flex-col md:flex-row items-center justify-between gap-5 shadow-lg shadow-[#0868E9]/[0.06] hover:shadow-xl hover:shadow-[#0868E9]/[0.1] transition-all duration-300 relative overflow-hidden group/ai">
             {/* Subtle brand geometric corner motif */}
             <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-[#0868E9]/10 to-transparent rounded-br-full pointer-events-none -z-0"></div>
             <div className="absolute -bottom-6 -right-6 w-24 h-24 bg-[#FF6B61]/[0.06] rounded-full blur-xl pointer-events-none -z-0"></div>
 
-            <div className="flex items-center gap-4 text-right relative z-10">
+            <div className="flex items-center gap-4 text-start relative z-10">
               {/* Icon container with soft radiant glow */}
               <div className="relative shrink-0">
                 <div className="w-12 h-12 rounded-2xl bg-[#0868E9] text-white flex items-center justify-center shadow-md shadow-[#0868E9]/30 shrink-0">
@@ -221,6 +222,7 @@ export default async function ExplorePage({
               <span>{L('تحدث مع المساعد', 'Ask the assistant')}</span>
             </Link>
           </div>
+          )}
 
           {/* Results Grid - 3 cards in one row on large screens */}
           {exhibitions.length === 0 ? (
@@ -244,7 +246,7 @@ export default async function ExplorePage({
                 return (
                   <div 
                     key={ex.id} 
-                    className="bg-white border border-[#E2E8F0] rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-[#0868E9]/10 hover:-translate-y-2 transition-all duration-300 group flex flex-col h-full text-right"
+                    className="bg-white border border-[#E2E8F0] rounded-3xl overflow-hidden shadow-sm hover:shadow-2xl hover:shadow-[#0868E9]/10 hover:-translate-y-2 transition-all duration-300 group flex flex-col h-full text-start"
                   >
                     {/* Top Image Section (250px height) */}
                     <div className="relative h-[250px] w-full overflow-hidden bg-slate-100">
@@ -259,16 +261,16 @@ export default async function ExplorePage({
                       {/* Gradient shade overlay */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-black/5 to-transparent pointer-events-none"></div>
 
-                      {/* Top Right Badge (RTL): Category */}
-                      <div className="absolute top-4 right-4 z-10">
+                      {/* Badges: category at the start, availability at the end. They wrap instead of overlapping (English labels are longer) */}
+                      <div className="absolute top-4 inset-x-4 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                      <div className="min-w-0">
                         <span className="inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-md text-[#102E70] border border-white/70 px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-black/5">
                           {getCategoryIcon(ex.category)}
                           <span>{categoryLabel(ex.category, lang)}</span>
                         </span>
                       </div>
 
-                      {/* Top Left Badge (RTL): Available Booths */}
-                      <div className="absolute top-4 left-4 z-10">
+                      <div className="shrink-0">
                         {isSoldOut ? (
                           <span className="inline-flex items-center gap-1.5 bg-[#FF6D5C] text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-[#FF6D5C]/30">
                             <span>{unavailableLabel}</span>
@@ -276,9 +278,10 @@ export default async function ExplorePage({
                         ) : (
                           <span className="inline-flex items-center gap-1.5 bg-[#10B981] text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md shadow-[#10B981]/30">
                             <Store size={13} className="shrink-0" />
-                            <span>{lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}</span>
+                            <span>{lang === 'en' ? `${available} ${available === 1 ? 'booth' : 'booths'} available` : `${available} بوث متاح`}</span>
                           </span>
                         )}
+                      </div>
                       </div>
                     </div>
 
@@ -309,7 +312,7 @@ export default async function ExplorePage({
                         <div className="flex items-center gap-2.5 text-sm text-[#71809D]">
                           <Store size={17} className="text-[#0868E9] shrink-0" />
                           <span className="font-medium">
-                            {isSoldOut ? unavailableLabel : lang === 'en' ? `${available} booths available` : `${available} بوث متاح`}
+                            {isSoldOut ? unavailableLabel : lang === 'en' ? `${available} ${available === 1 ? 'booth' : 'booths'} available` : `${available} بوث متاح`}
                           </span>
                         </div>
                       </div>
@@ -320,7 +323,7 @@ export default async function ExplorePage({
                         className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 bg-[#0868E9] text-white font-bold rounded-2xl text-sm sm:text-base hover:bg-[#0759c9] hover:shadow-lg hover:shadow-[#0868E9]/30 active:translate-y-0 hover:-translate-y-0.5 transition-all duration-200 group/btn mt-auto"
                       >
                         <span className="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0 group-hover/btn:bg-white/25 transition-colors">
-                          <ArrowLeft size={14} className="transform group-hover/btn:-translate-x-0.5 transition-transform" />
+                          <ArrowLeft size={14} className="transform group-hover/btn:-translate-x-0.5 ltr:-scale-x-100 ltr:group-hover/btn:translate-x-0.5 transition-transform" />
                         </span>
                         <span>{L('استعراض المخطط والتفاصيل', 'View plan and details')}</span>
                       </Link>

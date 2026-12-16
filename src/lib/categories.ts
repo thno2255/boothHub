@@ -162,5 +162,5 @@ export function checkCategoryDescriptionConflict(
 }
 
 /** English name of a category (falls back to the stored name). */
-const CATEGORY_EN: Record<string, string> = {"تقنية": "Technology", "عقارات": "Real estate", "أغذية": "Food", "تراث وثقافة": "Heritage & culture", "ثقافة وكتب": "Culture & books", "صحة": "Health", "عطور وتجميل": "Perfumes & cosmetics", "قهوة ومشروبات": "Coffee & beverages", "أزياء وملابس": "Fashion & apparel", "علامات تجارية ومنتجات متنوعة": "Brands & general merchandise"}
+export const CATEGORY_EN: Record<string, string> = {"تقنية": "Technology", "عقارات": "Real estate", "أغذية": "Food", "تراث وثقافة": "Heritage & culture", "ثقافة وكتب": "Culture & books", "صحة": "Health", "عطور وتجميل": "Perfumes & cosmetics", "قهوة ومشروبات": "Coffee & beverages", "أزياء وملابس": "Fashion & apparel", "علامات تجارية ومنتجات متنوعة": "Brands & general merchandise"}
 export const categoryLabel = (name: string | null | undefined, lang: 'ar' | 'en') => (lang === 'en' ? CATEGORY_EN[name || ''] || name || '' : name || '')

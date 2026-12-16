@@ -51,8 +51,8 @@ export default async function AdminUsers({ searchParams }: Props) {
                   <tr key={u.id}>
                     <td className={td}><Link href={`/admin/users/${u.id}`} className="font-semibold text-[#102E70] hover:text-[#0868E9]">{u.full_name || u.email}</Link></td>
                     <td className={td}>
-                      <p dir="ltr" className="text-right">{u.email}</p>
-                      {/\d/.test(u.phone || '') && <p dir="ltr" className="text-right text-xs text-slate-500">{u.phone}</p>}
+                      <p dir="ltr" className={lang === 'en' ? 'text-left' : 'text-right'}>{u.email}</p>
+                      {/\d/.test(u.phone || '') && <p dir="ltr" className={`${lang === 'en' ? 'text-left' : 'text-right'} text-xs text-slate-500`}>{u.phone}</p>}
                     </td>
                     <td className={td}>{mapLabel(ACCOUNT_TYPE, ACCOUNT_TYPE_EN, u.account_type, lang)}</td>
                     <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(u.created_at, lang)}</td>

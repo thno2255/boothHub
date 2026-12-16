@@ -327,7 +327,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
               key={t.id}
               onClick={() => setActiveTool(t.id)}
               className={`
-                p-3.5 rounded-2xl border text-right transition-all flex flex-col justify-between min-h-[96px]
+                p-3.5 rounded-2xl border text-start transition-all flex flex-col justify-between min-h-[96px]
                 ${isActive
                   ? 'bg-[#102E70] border-[#102E70] text-white shadow-md'
                   : 'bg-white border-slate-200/80 text-slate-700 hover:border-[#0868E9]/50 hover:bg-[#EDF5FF]/40'}
@@ -941,7 +941,7 @@ export default function OrganizerAIAssistant({ exhibitions, profile }: Organizer
                   key={idx}
                   onClick={() => handleSendChat(q)}
                   disabled={chatLoading}
-                  className="text-[11px] px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-[#0868E9] hover:bg-[#EDF5FF] text-slate-600 rounded-lg transition-colors font-medium text-right"
+                  className="text-[11px] px-3 py-1.5 bg-slate-50 border border-slate-200 hover:border-[#0868E9] hover:bg-[#EDF5FF] text-slate-600 rounded-lg transition-colors font-medium text-start"
                 >
                   {q}
                 </button>

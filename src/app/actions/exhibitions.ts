@@ -15,6 +15,7 @@ import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
 import { hasExhibitionEnded, isBookingClosed } from '@/lib/exhibition-dates'
 import { tr, type Lang } from '@/lib/i18n'
 import { getLang } from '@/lib/lang-server'
+import { dbErrorText } from '@/lib/db-errors'
 
 export type Exhibition = {
   id: string
@@ -318,7 +319,7 @@ export async function createExhibition(formData: FormData) {
 
     if (error) {
       console.error('Error inserting exhibition:', error)
-      return { success: false, error: error.message || tr(lang, 'فشل حفظ المعرض في قاعدة البيانات', 'Could not save the exhibition') }
+      return { success: false, error: (error.message ? dbErrorText(error.message, lang, 'Could not save the exhibition') : tr(lang, 'فشل حفظ المعرض في قاعدة البيانات', 'Could not save the exhibition')) }
     }
 
     // The documents are part of the submission: without them the exhibition is not kept
@@ -338,7 +339,7 @@ export async function createExhibition(formData: FormData) {
     return { success: true, exhibitionId: data.id }
   } catch (err: any) {
     console.error('Unexpected error in createExhibition:', err)
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء إضافة المعرض', 'Something went wrong while adding the exhibition') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while adding the exhibition') : tr(lang, 'حدث خطأ غير متوقع أثناء إضافة المعرض', 'Something went wrong while adding the exhibition')) }
   }
 }
 
@@ -407,7 +408,7 @@ async function saveExhibitionCoverFile(
     return { success: true, url: urlData.publicUrl }
   } catch (err: any) {
     console.error('Error saving exhibition cover file:', err)
-    return { success: false, error: err.message || tr(lang, 'فشل حفظ ومعالجة ملف الصورة', 'Could not process the image file') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Could not process the image file') : tr(lang, 'فشل حفظ ومعالجة ملف الصورة', 'Could not process the image file')) }
   }
 }
 
@@ -547,7 +548,7 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
       .eq('id', id)
 
     if (error) {
-      return { success: false, error: error.message || tr(lang, 'فشل تحديث بيانات المعرض', 'Could not update the exhibition') }
+      return { success: false, error: (error.message ? dbErrorText(error.message, lang, 'Could not update the exhibition') : tr(lang, 'فشل تحديث بيانات المعرض', 'Could not update the exhibition')) }
     }
 
     refreshPublicExhibitions()
@@ -558,7 +559,7 @@ export async function updateExhibition(formData: FormData): Promise<{ success: b
     return { success: true }
   } catch (err: any) {
     console.error('Error updating exhibition:', err)
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء تعديل المعرض', 'Something went wrong while editing the exhibition') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while editing the exhibition') : tr(lang, 'حدث خطأ أثناء تعديل المعرض', 'Something went wrong while editing the exhibition')) }
   }
 }
 
@@ -644,7 +645,7 @@ export async function toggleExhibitionVisibility(
     }
 
     if (error) {
-      return { success: false, error: error.message || tr(lang, 'فشل تحديث حالة ظهور المعرض', 'Could not update the exhibition’s visibility') }
+      return { success: false, error: (error.message ? dbErrorText(error.message, lang, 'Could not update the exhibition’s visibility') : tr(lang, 'فشل تحديث حالة ظهور المعرض', 'Could not update the exhibition’s visibility')) }
     }
 
     refreshPublicExhibitions()
@@ -655,7 +656,7 @@ export async function toggleExhibitionVisibility(
     return { success: true, status: newStatus }
   } catch (err: any) {
     console.error('Error toggling exhibition visibility:', err)
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ أثناء تغيير حالة المعرض', 'Something went wrong while changing the exhibition status') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while changing the exhibition status') : tr(lang, 'حدث خطأ أثناء تغيير حالة المعرض', 'Something went wrong while changing the exhibition status')) }
   }
 }
 
@@ -672,7 +673,7 @@ export async function deleteExhibition(id: string): Promise<{ success: boolean; 
   const { data: active } = await supabase.from('bookings').select('id').eq('exhibition_id', id).in('status', ['pending', 'confirmed'])
 
   const { error } = await supabase.rpc('cancel_exhibition', { p_exhibition: id })
-  if (error) return { success: false, error: error.message || tr(lang, 'تعذّر حذف المعرض', 'Could not delete the exhibition') }
+  if (error) return { success: false, error: (error.message ? dbErrorText(error.message, lang, 'Could not delete the exhibition') : tr(lang, 'تعذّر حذف المعرض', 'Could not delete the exhibition')) }
   if (active?.length) after(() => Promise.all(active.map(b => emailBookingEvent(b.id, 'decided'))).then(() => undefined))
 
   refreshPublicExhibitions()
@@ -732,7 +733,7 @@ export async function resubmitExhibitionDocuments(
   const { error } = await supabase
     .from('exhibition_documents')
     .upsert({ exhibition_id: exhibitionId, ...docs.row }, { onConflict: 'exhibition_id' })
-  if (error) return { success: false, error: error.message }
+  if (error) return { success: false, error: dbErrorText(error.message, lang, 'Couldn’t complete the action. Please try again.') }
 
   refreshPublicExhibitions()
   revalidatePath('/dashboard/organizer')

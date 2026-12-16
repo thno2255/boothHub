@@ -168,7 +168,7 @@ export default function CreateExhibitionModal() {
           {/* Step 1 stays mounted (hidden) so going back keeps the typed values and uploaded files */}
           <div className={step === 'basic' ? 'contents' : 'hidden'}>
             {/* STEP 1: Basic Exhibition Information */}
-            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-right my-auto" dir={dirOf(lang)}>
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto text-start my-auto" dir={dirOf(lang)}>
               <button 
                 onClick={handleClose}
                 className="absolute top-6 end-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
@@ -358,7 +358,7 @@ export default function CreateExhibitionModal() {
                   ) : (
                     <>
                       <span>{L('التالي: اختيار طريقة تجهيز مخطط المعرض', 'Next: choose how to set up the hall plan')}</span>
-                      <ArrowLeft size={16} />
+                      <ArrowLeft size={16} className="ltr:rotate-180" />
                     </>
                   )}
                 </button>
@@ -367,7 +367,7 @@ export default function CreateExhibitionModal() {
           </div>
           {step === 'basic' ? null : step === 'choose_method' ? (
             /* STEP 2: Choose Floorplan Method */
-            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 text-right my-auto" dir={dirOf(lang)}>
+            <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-200 text-start my-auto" dir={dirOf(lang)}>
               <button 
                 onClick={handleClose}
                 className="absolute top-6 end-6 text-gray-400 hover:text-gray-600 p-1 rounded-lg"
@@ -551,7 +551,7 @@ export default function CreateExhibitionModal() {
                       ? L('متابعة إلى رفع صورة المخطط', 'Continue to upload the plan image')
                       : L('متابعة إلى قائمة البوثات', 'Continue to the booth list')}
                   </span>
-                  <ArrowLeft size={16} />
+                  <ArrowLeft size={16} className="ltr:rotate-180" />
                 </button>
 
                 <button
@@ -565,7 +565,7 @@ export default function CreateExhibitionModal() {
             </div>
           ) : step === 'interactive_floorplan' ? (
             /* STEP 3A: Interactive Floor Plan Designer (Embedded full modal view) */
-            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir={dirOf(lang)}>
+            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-start animate-in fade-in duration-200" dir={dirOf(lang)}>
               <HallDesigner
                 exhibitionId={createdExhibitionId!}
                 initialHall={{ width_m: 40, height_m: 30, total_area_sqm: 1200 }}
@@ -578,7 +578,7 @@ export default function CreateExhibitionModal() {
             </div>
           ) : (
             /* STEP 3B: List-Based Booths Editor */
-            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-right animate-in fade-in duration-200" dir={dirOf(lang)}>
+            <div className="bg-white rounded-3xl w-full max-w-[96vw] xl:max-w-7xl h-[92vh] max-h-[92vh] shadow-2xl border border-[#E2E8F0] relative overflow-hidden flex flex-col text-start animate-in fade-in duration-200" dir={dirOf(lang)}>
               <BoothsListEditor
                 exhibitionId={createdExhibitionId!}
                 exhibitionTitle={createdExhibitionTitle}

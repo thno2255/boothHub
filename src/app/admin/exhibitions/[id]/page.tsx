@@ -57,7 +57,7 @@ export default async function AdminExhibitionDetail({ params }: Props) {
   return (
     <>
       <Link href="/admin/exhibitions?status=review" className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0868E9]">
-        <ArrowRight size={16} />{L('المعارض', 'Exhibitions')}
+        <ArrowRight size={16} className="ltr:rotate-180" />{L('المعارض', 'Exhibitions')}
       </Link>
       <PageHeader title={ex.title as string} description={`${ex.city} · ${ex.venue} · ${formatDate(ex.start_date as string, lang)} ${L('إلى', 'to')} ${formatDate(ex.end_date as string, lang)}`}>
         <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +125,7 @@ export default async function AdminExhibitionDetail({ params }: Props) {
             <div className="space-y-1 p-5 text-sm">
               <Link href={`/admin/organizations/${ex.organization_id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{org?.name || '—'}</Link>
               {org?.contact_email && <p className="text-slate-500">{org.contact_email}</p>}
-              {/\d/.test(org?.phone || '') && <p dir="ltr" className="text-right text-slate-500">{org?.phone}</p>}
+              {/\d/.test(org?.phone || '') && <p dir="ltr" className={`${lang === 'en' ? 'text-left' : 'text-right'} text-slate-500`}>{org?.phone}</p>}
               <p className="pt-2 text-slate-500">{L('البوثات المضافة:', 'Booths added:')} {booths}</p>
               <p className="text-slate-500">
                 {L('مؤكد:', 'Confirmed:')} {bookings.rows.filter(b => b.status === 'confirmed').length}

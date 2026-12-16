@@ -10,22 +10,10 @@ import { isExhibitionDeleted, getDeletedExhibitionIds } from '@/lib/deleted-exhi
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { getBoothLayout } from '@/lib/public-data'
 import { getLang } from '@/lib/lang-server'
-import { tr, type Lang } from '@/lib/i18n'
+import { dbErrorText } from '@/lib/db-errors'
+import { tr } from '@/lib/i18n'
 import { checkBookingContact, bookingContactMessage } from '@/lib/validation'
 
-/** English for the Arabic messages the create_booth_booking function raises (P0001). Unknown ones are shown as they are. */
-const RPC_MESSAGES_EN: Record<string, string> = {
-  'المستخدم غير مسجل الدخول': 'Please sign in first.',
-  'اختر نوع الوثيقة: سجل تجاري، أو وثيقة عمل حر، أو شهادة أسر منتجة': 'Choose a document type: commercial registration, freelance document, or productive family certificate.',
-  'ارفع ملف الوثيقة قبل إرسال الطلب': 'Upload your document before sending the request.',
-  'ملف الشهادة الضريبية غير صالح': 'The tax certificate file isn’t valid.',
-  'ملف وثيقة غير صالح. ارفع الملف من جديد': 'The document file isn’t valid. Please upload it again.',
-  'هذا المعرض غير متاح للحجز حالياً': 'This exhibition isn’t open for booking right now.',
-  'البوث غير موجود في هذا المعرض': 'This booth isn’t part of this exhibition.',
-  'البوث غير متاح حالياً للحجز (تحت الصيانة أو مغلق)': 'This booth isn’t available for booking right now (under maintenance or closed).',
-  'عذراً، هذا البوث محجوز بالفعل أو قيد المراجعة': 'Sorry, this booth is already booked or has a request under review.',
-}
-const rpcMessage = (lang: Lang, message: string) => (lang === 'en' ? RPC_MESSAGES_EN[message.trim()] || message : message)
 
 export type BoothData = {
   id: string
@@ -298,7 +286,7 @@ export async function createBooking(data: {
     }
     // P0001: an Arabic message raised by the function itself, safe to show
     if (rpcError?.code === 'P0001') {
-      return { success: false, error: rpcMessage(lang, message) }
+      return { success: false, error: dbErrorText(message, lang, 'Couldn’t complete the booking. Please try again.') }
     }
     console.error('create_booth_booking failed:', rpcError)
     return { success: false, error: tr(lang, 'تعذر إتمام الحجز، يرجى المحاولة مرة أخرى', 'Couldn’t complete the booking. Please try again.') }
@@ -552,7 +540,7 @@ export async function updateBookingStatus(
 
     // RLS filters unauthorized rows silently, so zero updated rows is a failure too
     if (updateErr || !updatedRows?.length) {
-      return { success: false, error: updateErr?.message || tr(lang, 'فشل تحديث حالة الحجز', 'Couldn’t update the booking status.') }
+      return { success: false, error: (updateErr?.message ? dbErrorText(updateErr?.message, lang, 'Couldn’t update the booking status.') : tr(lang, 'فشل تحديث حالة الحجز', 'Couldn’t update the booking status.')) }
     }
 
     // The exhibitor is notified by the notify_booking_change trigger (migration 012)
@@ -564,7 +552,7 @@ export async function updateBookingStatus(
 
     return { success: true }
   } catch (err: any) {
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء تحديث الحجز', 'Something went wrong while updating the booking.') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while updating the booking.') : tr(lang, 'حدث خطأ غير متوقع أثناء تحديث الحجز', 'Something went wrong while updating the booking.')) }
   }
 }
 

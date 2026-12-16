@@ -40,7 +40,7 @@ export default async function AdminNewsletter({ searchParams }: Props) {
               <tbody className="divide-y divide-slate-100">
                 {rows.map(r => (
                   <tr key={r.id}>
-                    <td className={`${td} text-right`} dir="ltr">{r.email}</td>
+                    <td className={`${td} ${lang === 'en' ? 'text-left' : 'text-right'}`} dir="ltr">{r.email}</td>
                     <td className={`${td} text-xs`}>{formatDate(r.created_at, lang)}</td>
                     <td className={td}>{r.status === 'active' ? <StatusBadge label={L('مشترك', 'Subscribed')} tone="green" /> : <StatusBadge label={L('ألغى الاشتراك', 'Unsubscribed')} tone="slate" />}</td>
                   </tr>

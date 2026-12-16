@@ -37,7 +37,7 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full lg:w-[47%] text-right flex flex-col items-start"
+            className="w-full lg:w-[47%] text-start flex flex-col items-start"
           >
             
 
@@ -79,10 +79,11 @@ export default function HeroSection() {
                 className="group px-7 py-3.5 sm:px-8 sm:py-4 bg-[#0868E9] text-white rounded-2xl font-bold text-[15px] hover:bg-[#0759c9] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-[#0868E9]/25 flex items-center justify-center gap-3"
               >
                 <span>{L('استكشف المعارض', 'Browse exhibitions')}</span>
-                <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
+                <ArrowLeft size={18} className="transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200" />
               </Link>
 
-              {/* Secondary Button: Smart AI Assistant */}
+              {/* Secondary Button: Smart AI Assistant (Arabic only for now, so not on the English page) */}
+              {lang !== 'en' && (
               <Link 
                 href="/ai-assistant" 
                 className="px-6 py-3.5 sm:px-7 sm:py-4 bg-white text-[#102E70] border border-[#0868E9]/40 rounded-2xl font-bold text-[15px] hover:border-[#0868E9] hover:bg-[#F4F8FF] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-sm flex items-center justify-center gap-2.5"
@@ -90,6 +91,7 @@ export default function HeroSection() {
                 <MessageCircle size={18} className="text-[#FF6D5C] shrink-0" />
                 <span>{L('المساعد الذكي', 'Assistant')}</span>
               </Link>
+              )}
             </motion.div>
 
           </motion.div>
@@ -137,7 +139,7 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25, duration: 0.5 }}
-              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
+              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-start group"
             >
               <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Users size={24} />
@@ -155,7 +157,7 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35, duration: 0.5 }}
-              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
+              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-start group"
             >
               <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Settings size={24} />
@@ -173,7 +175,7 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.45, duration: 0.5 }}
-              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-right group"
+              className="bg-white rounded-2xl p-6 lg:p-7 border border-[#E2E8F0] shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 flex flex-col text-start group"
             >
               <div className="w-12 h-12 rounded-xl bg-[#F4F8FF] text-[#0868E9] flex items-center justify-center mb-5 group-hover:scale-105 group-hover:bg-[#0868E9] group-hover:text-white transition-all duration-300">
                 <Calendar size={24} />

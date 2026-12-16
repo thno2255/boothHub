@@ -130,7 +130,7 @@ export default function AboutPage({ lang }: { lang: Lang }) {
                 {L('بوث هب.. حيث تلتقي الفرص بالمساحات', 'Booth Hub: where opportunities meet space')}
               </span>
             </h1>
-            <div className={L('space-y-4 text-[#65789A] text-base md:text-lg leading-relaxed text-right bg-white p-7 md:p-9 rounded-3xl border border-[#E2E8F0] shadow-sm', 'space-y-4 text-[#65789A] text-base md:text-lg leading-relaxed text-left bg-white p-7 md:p-9 rounded-3xl border border-[#E2E8F0] shadow-sm')}>
+            <div className={L('space-y-4 text-[#65789A] text-base md:text-lg leading-relaxed text-start bg-white p-7 md:p-9 rounded-3xl border border-[#E2E8F0] shadow-sm', 'space-y-4 text-[#65789A] text-base md:text-lg leading-relaxed text-left bg-white p-7 md:p-9 rounded-3xl border border-[#E2E8F0] shadow-sm')}>
               <p>
                 {L('بوث هب منصة رقمية سعودية تهدف إلى تطوير تجربة إدارة المعارض وحجز البوثات، من خلال توفير بيئة موحدة تربط منظمي المعارض بالعارضين وتسهّل الوصول إلى الفرص والمساحات المتاحة.', 'Booth Hub is a Saudi platform for running exhibitions and booking booths. It brings exhibition organizers and exhibitors into one place, so it is easier to find exhibitions and the space still available in them.')}
               </p>

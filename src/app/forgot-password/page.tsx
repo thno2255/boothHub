@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLang } from '@/lib/use-lang';
-import { localePath, tr } from '@/lib/i18n';
+import { dirOf, localePath, tr } from '@/lib/i18n';
 import { ArrowRight, Loader2, AlertCircle, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { resetPasswordForEmail } from '@/app/actions/auth';
@@ -52,7 +52,7 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-white" dir="rtl">
+    <div className="min-h-screen flex flex-col md:flex-row bg-white" dir={dirOf(lang)}>
       {/* Visual / Brand Panel (Desktop) */}
       <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-[#102E70] via-[#0D2559] to-[#0868E9] p-12 text-white flex-col justify-between relative overflow-hidden">
         {/* Background Decorative Rings */}
@@ -74,14 +74,14 @@ export default function ForgotPassword() {
             <KeyRound size={28} />
           </div>
           <h2 className="text-3xl font-extrabold mb-4 tracking-tight leading-tight">
-            {L(L('استعادة كلمة المرور', 'Reset your password'), 'Reset your password')}
+            {L('استعادة كلمة المرور', 'Reset your password')}
           </h2>
           <p className="text-blue-100/90 text-sm md:text-base leading-relaxed mb-6 font-normal">
-            {L(L('لا تقلق، يمكنك استعادة إمكانية الوصول إلى حسابك بخطوات بسيطة. أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.', 'Enter your email and we\'ll send you a secure link to set a new password.'), 'Enter your email and we\'ll send you a secure link to set a new password.')}
+            {L('لا تقلق، يمكنك استعادة إمكانية الوصول إلى حسابك بخطوات بسيطة. أدخل بريدك الإلكتروني وسنرسل لك رابطاً آمناً لتعيين كلمة مرور جديدة.', 'Enter your email and we\'ll send you a secure link to set a new password.')}
           </p>
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl text-xs font-semibold border border-white/15">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>{L(L('حماية وأمان كامل لمعلومات حسابك', 'Your account details stay protected'), 'Your account details stay protected')}</span>
+            <span>{L('حماية وأمان كامل لمعلومات حسابك', 'Your account details stay protected')}</span>
           </div>
         </div>
 
@@ -98,8 +98,8 @@ export default function ForgotPassword() {
             href={localePath(lang, '/login')} 
             className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6 group cursor-pointer"
           >
-            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            <span>{L(L('العودة لتسجيل الدخول', 'Back to sign in'), 'Back to sign in')}</span>
+            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 ltr:-scale-x-100 ltr:group-hover:-translate-x-1" />
+            <span>{L('العودة لتسجيل الدخول', 'Back to sign in')}</span>
           </Link>
 
           {/* Official Booth Hub Logo (Mobile header) */}
@@ -113,9 +113,9 @@ export default function ForgotPassword() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{L(L('نسيت كلمة المرور؟', 'Forgot your password?'), 'Forgot your password?')}</h1>
+          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{L('نسيت كلمة المرور؟', 'Forgot your password?')}</h1>
           <p className="text-[#65789A] text-sm mb-6 leading-relaxed">
-            {L(L('أدخل عنوان بريدك الإلكتروني المسجل في بوث هب وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.', 'Enter the email you use on Booth Hub and we\'ll send you a reset link.'), 'Enter the email you use on Booth Hub and we\'ll send you a reset link.')}
+            {L('أدخل عنوان بريدك الإلكتروني المسجل في بوث هب وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.', 'Enter the email you use on Booth Hub and we\'ll send you a reset link.')}
           </p>
 
           {/* Feedback Messages */}
@@ -130,9 +130,9 @@ export default function ForgotPassword() {
             <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-3 text-xs leading-relaxed animate-in fade-in">
               <CheckCircle2 size={18} className="shrink-0 text-emerald-600 mt-0.5" />
               <div className="flex flex-col gap-1">
-                <span className="font-bold text-emerald-900">{L(L('تم إرسال الرابط بنجاح!', 'Link sent'), 'Link sent')}</span>
+                <span className="font-bold text-emerald-900">{L('تم إرسال الرابط بنجاح!', 'Link sent')}</span>
                 <span>{successMessage}</span>
-                <span className="text-[11px] text-emerald-700/80 mt-1">{L(L('يرجى فحص صندوق الوارد (أو مجلد الرسائل غير المرغوب فيها Spam).', 'Check your inbox, or your spam folder.'), 'Check your inbox, or your spam folder.')}</span>
+                <span className="text-[11px] text-emerald-700/80 mt-1">{L('يرجى فحص صندوق الوارد (أو مجلد الرسائل غير المرغوب فيها Spam).', 'Check your inbox, or your spam folder.')}</span>
               </div>
             </div>
           )}
@@ -140,7 +140,7 @@ export default function ForgotPassword() {
           {/* Form */}
           <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#102E70]">{L(L('البريد الإلكتروني المسجل', 'Email'), 'Email')}</label>
+              <label className="text-xs font-bold text-[#102E70]">{L('البريد الإلكتروني المسجل', 'Email')}</label>
               <div className="relative">
                 <input 
                   type="email" 
@@ -170,9 +170,9 @@ export default function ForgotPassword() {
 
           {/* Footer Navigation */}
           <div className="mt-8 text-center text-sm text-[#65789A]">
-            {L(L('تذكرت كلمة المرور؟', 'Remembered it?'), 'Remembered it?')}{' '}
+            {L('تذكرت كلمة المرور؟', 'Remembered it?')}{' '}
             <Link href={localePath(lang, '/login')} className="text-[#0868E9] font-bold hover:underline">
-              {L(L('تسجيل الدخول', 'Sign in'), 'Sign in')}
+              {L('تسجيل الدخول', 'Sign in')}
             </Link>
           </div>
         </div>

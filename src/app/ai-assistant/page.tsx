@@ -124,7 +124,7 @@ export default function AIAssistantPage() {
               <div className="w-10 h-10 rounded-xl bg-[#102E70] text-white flex items-center justify-center shrink-0">
                 <LayoutDashboard size={18} className="text-[#FF6D5C]" />
               </div>
-              <div className="text-right">
+              <div className="text-start">
                 <h3 className="font-bold text-xs md:text-sm text-[#102E70]">هل أنت منظّم فعاليات وتبحث عن أدوات المنظم؟</h3>
                 <p className="text-[11px] md:text-xs text-slate-500">
                   لقد خصصنا لك <strong>استوديو الذكاء الاصطناعي للمنظمين</strong> داخل لوحة التحكم لصياغة الأوصاف، اقتراح الأسعار، كتابة الشروط، وتخطيط القاعة.

@@ -77,7 +77,7 @@ export default async function AdminOverview() {
             className={`group rounded-2xl border bg-white p-4 transition hover:shadow-md sm:p-5 ${c.alert ? 'border-[#FF6D5C]/40' : 'border-slate-200'}`}>
             <div className="mb-3 flex items-center justify-between">
               <c.icon size={20} className={c.alert ? 'text-[#FF6D5C]' : 'text-[#0868E9]'} />
-              <ArrowLeft size={16} className="text-slate-300 transition group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 group-hover:text-[#0868E9]" />
+              <ArrowLeft size={16} className="text-slate-300 ltr:-scale-x-100 transition group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 group-hover:text-[#0868E9]" />
             </div>
             <p className="text-2xl font-extrabold text-[#102E70]">{(c.value || 0).toLocaleString('en-US')}</p>
             <p className="mt-1 text-sm text-slate-600">{c.label}</p>

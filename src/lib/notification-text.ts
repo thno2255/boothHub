@@ -25,6 +25,16 @@ const TITLES: Record<string, string> = {
   'اكتمل دفع الحجز': 'Booking paid in full',
   'تذكير: موعد العربون': 'Reminder: deposit due',
   'تذكير: باقي مبلغ الحجز': 'Reminder: remaining amount due',
+  // Platform decisions sent to organizers (migrations 012, 013, 024)
+  'اعتُمدت جهتك': 'Your organization is approved',
+  'لم تُعتمد جهتك': 'Your organization was not approved',
+  'أُوقفت جهتك': 'Your organization is suspended',
+  'جهتك قيد المراجعة': 'Your organization is under review',
+  'اعتُمد معرضك': 'Your exhibition is approved',
+  'لم يُعتمد معرضك': 'Your exhibition was not approved',
+  'أخفت الإدارة معرضك': 'The platform hid your exhibition',
+  'رُفع الإخفاء عن معرضك': 'Your exhibition is no longer hidden',
+  'انضممت إلى فريق بوث هب': 'You joined the Booth Hub team',
 }
 
 const payKind = (k: string) => (k === 'العربون' ? 'deposit' : 'remaining amount')
@@ -51,6 +61,16 @@ const MESSAGES: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^استلم فريق بوث هب كامل مبلغ الحجز (.*?) في «(.*?)»\. نراك في المعرض\.$/, m => `The Booth Hub team received the full amount for booking ${m[1]} at "${m[2]}". See you at the exhibition.`],
   [/^موعد تحويل عربون الحجز (.*?) في «(.*?)» \((\S+) ريال\) (\S+)\. حوّله وارفع الإيصال من لوحتك\.$/, m => `The ${m[3]} SAR deposit for booking ${m[1]} at "${m[2]}" is due ${m[4]}. Transfer it and upload the receipt from your dashboard.`],
   [/^آخر موعد لتحويل باقي مبلغ الحجز (.*?) في «(.*?)» \((\S+) ريال\) هو (\S+)\. حوّله وارفع الإيصال من لوحتك\.$/, m => `The remaining ${m[3]} SAR for booking ${m[1]} at "${m[2]}" is due by ${m[4]}. Transfer it and upload the receipt from your dashboard.`],
+  [/^اعتمدت إدارة بوث هب جهتك، وتقدر الحين تنشر معارضك\.$/, () => 'Booth Hub approved your organization. You can now publish your exhibitions.'],
+  [/^لم تُعتمد جهتك\. السبب: ([\s\S]*)$/, m => `Your organization wasn't approved. Reason: ${m[1]}`],
+  [/^أُوقفت جهتك وأُخفيت معارضها\. السبب: ([\s\S]*)$/, m => `Your organization was suspended and its exhibitions hidden. Reason: ${m[1]}`],
+  [/^أعادت الإدارة جهتك إلى المراجعة\.$/, () => 'The platform moved your organization back to review.'],
+  [/^أُخفي «(.*?)» من الموقع\. السبب: ([\s\S]*)$/, m => `"${m[1]}" was hidden from the site. Reason: ${m[2]}`],
+  [/^تقدر تعيد نشر «(.*?)» من لوحة المنظم\.$/, m => `You can publish "${m[1]}" again from your organizer dashboard.`],
+  [/^راجعت الإدارة وثائق «(.*?)» ونُشر المعرض للعارضين\.$/, m => `The platform reviewed the documents for "${m[1]}", and the exhibition is now published.`],
+  [/^راجعت الإدارة وثائق «(.*?)»\. تقدر تنشره من لوحة المنظم بعد إضافة البوثات\.$/, m => `The platform reviewed the documents for "${m[1]}". Add the booths, then publish it from your organizer dashboard.`],
+  [/^راجعت الإدارة وثائق «(.*?)»\. السبب: ([\s\S]*)\. عدّل الوثائق من لوحة المنظم لإعادة المراجعة\.$/, m => `The platform reviewed the documents for "${m[1]}". Reason: ${m[2]}. Update the documents from your organizer dashboard to send them for review again.`],
+  [/^أُضيف حسابك إلى فريق بوث هب، وتجد لوحة الإدارة بعد تسجيل الدخول\.$/, () => 'Your account was added to the Booth Hub team. The admin panel opens after you sign in.'],
   [/^انتهى الطلب (.*?) للبوث (.*?) دون رد، وعاد البوث متاحاً\.$/, m => `Request ${m[1]} for booth ${m[2]} expired without a reply, and the booth is available again.`],
 ]
 

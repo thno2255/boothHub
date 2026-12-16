@@ -15,6 +15,15 @@ describe('notification text in English', () => {
     ['اكتمل دفع الحجز', 'استلم فريق بوث هب كامل مبلغ الحجز BH-4 في «Expo». نراك في المعرض.', 'received the full amount for booking BH-4'],
     ['تذكير: موعد العربون', 'موعد تحويل عربون الحجز BH-4 في «Expo» (300.00 ريال) 2027-01-05. حوّله وارفع الإيصال من لوحتك.', 'The 300.00 SAR deposit for booking BH-4 at "Expo" is due 2027-01-05'],
     ['تذكير: باقي مبلغ الحجز', 'آخر موعد لتحويل باقي مبلغ الحجز BH-4 في «Expo» (700.00 ريال) هو 2027-02-22. حوّله وارفع الإيصال من لوحتك.', 'The remaining 700.00 SAR for booking BH-4 at "Expo" is due by 2027-02-22'],
+    // Platform decisions sent to organizers
+    ['اعتُمدت جهتك', 'اعتمدت إدارة بوث هب جهتك، وتقدر الحين تنشر معارضك.', 'You can now publish your exhibitions.'],
+    ['أُوقفت جهتك', 'أُوقفت جهتك وأُخفيت معارضها. السبب: وثائق منتهية', 'suspended and its exhibitions hidden. Reason: وثائق منتهية'],
+    ['اعتُمد معرضك', 'راجعت الإدارة وثائق «Expo» ونُشر المعرض للعارضين.', 'and the exhibition is now published.'],
+    ['اعتُمد معرضك', 'راجعت الإدارة وثائق «Expo». تقدر تنشره من لوحة المنظم بعد إضافة البوثات.', 'Add the booths, then publish it'],
+    ['لم يُعتمد معرضك', 'راجعت الإدارة وثائق «Expo». السبب: الترخيص منتهي. عدّل الوثائق من لوحة المنظم لإعادة المراجعة.', 'Reason: الترخيص منتهي. Update the documents'],
+    ['أخفت الإدارة معرضك', 'أُخفي «Expo» من الموقع. السبب: محتوى مخالف', '"Expo" was hidden from the site. Reason: محتوى مخالف'],
+    ['رُفع الإخفاء عن معرضك', 'تقدر تعيد نشر «Expo» من لوحة المنظم.', 'You can publish "Expo" again'],
+    ['انضممت إلى فريق بوث هب', 'أُضيف حسابك إلى فريق بوث هب، وتجد لوحة الإدارة بعد تسجيل الدخول.', 'added to the Booth Hub team'],
   ]
   it.each(cases)('%s', (title, message, expected) => {
     const out = notificationText('en', title, message)

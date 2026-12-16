@@ -9,6 +9,7 @@ import { getExhibitionBooths } from '@/app/actions/bookings'
 import { isUserExhibitionManager } from '@/lib/exhibition-access'
 import { getBoothLayout } from '@/lib/public-data'
 import { getLang } from '@/lib/lang-server'
+import { dbErrorText } from '@/lib/db-errors'
 import { tr, type Lang } from '@/lib/i18n'
 
 export type BoothInput = {
@@ -273,7 +274,7 @@ export async function saveExhibitionFloorplan(input: SaveFloorplanInput) {
     }
   } catch (err: any) {
     console.error('Error saving floor plan:', err)
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء حفظ المخطط', 'Something went wrong while saving the plan') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while saving the plan') : tr(lang, 'حدث خطأ غير متوقع أثناء حفظ المخطط', 'Something went wrong while saving the plan')) }
   }
 }
 
@@ -469,7 +470,7 @@ export async function saveExhibitionBoothsList(input: SaveBoothsListInput) {
     }
   } catch (err: any) {
     console.error('Error saving booths list:', err)
-    return { success: false, error: err.message || tr(lang, 'حدث خطأ غير متوقع أثناء حفظ البوثات', 'Something went wrong while saving the booths') }
+    return { success: false, error: (err.message ? dbErrorText(err.message, lang, 'Something went wrong while saving the booths') : tr(lang, 'حدث خطأ غير متوقع أثناء حفظ البوثات', 'Something went wrong while saving the booths')) }
   }
 }
 

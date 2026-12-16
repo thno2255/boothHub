@@ -63,7 +63,7 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
         <div className="container mx-auto px-4 md:px-6 relative z-10 h-full flex flex-col justify-end pb-10">
           <div className="flex items-center gap-2 mb-3">
             <Link href={localePath(lang, '/explore')} className="text-blue-200 hover:text-white text-xs flex items-center gap-1">
-              <ArrowLeft size={14} className="rotate-180" />
+              <ArrowLeft size={14} className="rotate-180 ltr:rotate-0" />
               <span>{L('العودة للمعارض', 'Back to exhibitions')}</span>
             </Link>
             <span className="text-blue-300">•</span>
@@ -136,9 +136,12 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
                     : L('اختر البوث الأخضر المتاح لإرسال طلب الحجز.', 'Pick an available (green) booth to send a booking request.')}
                 </p>
               </div>
+              {/* The assistant is Arabic only for now */}
+              {lang !== 'en' && (
               <Link href="/ai-assistant" className="text-primary text-xs font-semibold hover:underline flex items-center gap-1.5 self-start sm:self-auto">
                 <span>{L('تحتاج مساعدة في اختيار البوث؟ اسأل المساعد', 'Need help choosing? Ask the assistant')}</span>
               </Link>
+              )}
             </div>
             
             {/* Interactive Floorplan / Booths List component */}

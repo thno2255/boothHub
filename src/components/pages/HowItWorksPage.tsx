@@ -2,7 +2,7 @@ import { dirOf, tr, type Lang } from '@/lib/i18n';
 import Link from 'next/link';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
-import { UserCheck, Search, Store, FileCheck2, Activity, PlusCircle, Layers, Users, BarChart3, ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
+import { UserCheck, Search, Store, FileCheck2, Activity, PlusCircle, Layers, Users, BarChart3, ArrowLeft, MessageCircle } from 'lucide-react';
 
 /** The /how-it-works page in Arabic and English (one source for both). */
 export default function HowItWorksPage({ lang }: { lang: Lang }) {
@@ -241,14 +241,16 @@ export default function HowItWorksPage({ lang }: { lang: Lang }) {
                 </div>
               </div>
 
-              {/* The assistant page has no English version yet, so this links to the Arabic page */}
+              {/* The assistant page has no English version yet, so English readers don't get a link to it */}
+              {lang !== 'en' && (
               <Link
                 href="/ai-assistant"
                 className="px-7 py-3.5 bg-[#0866E8] hover:bg-[#0759cc] text-white rounded-2xl font-bold text-sm shadow-md shadow-[#0866E8]/25 hover:shadow-lg transition-all flex items-center gap-2 shrink-0 self-start md:self-auto"
               >
                 <span>{L('استشر المساعد الذكي', 'Ask the smart assistant')}</span>
-                {lang === 'en' ? <ArrowRight size={16} /> : <ArrowLeft size={16} />}
+                <ArrowLeft size={16} />
               </Link>
+              )}
             </div>
           </section>
 

@@ -4,6 +4,8 @@ import { cookies } from 'next/headers'
 import { NEXT_COOKIE, safeNextPath } from '@/lib/validation'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
+import { getLang } from '@/lib/lang-server'
+import { localePath, tr, type Lang } from '@/lib/i18n'
 
 /**
  * Universal handler for Supabase Auth confirmation & callback routes:
@@ -23,18 +25,22 @@ export async function handleAuthConfirmation(request: Request) {
   const cookieNext = (await cookies()).get(NEXT_COOKIE)?.value || null
   const next = requestUrl.searchParams.get('next') || cookieNext
   const origin = requestUrl.origin
+  // The language the email link carries (?lang=, applied to the cookie by the middleware) or the visitor's cookie
+  const lang: Lang = await getLang()
+  const L = (ar: string, en: string) => tr(lang, ar, en)
+  const P = (path: string) => localePath(lang, path)
 
   // 1. Handle error parameters returned by Supabase Auth (e.g. expired link)
   if (error || errorDescription) {
-    let msg = errorDescription || error || 'فشل التحقق من البريد الإلكتروني'
+    let msg = errorDescription || error || L('فشل التحقق من البريد الإلكتروني', 'Email verification failed')
     if (msg.includes('expired') || msg.includes('otp_expired')) {
-      msg = 'انتهت صلاحية رابط التحقق، يرجى طلب رابط جديد أو تسجيل الدخول.'
+      msg = L('انتهت صلاحية رابط التحقق، يرجى طلب رابط جديد أو تسجيل الدخول.', 'This link has expired. Request a new one or sign in.')
     } else if (msg.includes('invalid') || msg.includes('access_denied')) {
-      msg = 'رابط التحقق غير صالح أو تم استخدامه مسبقاً.'
+      msg = L('رابط التحقق غير صالح أو تم استخدامه مسبقاً.', 'This link is invalid or was already used.')
     }
-    const errorRedirect = (next === '/reset-password' || type === 'recovery')
-      ? `${origin}/forgot-password?error=${encodeURIComponent(msg)}`
-      : `${origin}/login?error=${encodeURIComponent(msg)}`
+    const errorRedirect = (isResetNext(next) || type === 'recovery')
+      ? `${origin}${P('/forgot-password')}?error=${encodeURIComponent(msg)}`
+      : `${origin}${P('/login')}?error=${encodeURIComponent(msg)}`
     return NextResponse.redirect(errorRedirect)
   }
 
@@ -43,7 +49,7 @@ export async function handleAuthConfirmation(request: Request) {
   // 2. Token Hash flow: Cross-device verification without PKCE code_verifier dependency
   if (token_hash) {
     const otpType: EmailOtpType = type || 'email'
-    const isRecovery = otpType === 'recovery' || next === '/reset-password'
+    const isRecovery = otpType === 'recovery' || isResetNext(next)
     const { data, error: verifyError } = await supabase.auth.verifyOtp({
       type: otpType,
       token_hash,
@@ -54,28 +60,28 @@ export async function handleAuthConfirmation(request: Request) {
       let msg = verifyError.message
       if (msg.includes('expired') || msg.includes('Token has expired')) {
         msg = isRecovery
-          ? 'انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.'
-          : 'انتهت صلاحية رابط التحقق، يرجى طلب رابط تفعيل جديد.'
+          ? L('انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.', 'This password reset link has expired. Please request a new one.')
+          : L('انتهت صلاحية رابط التحقق، يرجى طلب رابط تفعيل جديد.', 'This verification link has expired. Please request a new one.')
       } else if (msg.includes('invalid') || msg.includes('Token is invalid')) {
         msg = isRecovery
-          ? 'رابط استعادة كلمة المرور غير صالح أو تم استخدامه مسبقاً. يرجى طلب رابط جديد.'
-          : 'رابط التحقق غير صالح أو تم استخدامه مسبقاً. يمكنك تسجيل الدخول إذا كان حسابك مفعلاً.'
+          ? L('رابط استعادة كلمة المرور غير صالح أو تم استخدامه مسبقاً. يرجى طلب رابط جديد.', 'This password reset link is invalid or was already used. Please request a new one.')
+          : L('رابط التحقق غير صالح أو تم استخدامه مسبقاً. يمكنك تسجيل الدخول إذا كان حسابك مفعلاً.', 'This verification link is invalid or was already used. If your account is active, just sign in.')
       }
       const errorRedirect = isRecovery
-        ? `${origin}/forgot-password?error=${encodeURIComponent(msg)}`
-        : `${origin}/login?error=${encodeURIComponent(msg)}`
+        ? `${origin}${P('/forgot-password')}?error=${encodeURIComponent(msg)}`
+        : `${origin}${P('/login')}?error=${encodeURIComponent(msg)}`
       return NextResponse.redirect(errorRedirect)
     }
 
     if (data?.user) {
-      const destination = await resolveUserDestination(supabase, data.user, next, isRecovery)
+      const destination = await resolveUserDestination(supabase, data.user, next, isRecovery, lang)
       return NextResponse.redirect(`${origin}${destination}`)
     }
   }
 
   // 3. PKCE Code flow: Fallback for OAuth and same-device code verifier links
   if (code) {
-    const isRecovery = next === '/reset-password'
+    const isRecovery = isResetNext(next)
     const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
 
     if (exchangeError) {
@@ -83,21 +89,21 @@ export async function handleAuthConfirmation(request: Request) {
       let msg = exchangeError.message
       if (msg.includes('code verifier') || msg.includes('storage') || msg.includes('PKCE')) {
         msg = isRecovery
-          ? 'تم فتح الرابط من جهاز مختلف عن جهاز الطلب. يرجى طلب رابط استعادة جديد من جهازك الحالي.'
-          : 'تم فتح الرابط من جهاز مختلف عن جهاز التسجيل. يرجى تسجيل الدخول مباشرة ببريدك وكلمة المرور، أو طلب رابط تفعيل جديد.'
+          ? L('تم فتح الرابط من جهاز مختلف عن جهاز الطلب. يرجى طلب رابط استعادة جديد من جهازك الحالي.', 'The link was opened on a different device. Please request a new reset link from this device.')
+          : L('تم فتح الرابط من جهاز مختلف عن جهاز التسجيل. يرجى تسجيل الدخول مباشرة ببريدك وكلمة المرور، أو طلب رابط تفعيل جديد.', 'The link was opened on a different device. Sign in with your email and password, or request a new verification link.')
       } else if (msg.includes('expired')) {
         msg = isRecovery
-          ? 'انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.'
-          : 'انتهت صلاحية رمز التحقق، يرجى طلب رابط تفعيل جديد.'
+          ? L('انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.', 'This password reset link has expired. Please request a new one.')
+          : L('انتهت صلاحية رمز التحقق، يرجى طلب رابط تفعيل جديد.', 'This verification code has expired. Please request a new link.')
       }
       const errorRedirect = isRecovery
-        ? `${origin}/forgot-password?error=${encodeURIComponent(msg)}`
-        : `${origin}/login?error=${encodeURIComponent(msg)}`
+        ? `${origin}${P('/forgot-password')}?error=${encodeURIComponent(msg)}`
+        : `${origin}${P('/login')}?error=${encodeURIComponent(msg)}`
       return NextResponse.redirect(errorRedirect)
     }
 
     if (data?.user) {
-      const destination = await resolveUserDestination(supabase, data.user, next, isRecovery)
+      const destination = await resolveUserDestination(supabase, data.user, next, isRecovery, lang)
       return NextResponse.redirect(`${origin}${destination}`)
     }
   }
@@ -106,27 +112,30 @@ export async function handleAuthConfirmation(request: Request) {
   try {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      const isRecovery = next === '/reset-password'
-      const destination = await resolveUserDestination(supabase, user, next, isRecovery)
+      const isRecovery = isResetNext(next)
+      const destination = await resolveUserDestination(supabase, user, next, isRecovery, lang)
       return NextResponse.redirect(`${origin}${destination}`)
     }
   } catch {
     // Non-blocking
   }
 
-  return NextResponse.redirect(`${origin}/login`)
+  return NextResponse.redirect(`${origin}${P('/login')}`)
 }
 
 export const handleAuthCallback = handleAuthConfirmation
+
+const isResetNext = (next: string | null) => next === '/reset-password' || next === '/en/reset-password'
 
 async function resolveUserDestination(
   supabase: any, 
   user: any, 
   nextParam?: string | null, 
-  isRecovery?: boolean
+  isRecovery?: boolean,
+  lang: Lang = 'ar'
 ): Promise<string> {
   if (isRecovery) {
-    return '/reset-password'
+    return localePath(lang, '/reset-password')
   }
 
   const next = safeNextPath(nextParam)

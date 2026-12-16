@@ -17,7 +17,8 @@ type Mail = { to: string | string[]; subject: string; heading: string; lines: st
 /** English link: public pages under /en; dashboards keep their path and switch language with ?lang=en. */
 function enPath(path: string) {
   const [base, query] = path.split('?')
-  if (/^\/auth\//.test(base)) return path
+  // Sign-in links: the confirm route reads ?lang=en and sends the person to the English pages
+  if (/^\/auth\//.test(base)) return `${base}?${query ? `${query}&` : ''}lang=en`
   if (/^\/(dashboard|admin)(\/|$)/.test(base)) return `${base}?${query ? `${query}&` : ''}lang=en`
   return `${base === '/' ? '/en' : `/en${base}`}${query ? `?${query}` : ''}`
 }

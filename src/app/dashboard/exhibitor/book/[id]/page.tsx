@@ -30,11 +30,11 @@ export default async function BookBoothPage({ params, searchParams }: Props) {
   const closed = isBookingClosed(exhibition)
 
   return (
-    <div className="min-h-screen bg-slate-50 text-right dark:bg-slate-950" dir={dirOf(lang)}>
+    <div className="min-h-screen bg-slate-50 text-start dark:bg-slate-950" dir={dirOf(lang)}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/dashboard/exhibitor/book" className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9] dark:text-slate-300">
-            <ArrowRight size={16} />{L('المعارض', 'Exhibitions')}
+            <ArrowRight size={16} className="ltr:rotate-180" />{L('المعارض', 'Exhibitions')}
           </Link>
           <Link href="/dashboard/exhibitor" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30">{L('حجوزاتي', 'My bookings')}</Link>
         </div>

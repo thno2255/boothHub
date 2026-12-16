@@ -93,7 +93,7 @@ export default function CTASection() {
             className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-white text-[#102E70] rounded-2xl font-bold text-[15px] sm:text-base hover:bg-white/95 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-black/10 flex items-center justify-center gap-3 group"
           >
             <span>{L('استكشف المعارض', 'Browse exhibitions')}</span>
-            <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
+            <ArrowLeft size={18} className="transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200" />
           </Link>
 
           {/* Button 2: Register New Account (Coral #FF6D5C bg, White text) */}
@@ -102,7 +102,7 @@ export default function CTASection() {
             className="w-full sm:w-auto min-w-[210px] px-8 py-4 bg-[#FF6D5C] text-white rounded-2xl font-bold text-[15px] sm:text-base hover:bg-[#FF6D5C]/90 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-xl shadow-[#FF6D5C]/25 flex items-center justify-center gap-3 group"
           >
             <span>{L('إنشاء حساب جديد', 'Create an account')}</span>
-            <ArrowLeft size={18} className="transform group-hover:-translate-x-1 transition-transform duration-200" />
+            <ArrowLeft size={18} className="transform group-hover:-translate-x-1 ltr:-scale-x-100 ltr:group-hover:translate-x-1 transition-transform duration-200" />
           </Link>
         </motion.div>
 

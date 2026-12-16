@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import { SEARCH_COLUMNS, searchTerms } from '@/lib/search'
 import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/server'
 import { sanitizeSupabaseKey, sanitizeSupabaseUrl } from '@/lib/supabase/sanitize'
@@ -85,8 +86,10 @@ export const getPublishedExhibitionRows = unstable_cache(
       }
     }
 
-    if (filters.search) {
-      query = query.ilike('title', `%${filters.search}%`)
+    const terms = searchTerms(filters.search)
+    if (terms.length) {
+      // Title, description, place, organizer and category; English words also find the Arabic city or category
+      query = query.or(terms.flatMap(t => SEARCH_COLUMNS.map(col => `${col}.ilike.%${t}%`)).join(','))
     }
 
     return rowsOrThrow(await query.order('start_date', { ascending: true })) || []

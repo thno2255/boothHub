@@ -5,9 +5,14 @@ import { ArrowRight, Loader2, AlertCircle, Lock, KeyRound, CheckCircle2, Eye, Ey
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { updatePassword, checkResetSession, exchangeRecoveryCode } from '@/app/actions/auth';
+import { useLang } from '@/lib/use-lang';
+import { dirOf, localePath, tr } from '@/lib/i18n';
 
 export default function ResetPassword() {
   const router = useRouter();
+  const lang = useLang();
+  const L = (ar: string, en: string) => tr(lang, ar, en);
+  const P = (path: string) => localePath(lang, path);
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -38,7 +43,7 @@ export default function ResetPassword() {
         if (isMounted) {
           setErrorMessage(
             urlError.includes('expired') 
-              ? 'انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.'
+              ? L('انتهت صلاحية رابط استعادة كلمة المرور، يرجى طلب رابط جديد.', 'This reset link has expired. Please request a new one.')
               : urlError
           );
           setIsCheckingSession(false);
@@ -52,7 +57,7 @@ export default function ResetPassword() {
         const exchangeRes = await exchangeRecoveryCode(code);
         if (!exchangeRes.success) {
           if (isMounted) {
-            setErrorMessage(exchangeRes.error || 'رمز الاستعادة غير صالح أو منتهي الصلاحية');
+            setErrorMessage(exchangeRes.error || L('رمز الاستعادة غير صالح أو منتهي الصلاحية', 'The reset code is invalid or has expired'));
             setIsCheckingSession(false);
             setHasValidSession(false);
           }
@@ -68,7 +73,7 @@ export default function ResetPassword() {
           setUserEmail(sessionCheck.email || null);
         } else {
           setHasValidSession(false);
-          setErrorMessage('لا توجد جلسة استعادة كلمة مرور صالحة. قد يكون الرابط قد انتهى أو تم استخدامه مسبقاً.');
+          setErrorMessage(L('لا توجد جلسة استعادة كلمة مرور صالحة. قد يكون الرابط قد انتهى أو تم استخدامه مسبقاً.', 'This reset link is no longer valid. It may have expired or already been used.'));
         }
         setIsCheckingSession(false);
       }
@@ -79,6 +84,8 @@ export default function ResetPassword() {
     return () => {
       isMounted = false;
     };
+    // Runs once on load; L only picks the language of the messages
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -87,12 +94,12 @@ export default function ResetPassword() {
     setSuccessMessage(null);
 
     if (password.length < 6) {
-      setErrorMessage('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل');
+      setErrorMessage(L('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل', 'The password must be at least 6 characters'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMessage('كلمتا المرور غير متطابقتين، يرجى التأكد');
+      setErrorMessage(L('كلمتا المرور غير متطابقتين، يرجى التأكد', 'The two passwords don’t match'));
       return;
     }
 
@@ -103,29 +110,29 @@ export default function ResetPassword() {
       const res = await updatePassword(formData);
 
       if (res.success) {
-        setSuccessMessage('تم تحديث كلمة المرور بنجاح! جاري تحويلك لتسجيل الدخول...');
+        setSuccessMessage(L('تم تحديث كلمة المرور. جارٍ تحويلك لتسجيل الدخول…', 'Your password was updated. Taking you to sign in…'));
         setTimeout(() => {
-          router.push(res.redirectUrl || '/login');
+          router.push(res.redirectUrl || P('/login'));
         }, 1500);
       } else {
-        setErrorMessage(res.error || 'فشل تحديث كلمة المرور');
+        setErrorMessage(res.error || L('تعذّر تحديث كلمة المرور', 'Couldn’t update the password'));
       }
     } catch (err: any) {
-      setErrorMessage(err.message || 'حدث خطأ غير متوقع أثناء تحديث كلمة المرور');
+      setErrorMessage(err.message || L('حدث خطأ غير متوقع أثناء تحديث كلمة المرور', 'Something went wrong while updating the password'));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-white" dir="rtl">
+    <div className="min-h-screen flex flex-col md:flex-row bg-white" dir={dirOf(lang)}>
       {/* Visual / Brand Panel (Desktop) */}
       <div className="hidden md:flex md:w-1/2 bg-gradient-to-br from-[#102E70] via-[#0D2559] to-[#0868E9] p-12 text-white flex-col justify-between relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none transform translate-x-1/3 -translate-y-1/3" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#FF6D5C]/10 rounded-full blur-2xl pointer-events-none transform -translate-x-1/3 translate-y-1/3" />
 
         <div className="relative z-10">
-          <Link href="/" className="inline-block group" aria-label="بوث هب | Booth Hub">
+          <Link href={P('/')} className="inline-block group" aria-label="بوث هب | Booth Hub">
             <img 
               src="/branding/logo.png?v=3" 
               alt="بوث هب | Booth Hub" 
@@ -139,19 +146,19 @@ export default function ResetPassword() {
             <KeyRound size={28} />
           </div>
           <h2 className="text-3xl font-extrabold mb-4 tracking-tight leading-tight">
-            تعيين كلمة مرور جديدة
+            {L('تعيين كلمة مرور جديدة', 'Set a new password')}
           </h2>
           <p className="text-blue-100/90 text-sm md:text-base leading-relaxed mb-6 font-normal">
-            اختر كلمة مرور قوية وسهلة التذكر بالنسبة لك، تتكون من 6 أحرف أو أرقام على الأقل لضمان حماية حسابك.
+            {L('اختر كلمة مرور قوية وسهلة التذكر بالنسبة لك، تتكون من 6 أحرف أو أرقام على الأقل لضمان حماية حسابك.', 'Choose a strong password you can remember, at least 6 characters long.')}
           </p>
           <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2.5 rounded-2xl text-xs font-semibold border border-white/15">
             <ShieldCheck size={16} className="text-emerald-400" />
-            <span>تشفير وحماية لكلمات المرور بأعلى المعايير</span>
+            <span>{L('كلمات المرور تُحفظ مشفّرة', 'Passwords are stored encrypted')}</span>
           </div>
         </div>
 
         <div className="relative z-10 text-xs text-blue-200/70">
-          منصة بوث هب | جميع الحقوق محفوظة {new Date().getFullYear()} ©
+          {L(`منصة بوث هب | جميع الحقوق محفوظة ${new Date().getFullYear()} ©`, `© ${new Date().getFullYear()} Booth Hub. All rights reserved.`)}
         </div>
       </div>
 
@@ -160,16 +167,16 @@ export default function ResetPassword() {
         <div className="w-full max-w-sm mx-auto">
           {/* Back to Login */}
           <Link 
-            href="/login" 
+            href={P('/login')}
             className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6 group cursor-pointer"
           >
-            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            <span>العودة لتسجيل الدخول</span>
+            <ArrowRight size={16} className="transition-transform group-hover:translate-x-1 ltr:-scale-x-100 ltr:group-hover:-translate-x-1" />
+            <span>{L('العودة لتسجيل الدخول', 'Back to sign in')}</span>
           </Link>
 
           {/* Official Booth Hub Logo (Mobile) */}
           <div className="mb-6 md:hidden">
-            <Link href="/" className="inline-block group" aria-label="بوث هب | Booth Hub">
+            <Link href={P('/')} className="inline-block group" aria-label="بوث هب | Booth Hub">
               <img 
                 src="/branding/logo.png?v=3" 
                 alt="بوث هب | Booth Hub" 
@@ -178,18 +185,18 @@ export default function ResetPassword() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold text-[#102E70] mb-2">تعيين كلمة المرور الجديدة</h1>
+          <h1 className="text-2xl font-bold text-[#102E70] mb-2">{L('تعيين كلمة المرور الجديدة', 'Set your new password')}</h1>
           <p className="text-[#65789A] text-sm mb-6 leading-relaxed">
             {userEmail 
-              ? `إعادة تعيين كلمة المرور للحساب المرتبط بـ (${userEmail})` 
-              : 'أدخل كلمة المرور الجديدة لحسابك في بوث هب'}
+              ? L(`إعادة تعيين كلمة المرور للحساب المرتبط بـ (${userEmail})`, `For the account ${userEmail}`)
+              : L('أدخل كلمة المرور الجديدة لحسابك في بوث هب', 'Enter a new password for your Booth Hub account')}
           </p>
 
           {/* Checking Session Loading State */}
           {isCheckingSession && (
             <div className="p-8 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-center flex flex-col items-center justify-center gap-3">
               <Loader2 size={28} className="animate-spin text-[#0868E9]" />
-              <span className="text-xs text-[#65789A] font-medium">جاري التحقق من صلاحية رابط الاستعادة...</span>
+              <span className="text-xs text-[#65789A] font-medium">{L('جارٍ التحقق من رابط الاستعادة…', 'Checking your reset link…')}</span>
             </div>
           )}
 
@@ -198,14 +205,14 @@ export default function ResetPassword() {
             <div className="flex flex-col gap-4">
               <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-3 text-xs leading-relaxed">
                 <AlertCircle size={20} className="shrink-0 text-red-500 mt-0.5" />
-                <span>{errorMessage || 'انتهت صلاحية جلسة الاستعادة أو تم استخدام الرابط مسبقاً.'}</span>
+                <span>{errorMessage || L('انتهت صلاحية جلسة الاستعادة أو تم استخدام الرابط مسبقاً.', 'This reset link has expired or was already used.')}</span>
               </div>
 
               <Link
-                href="/forgot-password"
+                href={P('/forgot-password')}
                 className="w-full bg-[#0868E9] text-white py-3.5 rounded-xl font-bold hover:bg-[#0868E9]/90 transition-colors shadow-lg shadow-[#0868E9]/20 flex items-center justify-center gap-2 text-sm text-center"
               >
-                <span>طلب رابط استعادة جديد</span>
+                <span>{L('طلب رابط استعادة جديد', 'Request a new link')}</span>
               </Link>
             </div>
           )}
@@ -224,7 +231,7 @@ export default function ResetPassword() {
                 <div className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-3 text-xs leading-relaxed animate-in fade-in">
                   <CheckCircle2 size={18} className="shrink-0 text-emerald-600 mt-0.5" />
                   <div className="flex flex-col gap-1">
-                    <span className="font-bold text-emerald-900">تم التحديث بنجاح!</span>
+                    <span className="font-bold text-emerald-900">{L('تم التحديث', 'Updated')}</span>
                     <span>{successMessage}</span>
                   </div>
                 </div>
@@ -233,11 +240,13 @@ export default function ResetPassword() {
               <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
                 {/* New Password */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#102E70]">كلمة المرور الجديدة</label>
+                  <label htmlFor="new-password" className="text-xs font-bold text-[#102E70]">{L('كلمة المرور الجديدة', 'New password')}</label>
                   <div className="relative">
                     <input 
                       type={showPassword ? "text" : "password"}
+                      id="new-password"
                       name="password"
+                      autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -251,7 +260,7 @@ export default function ResetPassword() {
                       type="button"
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102E70] cursor-pointer"
                       onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                      aria-label={showPassword ? L('إخفاء كلمة المرور', 'Hide password') : L('إظهار كلمة المرور', 'Show password')}
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -260,11 +269,13 @@ export default function ResetPassword() {
 
                 {/* Confirm Password */}
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-[#102E70]">تأكيد كلمة المرور الجديدة</label>
+                  <label htmlFor="confirm-password" className="text-xs font-bold text-[#102E70]">{L('تأكيد كلمة المرور الجديدة', 'Confirm the new password')}</label>
                   <div className="relative">
                     <input 
                       type={showConfirmPassword ? "text" : "password"}
+                      id="confirm-password"
                       name="confirmPassword"
+                      autoComplete="new-password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
@@ -278,7 +289,7 @@ export default function ResetPassword() {
                       type="button"
                       className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-[#102E70] cursor-pointer"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                      aria-label={showConfirmPassword ? L('إخفاء كلمة المرور', 'Hide password') : L('إظهار كلمة المرور', 'Show password')}
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -293,7 +304,7 @@ export default function ResetPassword() {
                   }`}
                 >
                   {isLoading && <Loader2 size={18} className="animate-spin" />}
-                  <span>{isLoading ? 'جاري الحفظ...' : 'حفظ كلمة المرور الجديدة'}</span>
+                  <span>{isLoading ? L('جارٍ الحفظ…', 'Saving…') : L('حفظ كلمة المرور الجديدة', 'Save new password')}</span>
                 </button>
               </form>
             </>
@@ -301,9 +312,9 @@ export default function ResetPassword() {
 
           {/* Footer Navigation */}
           <div className="mt-8 text-center text-sm text-[#65789A]">
-            تذكرت كلمة المرور؟{' '}
-            <Link href="/login" className="text-[#0868E9] font-bold hover:underline">
-              تسجيل الدخول
+            {L('تذكرت كلمة المرور؟', 'Remembered it?')}{' '}
+            <Link href={P('/login')} className="text-[#0868E9] font-bold hover:underline">
+              {L('تسجيل الدخول', 'Sign in')}
             </Link>
           </div>
         </div>

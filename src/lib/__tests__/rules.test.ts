@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { canExhibitorCancelConfirmed, isBookingClosed, todayInRiyadh } from '@/lib/exhibition-dates'
 import { isExistingAccountSignUp, normalizeCR, normalizeDigits, normalizeSaudiMobile, safeNextPath } from '@/lib/validation'
 import { pageAlternates } from '@/lib/seo'
-import { cityLabel } from '@/lib/saudi-regions'
+import { SAUDI_REGIONS, cityLabel } from '@/lib/saudi-regions'
 import { categoryLabel } from '@/lib/categories'
 
 /** A date N days from today in Riyadh, as YYYY-MM-DD. */
@@ -94,6 +94,10 @@ describe('English names on public pages', () => {
     expect(cityLabel('القصيم', 'en')).toBe('Qassim')
     expect(categoryLabel('تقنية', 'en')).toBe('Technology')
   })
+  it('has an English name for every city and region in the filter', () => {
+    const names = SAUDI_REGIONS.flatMap(r => [r.shortName, ...r.cities])
+    expect(names.filter(c => /[\u0600-\u06FF]/.test(cityLabel(c, 'en')))).toEqual([])
+  })
   it('keeps the stored name in Arabic, or when no translation exists', () => {
     expect(cityLabel('بريدة', 'ar')).toBe('بريدة')
     expect(cityLabel('قرية صغيرة', 'en')).toBe('قرية صغيرة')
@@ -122,5 +126,19 @@ describe('booth number order', () => {
   })
   it('ignores letter case', () => {
     expect(compareBoothNumbers('a2', 'A10')).toBeLessThan(0)
+  })
+})
+
+describe('explore search', () => {
+  it('finds the Arabic city and category for an English word', async () => {
+    const { searchTerms } = await import('@/lib/search')
+    expect(searchTerms('Riyadh')).toContain('الرياض')
+    expect(searchTerms('coffee')).toContain('قهوة ومشروبات')
+    expect(searchTerms('qassim')).toContain('القصيم')
+  })
+  it('drops characters that would change the filter', async () => {
+    const { searchTerms } = await import('@/lib/search')
+    expect(searchTerms('a,b(c)%')).toEqual(['a b c'])
+    expect(searchTerms('   ')).toEqual([])
   })
 })

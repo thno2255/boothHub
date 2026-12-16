@@ -106,7 +106,7 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-right text-xs">
+                    <table className="w-full text-start text-xs">
                       <thead className="bg-slate-50/70 border-b border-slate-100 text-slate-500 font-bold">
                         <tr>
                           <th className="p-4">{L('رقم الحجز', 'Booking no.')}</th>

@@ -75,7 +75,7 @@ function RegisterForm() {
       <div className="flex-1 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-20 overflow-y-auto">
         <div className="w-full max-w-lg mx-auto">
           <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className="ltr:rotate-180" />
             <span>{L('العودة للرئيسية', 'Back to home')}</span>
           </Link>
 
@@ -99,7 +99,7 @@ function RegisterForm() {
             <button 
               type="button"
               onClick={() => setAccountType('exhibitor')}
-              className={`p-4 rounded-2xl border-2 text-right transition-all flex flex-col gap-2 ${
+              className={`p-4 rounded-2xl border-2 text-start transition-all flex flex-col gap-2 ${
                 accountType === 'exhibitor' 
                   ? 'border-[#0868E9] bg-[#0868E9]/5 shadow-md shadow-[#0868E9]/10' 
                   : 'border-[#E2E8F0] bg-white hover:border-[#0868E9]/30'
@@ -115,7 +115,7 @@ function RegisterForm() {
             <button 
               type="button"
               onClick={() => setAccountType('organizer')}
-              className={`p-4 rounded-2xl border-2 text-right transition-all flex flex-col gap-2 ${
+              className={`p-4 rounded-2xl border-2 text-start transition-all flex flex-col gap-2 ${
                 accountType === 'organizer' 
                   ? 'border-[#FF6D5C] bg-[#FF6D5C]/5 shadow-md shadow-[#FF6D5C]/10' 
                   : 'border-[#E2E8F0] bg-white hover:border-[#FF6D5C]/30'

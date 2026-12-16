@@ -76,7 +76,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
                   setMobileMenuOpen(false);
                 }}
                 className={`
-                  w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-right
+                  w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-start
                   ${isActive 
                     ? 'bg-[#EDF5FF] text-[#102E70] font-bold shadow-xs border-s-4 border-[#FF6D5C]' 
                     : 'text-slate-600 hover:bg-slate-50 hover:text-[#102E70]'}
@@ -103,7 +103,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
               setMobileMenuOpen(false);
             }}
             className={`
-              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-right
+              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-start
               ${activeTab === 'ai' 
                 ? 'bg-[#EDF5FF] text-[#102E70] font-bold border-s-4 border-[#FF6D5C]' 
                 : 'text-slate-600 hover:bg-slate-50'}
@@ -122,7 +122,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
               setMobileMenuOpen(false);
             }}
             className={`
-              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-right
+              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-start
               ${activeTab === 'notifications' 
                 ? 'bg-[#EDF5FF] text-[#102E70] font-bold border-s-4 border-[#FF6D5C]' 
                 : 'text-slate-600 hover:bg-slate-50'}
@@ -141,7 +141,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
               setMobileMenuOpen(false);
             }}
             className={`
-              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-right
+              w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all text-start
               ${activeTab === 'settings' 
                 ? 'bg-[#EDF5FF] text-[#102E70] font-bold border-s-4 border-[#FF6D5C]' 
                 : 'text-slate-600 hover:bg-slate-50'}
@@ -159,7 +159,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
           <form action={signOut}>
             <button 
               type="submit" 
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs text-red-600 hover:bg-red-50 rounded-xl transition-colors font-medium text-right"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs text-red-600 hover:bg-red-50 rounded-xl transition-colors font-medium text-start"
             >
               <LogOut size={16} />
               <span>{L('تسجيل الخروج', 'Sign out')}</span>
@@ -635,7 +635,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
       {/* 2. Hide Confirmation Modal */}
       {mounted && hidingExhibition && createPortal(
         <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-right animate-in fade-in zoom-in-95 duration-200" dir={dirOf(lang)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-start animate-in fade-in zoom-in-95 duration-200" dir={dirOf(lang)}>
             <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
               <EyeOff size={24} />
             </div>
@@ -683,7 +683,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
       {/* 3. Safe Delete Confirmation Modal (Direct & Reliable Confirmation) */}
       {mounted && deleteExhibitionModal && createPortal(
         <div className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 text-right animate-in fade-in zoom-in-95 duration-200 relative my-auto" dir={dirOf(lang)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 text-start animate-in fade-in zoom-in-95 duration-200 relative my-auto" dir={dirOf(lang)}>
             <button
               onClick={() => setDeleteExhibitionModal(null)}
               disabled={isExhibitionActionLoading}

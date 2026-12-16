@@ -375,7 +375,7 @@ export default function BoothsListEditor({
   }, [booths, searchTerm, filterStatus, bookingStatusMap, bookedSet]);
 
   return (
-    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-right select-none overflow-hidden" dir={dirOf(lang)}>
+    <div className="bg-[#F8FAFC] h-full min-h-0 flex-1 flex flex-col font-sans text-start select-none overflow-hidden" dir={dirOf(lang)}>
       {/* Top Header Bar */}
       <header className="bg-white border-b border-[#E2E8F0] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0 z-20 shadow-xs">
         <div className="flex items-center gap-3 min-w-0">
@@ -596,7 +596,7 @@ export default function BoothsListEditor({
           ) : (
             <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-right text-xs">
+                <table className="w-full text-start text-xs">
                   <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#65789A] font-bold">
                     <tr>
                       <th className="p-3.5">{L('رقم البوث', 'Booth no.')}</th>
@@ -900,7 +900,7 @@ export default function BoothsListEditor({
       {/* Bulk Generator Modal */}
       {showBulkModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-150 text-right">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] relative animate-in fade-in zoom-in-95 duration-150 text-start">
             <button 
               onClick={() => setShowBulkModal(false)}
               className="absolute top-5 end-5 text-gray-400 hover:text-gray-600 p-1 rounded-lg"

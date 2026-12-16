@@ -279,7 +279,7 @@ export default function Navbar() {
                         type="button"
                         role="menuitem"
                         onClick={handleSignOut}
-                        className="flex items-center gap-2.5 px-3 py-2 text-[#FF6D5C] hover:bg-red-50 rounded-xl text-sm font-medium w-full text-right transition-colors cursor-pointer"
+                        className="flex items-center gap-2.5 px-3 py-2 text-[#FF6D5C] hover:bg-red-50 rounded-xl text-sm font-medium w-full text-start transition-colors cursor-pointer"
                       >
                         <LogOut size={16} />
                         <span>{L('تسجيل الخروج', 'Sign out')}</span>
@@ -359,7 +359,7 @@ export default function Navbar() {
                 <div className="w-10 h-10 rounded-xl bg-[#102E70] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-xs">
                   {profile?.full_name ? profile.full_name.charAt(0) : <User size={18} />}
                 </div>
-                <div className="flex flex-col overflow-hidden text-right flex-1">
+                <div className="flex flex-col overflow-hidden text-start flex-1">
                   <span className="text-sm font-bold text-[#102E70] truncate">
                     {profile?.full_name || L('حسابي', 'My account')}
                   </span>

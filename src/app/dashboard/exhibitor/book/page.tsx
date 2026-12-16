@@ -15,11 +15,11 @@ export default async function ChooseExhibitionPage() {
   const L = (ar: string, en: string) => tr(lang, ar, en)
   const exhibitions = (await getExhibitions()).filter(e => !isBookingClosed(e))
   return (
-    <div className="min-h-screen bg-slate-50 text-right dark:bg-slate-950" dir={dirOf(lang)}>
+    <div className="min-h-screen bg-slate-50 text-start dark:bg-slate-950" dir={dirOf(lang)}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center px-4 py-3 sm:px-6">
           <Link href="/dashboard/exhibitor" className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9] dark:text-slate-300">
-            <ArrowRight size={16} />{L('لوحتي', 'My dashboard')}
+            <ArrowRight size={16} className="ltr:rotate-180" />{L('لوحتي', 'My dashboard')}
           </Link>
         </div>
       </header>

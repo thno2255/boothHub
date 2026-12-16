@@ -49,7 +49,7 @@ export default function AccountForms({ fullName, phone, email }: { fullName: str
           </div>
           <div className="sm:col-span-2">
             <span className="mb-1.5 block text-sm font-bold text-[#102E70]">{L('البريد الإلكتروني', 'Email')}</span>
-            <p dir="ltr" className="rounded-xl bg-slate-50 px-4 py-3 text-right text-sm text-slate-600">{email}</p>
+            <p dir="ltr" className={`rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 ${lang === 'en' ? 'text-left' : 'text-right'}`}>{email}</p>
           </div>
         </div>
         {profile.note}

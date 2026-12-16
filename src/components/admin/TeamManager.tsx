@@ -151,7 +151,7 @@ function MemberRow({ m, canManage }: { m: TeamMember; canManage: boolean }) {
             <a href={`/admin/users/${m.id}`} className="hover:text-[#0868E9]">{m.name}</a>
             {m.isSelf && <span className="ms-2 text-xs font-semibold text-slate-400">{L('(أنت)', '(you)')}</span>}
           </p>
-          <p className="text-sm text-slate-500" dir="ltr" style={{ textAlign: 'start' }}>{m.email}</p>
+          <p className={`text-sm text-slate-500 ${lang === 'en' ? 'text-left' : 'text-right'}`} dir="ltr">{m.email}</p>
           <p className="mt-1 text-xs text-slate-400">{L('أُضيف', 'Added')} {formatDate(m.addedAt, lang)}</p>
         </div>
         <div className="flex flex-col items-start gap-1.5 sm:items-end">
