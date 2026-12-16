@@ -7,6 +7,7 @@ import { getExhibitionImage } from '@/lib/utils';
 import CreateExhibitionModal from '@/components/exhibitions/CreateExhibitionModal';
 import ResubmitDocumentsButton from '@/components/exhibitions/ResubmitDocumentsButton';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
+import { cityLabel } from '@/lib/saudi-regions'
 
 export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
   const { lang, L, setActiveTab, exhibitions, bookings, booths, setBookingExhFilter, setBoothExhFilter, openMenuExhId, setOpenMenuExhId, setEditingExhibition, setHidingExhibition, exhibitionFilterTab, setExhibitionFilterTab, activeExhibitionsCount, hiddenExhibitionsCount, handleToggleHide, handleDeleteRequest, displayedExhibitions } = ctx;
@@ -256,7 +257,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                           <div className="text-xs text-slate-500 space-y-1.5 mb-5">
                             <div className="flex items-center gap-2">
                               <MapPin size={14} className="text-slate-400 shrink-0" />
-                              <span className="line-clamp-1">{ex.city} - {ex.venue}</span>
+                              <span className="line-clamp-1">{cityLabel(ex.city, lang)} - {ex.venue}</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <Calendar size={14} className="text-slate-400 shrink-0" />

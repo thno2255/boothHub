@@ -7,6 +7,7 @@ import { isBookingClosed } from '@/lib/exhibition-dates'
 import { formatDate } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { dirOf, tr } from '@/lib/i18n'
+import { cityLabel } from '@/lib/saudi-regions'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ export default async function ChooseExhibitionPage() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center px-4 py-3 sm:px-6">
           <Link href="/dashboard/exhibitor" className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9] dark:text-slate-300">
-            <ArrowRight size={16} className="ltr:rotate-180" />{L('لوحتي', 'My dashboard')}
+            <ArrowRight size={16} className="ltr:-scale-x-100" />{L('لوحتي', 'My dashboard')}
           </Link>
         </div>
       </header>
@@ -37,7 +38,7 @@ export default async function ChooseExhibitionPage() {
                 </div>
                 <div className="space-y-1.5 p-4">
                   <h2 className="font-bold text-[#102E70] group-hover:text-[#0868E9] dark:text-white">{e.title}</h2>
-                  <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{e.city} · {e.venue}</p>
+                  <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin size={14} />{cityLabel(e.city, lang)} · {e.venue}</p>
                   <p className="flex items-center gap-1 text-sm text-slate-500"><CalendarDays size={14} />{formatDate(e.start_date, lang)}</p>
                   <p className="text-sm font-semibold text-emerald-600">{e.available_booths ?? 0} {L('بوث متاح', (e.available_booths ?? 0) === 1 ? 'booth available' : 'booths available')}</p>
                 </div>

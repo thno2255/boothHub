@@ -8,7 +8,7 @@ import { localePath, tr, fmtDate, type Lang } from '@/lib/i18n';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import Floorplan from '@/components/hall/Floorplan';
-import { MapPin, Calendar, Clock, Info, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { MapPin, Calendar, Clock, Info, CheckCircle2, ArrowRight } from 'lucide-react';
 import { getExhibitionById } from '@/app/actions/exhibitions';
 import { getExhibitionImage } from '@/lib/utils';
 import { isBookingClosed } from '@/lib/exhibition-dates';
@@ -63,7 +63,7 @@ export default async function ExhibitionPage({ id, lang }: { id: string; lang: L
         <div className="container mx-auto px-4 md:px-6 relative z-10 h-full flex flex-col justify-end pb-10">
           <div className="flex items-center gap-2 mb-3">
             <Link href={localePath(lang, '/explore')} className="text-blue-200 hover:text-white text-xs flex items-center gap-1">
-              <ArrowLeft size={14} className="rotate-180 ltr:rotate-0" />
+              <ArrowRight size={14} className="ltr:-scale-x-100" />
               <span>{L('العودة للمعارض', 'Back to exhibitions')}</span>
             </Link>
             <span className="text-blue-300">•</span>

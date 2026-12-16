@@ -7,6 +7,7 @@ import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
 import { EmptyState, PageHeader, Panel, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import { OrganizationActions } from '@/components/admin/AdminActions'
+import { cityLabel } from '@/lib/saudi-regions'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -34,7 +35,7 @@ export default async function AdminOrganizationDetail({ params }: Props) {
   return (
     <>
       <Link href="/admin/organizations" className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0868E9]">
-        <ArrowRight size={16} className="ltr:rotate-180" />{L('الجهات المنظمة', 'Organizations')}
+        <ArrowRight size={16} className="ltr:-scale-x-100" />{L('الجهات المنظمة', 'Organizations')}
       </Link>
       <PageHeader title={org.name} description={`${L('سجّلت', 'Registered')} ${formatDate(org.created_at, lang)}`}>
         <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +84,7 @@ export default async function AdminOrganizationDetail({ params }: Props) {
                         <tr key={e.id}>
                           <td className={td}>
                             <Link href={`/admin/exhibitions/${e.id}`} className="font-semibold text-[#102E70] hover:text-[#0868E9]">{e.title}</Link>
-                            <p className="text-xs text-slate-500">{e.city}{e.booking_management === 'platform' && <> · <span className="font-bold text-[#0868E9]">{L('يديره فريق بوث هب', 'Managed by Booth Hub')}</span></>}</p>
+                            <p className="text-xs text-slate-500">{cityLabel(e.city, lang)}{e.booking_management === 'platform' && <> · <span className="font-bold text-[#0868E9]">{L('يديره فريق بوث هب', 'Managed by Booth Hub')}</span></>}</p>
                           </td>
                           <td className={`${td} whitespace-nowrap text-xs`}>{formatDate(e.start_date, lang)}<br />{L('إلى', 'to')} {formatDate(e.end_date, lang)}</td>
                           <td className={td}>{countOf(e.booths)} / {countOf(e.bookings)}</td>

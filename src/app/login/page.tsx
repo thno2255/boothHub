@@ -202,7 +202,7 @@ function LoginForm() {
       <div className="flex-1 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-24">
         <div className="w-full max-w-sm mx-auto">
           <Link href={localePath(lang, '/')} className="inline-flex items-center gap-2 text-sm text-[#65789A] hover:text-[#0868E9] transition-colors mb-6">
-            <ArrowRight size={16} className="ltr:rotate-180" />
+            <ArrowRight size={16} className="ltr:-scale-x-100" />
             <span>{L('العودة للرئيسية', 'Back to home')}</span>
           </Link>
 

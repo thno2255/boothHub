@@ -117,8 +117,8 @@ export async function Pagination({ base, page, total, pageSize, keep }: {
     <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-sm text-slate-500">
       <span>{L(`صفحة ${page} من ${pages} · ${total} سجل`, `Page ${page} of ${pages} · ${total} ${total === 1 ? 'record' : 'records'}`)}</span>
       <div className="flex gap-2">
-        {page > 1 ? <Link href={href(page - 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}><ChevronRight size={16} className="ltr:rotate-180" />{L('السابق', 'Previous')}</Link> : null}
-        {page < pages ? <Link href={href(page + 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}>{L('التالي', 'Next')}<ChevronLeft size={16} className="ltr:rotate-180" /></Link> : null}
+        {page > 1 ? <Link href={href(page - 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}><ChevronRight size={16} className="ltr:-scale-x-100" />{L('السابق', 'Previous')}</Link> : null}
+        {page < pages ? <Link href={href(page + 1)} className={`${btn} bg-white text-[#102E70] hover:bg-slate-50`}>{L('التالي', 'Next')}<ChevronLeft size={16} className="ltr:-scale-x-100" /></Link> : null}
       </div>
     </div>
   )

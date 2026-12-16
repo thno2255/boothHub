@@ -5,6 +5,7 @@ import { Layers, CalendarCheck2, MapPin, Calendar, Eye, ExternalLink, Trash2, Ed
 import { localePath} from '@/lib/i18n';
 import { getExhibitionImage } from '@/lib/utils';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
+import { cityLabel } from '@/lib/saudi-regions'
 
 export default function OverviewTab({ ctx }: { ctx: DashboardCtx }) {
   const { lang, L, setActiveTab, exhibitions, bookings, booths, setSelectedBooking, setEditingExhibition, handleDeleteRequest } = ctx;
@@ -184,7 +185,7 @@ export default function OverviewTab({ ctx }: { ctx: DashboardCtx }) {
                           <div className="text-xs text-slate-500 space-y-1 mb-4">
                             <div className="flex items-center gap-1.5">
                               <MapPin size={13} className="text-slate-400 shrink-0" />
-                              <span className="line-clamp-1">{ex.city} - {ex.venue}</span>
+                              <span className="line-clamp-1">{cityLabel(ex.city, lang)} - {ex.venue}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <Calendar size={13} className="text-slate-400 shrink-0" />

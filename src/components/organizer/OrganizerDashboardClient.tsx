@@ -19,6 +19,7 @@ import AnalyticsTab from '@/components/organizer/AnalyticsTab';
 import NotificationsTab from '@/components/organizer/NotificationsTab';
 import SettingsTab from '@/components/organizer/SettingsTab';
 import { useOrganizerDashboard, type OrganizerDashboardClientProps, type TabType } from '@/components/organizer/useOrganizerDashboard';
+import { cityLabel } from '@/lib/saudi-regions'
 
 // Rarely opened, so they load only when shown
 const CreateExhibitionModal = dynamic(() => import('@/components/exhibitions/CreateExhibitionModal'));
@@ -718,7 +719,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500">{L('المدينة والمقر:', 'City & venue:')}</span>
-                <span className="font-medium text-slate-700">{deleteExhibitionModal.city} - {deleteExhibitionModal.venue}</span>
+                <span className="font-medium text-slate-700">{cityLabel(deleteExhibitionModal.city, lang)} - {deleteExhibitionModal.venue}</span>
               </div>
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-500">{L('إجمالي البوثات التابعة:', 'Booths:')}</span>

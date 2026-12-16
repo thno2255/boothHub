@@ -45,7 +45,7 @@ export default async function AdminUserDetail({ params }: Props) {
   return (
     <>
       <Link href="/admin/users" className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0868E9]">
-        <ArrowRight size={16} className="ltr:rotate-180" />{L('المستخدمون', 'Users')}
+        <ArrowRight size={16} className="ltr:-scale-x-100" />{L('المستخدمون', 'Users')}
       </Link>
       <PageHeader title={profile.full_name || profile.email} description={`${mapLabel(ACCOUNT_TYPE, ACCOUNT_TYPE_EN, profile.account_type, lang)} · ${L('سجّل', 'Joined')} ${formatDate(profile.created_at, lang)}`}>
         <div className="flex flex-wrap items-center gap-2">

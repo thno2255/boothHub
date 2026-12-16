@@ -121,7 +121,7 @@ export default function OrganizerBoothManager(props: OrganizerBoothManagerProps)
             onClick={e => { if (!confirmLeave()) e.preventDefault(); }}
             className="flex items-center gap-1.5 text-blue-200 hover:text-white transition-colors py-1 px-2.5 rounded-lg hover:bg-white/10"
           >
-            <ArrowRight size={14} className="ltr:rotate-180" />
+            <ArrowRight size={14} className="ltr:-scale-x-100" />
             <span>{L('العودة للوحة التحكم', 'Back to dashboard')}</span>
           </Link>
           <span className="text-blue-400">|</span>

@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Loader2, AlertCircle, CheckCircle2, MapPin, Edit3, Trash2 } from 'lucide-react';
 import { Exhibition, updateExhibition } from '@/app/actions/exhibitions';
-import { SAUDI_REGIONS } from '@/lib/saudi-regions';
+import { SAUDI_REGIONS, REGION_EN, cityLabel } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, normalizeCategoryName, checkCategoryDescriptionConflict, categoryLabel } from '@/lib/categories';
 import ImageUploadArea from '@/components/forms/ImageUploadArea';
 import { dirOf, tr } from '@/lib/i18n';
@@ -216,7 +216,7 @@ export default function EditExhibitionModal({
               >
                 {SAUDI_REGIONS.map((region) => (
                   <option key={region.id} value={region.id}>
-                    {region.name}
+                    {lang === 'en' ? REGION_EN[region.id] || region.name : region.name}
                   </option>
                 ))}
               </select>
@@ -237,7 +237,7 @@ export default function EditExhibitionModal({
                 <optgroup label={currentRegion.name}>
                   {currentRegion.cities.map((city) => (
                     <option key={city} value={city}>
-                      {city}
+                      {cityLabel(city, lang)}
                     </option>
                   ))}
                 </optgroup>

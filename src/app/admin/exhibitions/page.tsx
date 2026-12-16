@@ -6,6 +6,7 @@ import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import { ExhibitionActions } from '@/components/admin/AdminActions'
+import { cityLabel } from '@/lib/saudi-regions'
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -61,7 +62,7 @@ export default async function AdminExhibitions({ searchParams }: Props) {
                     <tr key={e.id} className="align-top">
                       <td className={td}>
                         <Link href={`/admin/exhibitions/${e.id}`} className="font-bold text-[#102E70] hover:text-[#0868E9]">{e.title}</Link>
-                        <p className="text-xs text-slate-500">{e.city} · {e.venue}</p>
+                        <p className="text-xs text-slate-500">{cityLabel(e.city, lang)} · {e.venue}</p>
                         {e.booking_management === 'platform' && <p className="mt-1"><StatusBadge label={L('يديره فريق بوث هب', 'Managed by Booth Hub')} tone="blue" /></p>}
                       </td>
                       <td className={td}>{e.organizer_name || '—'}</td>

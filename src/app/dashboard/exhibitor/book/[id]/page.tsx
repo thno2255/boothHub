@@ -8,6 +8,7 @@ import { isBookingClosed } from '@/lib/exhibition-dates'
 import { formatDate } from '@/lib/format'
 import { getLang } from '@/lib/lang-server'
 import { dirOf, localePath, tr } from '@/lib/i18n'
+import { cityLabel } from '@/lib/saudi-regions'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,7 +35,7 @@ export default async function BookBoothPage({ params, searchParams }: Props) {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/dashboard/exhibitor/book" className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9] dark:text-slate-300">
-            <ArrowRight size={16} className="ltr:rotate-180" />{L('المعارض', 'Exhibitions')}
+            <ArrowRight size={16} className="ltr:-scale-x-100" />{L('المعارض', 'Exhibitions')}
           </Link>
           <Link href="/dashboard/exhibitor" className="inline-flex h-10 items-center rounded-xl px-3 text-sm font-bold text-[#0868E9] ring-1 ring-[#0868E9]/30">{L('حجوزاتي', 'My bookings')}</Link>
         </div>
@@ -43,7 +44,7 @@ export default async function BookBoothPage({ params, searchParams }: Props) {
         <div>
           <h1 className="text-xl font-extrabold text-[#102E70] dark:text-white sm:text-2xl">{lang === 'en' ? <>Book your booth at “{exhibition.title}”</> : <>احجز بوثك في «{exhibition.title}»</>}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1"><MapPin size={14} />{exhibition.city} · {exhibition.venue}</span>
+            <span className="inline-flex items-center gap-1"><MapPin size={14} />{cityLabel(exhibition.city, lang)} · {exhibition.venue}</span>
             <span className="inline-flex items-center gap-1"><CalendarDays size={14} />{formatDate(exhibition.start_date, lang)} {L('إلى', 'to')} {formatDate(exhibition.end_date, lang)}</span>
           </p>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">

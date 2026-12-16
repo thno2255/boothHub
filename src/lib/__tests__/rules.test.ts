@@ -142,3 +142,17 @@ describe('explore search', () => {
     expect(searchTerms('   ')).toEqual([])
   })
 })
+
+describe('audit log names', () => {
+  it('has an Arabic and English name for every action the database records', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const { AUDIT_ACTION, AUDIT_ACTION_EN } = await import('@/lib/format')
+    const dir = join(process.cwd(), 'supabase/migrations')
+    const sql = readdirSync(dir).filter(f => f.endsWith('.sql')).map(f => readFileSync(join(dir, f), 'utf8')).join('\n')
+    // write_audit_log('<entity>.<what>', …), sometimes inside a CASE, so take every quoted name of that shape
+    const actions = new Set([...sql.matchAll(/'((?:organization|exhibition|booking|payment|platform|team|user)\.[a-z_]+)'/g)].map(m => m[1]))
+    expect(actions.size).toBeGreaterThan(10)
+    expect([...actions].filter(a => !AUDIT_ACTION[a] || !AUDIT_ACTION_EN[a])).toEqual([])
+  })
+})

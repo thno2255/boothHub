@@ -26,7 +26,7 @@ export default async function AccountPage() {
     <div className="min-h-screen bg-slate-50 text-start" dir={dirOf(lang)}>
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center px-4 py-3 sm:px-6">
-          <Link href={back} className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9]"><ArrowRight size={16} className="ltr:rotate-180" />{tr(lang, 'لوحتي', 'My dashboard')}</Link>
+          <Link href={back} className="inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-[#0868E9]"><ArrowRight size={16} className="ltr:-scale-x-100" />{tr(lang, 'لوحتي', 'My dashboard')}</Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-5 px-4 py-6 sm:px-6">

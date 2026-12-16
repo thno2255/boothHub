@@ -10,6 +10,7 @@ import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/A
 import HallPreviewButton from '@/components/hall/HallPreviewButton'
 import { PaymentTermsForm } from '@/components/admin/PaymentAdmin'
 import { AdminBookingList, loadAdminBookings } from '@/components/admin/AdminBookingList'
+import { cityLabel } from '@/lib/saudi-regions'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -57,9 +58,9 @@ export default async function AdminExhibitionDetail({ params }: Props) {
   return (
     <>
       <Link href="/admin/exhibitions?status=review" className="mb-4 inline-flex h-10 items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-[#0868E9]">
-        <ArrowRight size={16} className="ltr:rotate-180" />{L('المعارض', 'Exhibitions')}
+        <ArrowRight size={16} className="ltr:-scale-x-100" />{L('المعارض', 'Exhibitions')}
       </Link>
-      <PageHeader title={ex.title as string} description={`${ex.city} · ${ex.venue} · ${formatDate(ex.start_date as string, lang)} ${L('إلى', 'to')} ${formatDate(ex.end_date as string, lang)}`}>
+      <PageHeader title={ex.title as string} description={`${cityLabel(ex.city as string, lang)} · ${ex.venue} · ${formatDate(ex.start_date as string, lang)} ${L('إلى', 'to')} ${formatDate(ex.end_date as string, lang)}`}>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge label={statusLabel(review, lang)} tone={review.tone} />
           <StatusBadge label={statusLabel(status, lang)} tone={status.tone} />

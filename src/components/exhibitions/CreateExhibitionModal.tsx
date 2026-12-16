@@ -22,7 +22,7 @@ import { createExhibition, updateExhibition, resubmitExhibitionDocuments } from 
 import { todayInRiyadh } from '@/lib/exhibition-dates';
 import ExhibitionDocumentsFields from '@/components/exhibitions/ExhibitionDocumentsFields';
 import { registerExhibitionPlanMode } from '@/app/actions/floorplan';
-import { SAUDI_REGIONS } from '@/lib/saudi-regions';
+import { SAUDI_REGIONS, REGION_EN, cityLabel } from '@/lib/saudi-regions';
 import { EXHIBITION_CATEGORIES, checkCategoryDescriptionConflict, categoryLabel } from '@/lib/categories';
 import HallDesigner from '@/components/hall/HallDesigner';
 import { normalizeLayout } from '@/lib/hall-layout';
@@ -260,7 +260,7 @@ export default function CreateExhibitionModal() {
                     >
                       {SAUDI_REGIONS.map((region) => (
                         <option key={region.id} value={region.id}>
-                          {region.name}
+                          {lang === 'en' ? REGION_EN[region.id] || region.name : region.name}
                         </option>
                       ))}
                     </select>
@@ -281,7 +281,7 @@ export default function CreateExhibitionModal() {
                       <optgroup label={currentRegion.name}>
                         {currentRegion.cities.map((city) => (
                           <option key={city} value={city}>
-                            {city}
+                            {cityLabel(city, lang)}
                           </option>
                         ))}
                       </optgroup>
@@ -358,7 +358,7 @@ export default function CreateExhibitionModal() {
                   ) : (
                     <>
                       <span>{L('التالي: اختيار طريقة تجهيز مخطط المعرض', 'Next: choose how to set up the hall plan')}</span>
-                      <ArrowLeft size={16} className="ltr:rotate-180" />
+                      <ArrowLeft size={16} className="ltr:-scale-x-100" />
                     </>
                   )}
                 </button>
@@ -551,7 +551,7 @@ export default function CreateExhibitionModal() {
                       ? L('متابعة إلى رفع صورة المخطط', 'Continue to upload the plan image')
                       : L('متابعة إلى قائمة البوثات', 'Continue to the booth list')}
                   </span>
-                  <ArrowLeft size={16} className="ltr:rotate-180" />
+                  <ArrowLeft size={16} className="ltr:-scale-x-100" />
                 </button>
 
                 <button

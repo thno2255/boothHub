@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
+import { cityLabel } from '@/lib/saudi-regions'
 
 export default function AnalyticsTab({ ctx }: { ctx: DashboardCtx }) {
-  const { L, exhibitions, booths, totalBoothsCount, pendingBookingsCount, confirmedBookingsCount, confirmedRevenue, pendingRevenue} = ctx;
+  const { lang, L, exhibitions, booths, totalBoothsCount, pendingBookingsCount, confirmedBookingsCount, confirmedRevenue, pendingRevenue} = ctx;
   return (
     <>
             <div className="space-y-8">
@@ -118,7 +119,7 @@ export default function AnalyticsTab({ ctx }: { ctx: DashboardCtx }) {
                       <div key={ex.id} className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div className="min-w-[200px]">
                           <h4 className="font-bold text-sm text-[#102E70]">{ex.title}</h4>
-                          <span className="text-xs text-slate-400">{ex.city} - {ex.venue}</span>
+                          <span className="text-xs text-slate-400">{cityLabel(ex.city, lang)} - {ex.venue}</span>
                         </div>
                         <div className="flex-1 max-w-md">
                           <div className="flex justify-between text-xs font-bold mb-1">
