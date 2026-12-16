@@ -240,7 +240,9 @@ export default function Floorplan({
     if (!isDraggingRef.current) return;
     const dx = e.clientX - dragStartRef.current.x;
     const dy = e.clientY - dragStartRef.current.y;
-    totalMovedRef.current += Math.hypot(dx, dy);
+    // dx/dy are measured from the start, so keep the farthest distance (adding them up turned a
+    // shaky tap into a drag and the booth didn't open)
+    totalMovedRef.current = Math.max(totalMovedRef.current, Math.hypot(dx, dy));
     setPan({
       x: panStartRef.current.x + dx,
       y: panStartRef.current.y + dy
@@ -282,7 +284,7 @@ export default function Floorplan({
     } else if (e.touches.length === 1 && isDraggingRef.current) {
       const dx = e.touches[0].clientX - dragStartRef.current.x;
       const dy = e.touches[0].clientY - dragStartRef.current.y;
-      totalMovedRef.current += Math.hypot(dx, dy);
+      totalMovedRef.current = Math.max(totalMovedRef.current, Math.hypot(dx, dy));
       setPan({
         x: panStartRef.current.x + dx,
         y: panStartRef.current.y + dy

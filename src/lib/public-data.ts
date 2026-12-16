@@ -16,6 +16,26 @@ import { sanitizeSupabaseKey, sanitizeSupabaseUrl } from '@/lib/supabase/sanitiz
  */
 
 export const PUBLIC_EXHIBITIONS_TAG = 'public-exhibitions'
+
+/**
+ * Booths that already have a request under review or a confirmed booking, in these exhibitions.
+ * Read live with the service role (visitors can't read bookings) and only booth ids leave this function.
+ */
+export async function getTakenBoothIds(exhibitionIds: string[]): Promise<Set<string>> {
+  const client = createAdminClient()
+  if (!client || !exhibitionIds.length) return new Set()
+  const { data } = await client
+    .from('bookings')
+    .select('booth_id')
+    .in('exhibition_id', exhibitionIds)
+    .in('status', ['pending', 'confirmed'])
+  return new Set((data || []).map(r => r.booth_id as string).filter(Boolean))
+}
+
+/** Booths a visitor can still request: open for use and not already requested or booked. */
+export function countAvailableBooths(booths: { id: string; operational_status?: string | null }[] | null | undefined, taken: Set<string>): number {
+  return (booths || []).filter(b => b.operational_status === 'operational' && !taken.has(b.id)).length
+}
 const CACHE_SECONDS = 60
 
 function createPublicClient(): SupabaseClient | null {

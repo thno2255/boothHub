@@ -135,7 +135,7 @@ export default function ManagedBookingPayment(p: Props) {
 
       {p.stage !== 'paid_in_full' && handover}
 
-      {firstPayment && (
+      {firstPayment && (p.depositAmount || 0) < remaining && (
         <div role="radiogroup" aria-label={L('وش تبي تدفع؟', 'What would you like to pay?')} className="mt-3 grid gap-2 sm:grid-cols-2">
           {([
             ['deposit', L('العربون', 'Deposit'), formatSAR(p.depositAmount, lang), L('يتأكد الحجز، والباقي قبل المعرض', 'Confirms the booking; the rest is due before the exhibition')],

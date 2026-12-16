@@ -1,5 +1,6 @@
 'use server'
 
+import { isValidSaudiIban } from '@/lib/iban'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -50,7 +51,7 @@ function paymentError(message: string | undefined, lang: Lang): string {
     ['exhibition not found', 'المعرض غير موجود', 'Exhibition not found'],
     ['write the reason', 'اكتب سبب رفض الإيصال ليعرف العارض وش يصحح', 'Write why the receipt was rejected so the exhibitor knows what to fix'],
     ['exhibitions_payment_terms_check', 'نسبة العربون بين 1 و100، ومهلة العربون من يوم إلى 14 يوماً، وموعد الباقي من 0 إلى 60 يوماً قبل المعرض', 'Deposit 1–100%, deposit window 1–14 days, balance due 0–60 days before the exhibition'],
-    ['platform_bank_account_iban_check', 'الآيبان السعودي يبدأ بـ SA ويتبعه 22 رقماً', 'A Saudi IBAN is SA followed by 22 digits'],
+    ['platform_bank_account_iban_check', 'الآيبان غير صحيح. يبدأ بـ SA ويتبعه 22 رقماً، راجع الأرقام من كشف الحساب.', 'That IBAN isn’t valid. It’s SA followed by 22 digits; check the digits against your bank statement.'],
     ['platform_bank_account', 'تحقق من اسم البنك واسم الحساب', 'Check the bank name and account name'],
   ]
   const hit = known.find(([key]) => m.includes(key))
@@ -194,7 +195,7 @@ export async function setBankAccount(bankName: string, accountName: string, iban
   const { supabase } = await requirePlatformAdmin()
   const lang = await getLang()
   const cleanIban = iban.replace(/\s/g, '').toUpperCase()
-  if (!/^SA\d{22}$/.test(cleanIban)) return { ok: false, error: paymentError('platform_bank_account_iban_check', lang) }
+  if (!isValidSaudiIban(cleanIban)) return { ok: false, error: paymentError('platform_bank_account_iban_check', lang) }
   if (bankName.trim().length < 2 || accountName.trim().length < 2) return { ok: false, error: paymentError('platform_bank_account', lang) }
   const { error } = await supabase.rpc('admin_set_bank_account', {
     p_bank_name: bankName.trim(),

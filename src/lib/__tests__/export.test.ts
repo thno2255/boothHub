@@ -55,3 +55,27 @@ describe('booker table', () => {
     expect(cells.map(c => c[0])).toEqual(['R2', 'R10'])
   })
 })
+
+describe('available booths on exhibition cards', () => {
+  it('leaves out booths that are closed, requested or booked', async () => {
+    const { countAvailableBooths } = await import('@/lib/public-data')
+    const booths = [
+      { id: 'a', operational_status: 'operational' },
+      { id: 'b', operational_status: 'operational' },
+      { id: 'c', operational_status: 'maintenance' },
+      { id: 'd', operational_status: 'operational' },
+    ]
+    expect(countAvailableBooths(booths, new Set(['b']))).toBe(2)
+    expect(countAvailableBooths(null, new Set())).toBe(0)
+  })
+})
+
+describe('Saudi IBAN check', () => {
+  it('accepts a valid IBAN and rejects a mistyped digit', async () => {
+    const { isValidSaudiIban } = await import('@/lib/iban')
+    expect(isValidSaudiIban('SA03 8000 0000 6080 1016 7519')).toBe(true)
+    expect(isValidSaudiIban('SA03 8000 0000 6080 1016 7518')).toBe(false)
+    expect(isValidSaudiIban('SA0380000000608010167519 1')).toBe(false)
+    expect(isValidSaudiIban('GB82WEST12345698765432')).toBe(false)
+  })
+})

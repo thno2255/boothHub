@@ -10,7 +10,7 @@ import { normalizeCR } from '@/lib/validation'
 import { todayInRiyadh } from '@/lib/exhibition-dates'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { ensureOrganizerOrganization } from '@/lib/organizer-provisioning'
-import { getBoothLayout, getPublishedExhibitionRow, getPublishedExhibitionRows } from '@/lib/public-data'
+import { countAvailableBooths, getBoothLayout, getPublishedExhibitionRow, getPublishedExhibitionRows, getTakenBoothIds } from '@/lib/public-data'
 import { refreshPublicExhibitions } from '@/lib/refresh-public-data'
 import { hasExhibitionEnded, isBookingClosed } from '@/lib/exhibition-dates'
 import { tr, type Lang } from '@/lib/i18n'
@@ -75,6 +75,7 @@ export async function getExhibitions(filters?: {
         !deletedIds.has(item.id) && item.status !== 'cancelled' && !hasExhibitionEnded(item)
       )
       .sort((a: any, b: any) => Number(isBookingClosed(a)) - Number(isBookingClosed(b)))
+    const taken = await getTakenBoothIds(activeData.map((item: any) => item.id))
 
     return activeData.map((item: any) => {
       const isKleija = item.id === 'e0e920b6-b195-4e6d-ad6d-16dbf4d9af43' || item.title?.includes('كليجا')
@@ -99,7 +100,7 @@ export async function getExhibitions(filters?: {
         cover_image_url: coverImage,
         organization_name: item.organizer_name || item.organizations?.name,
         total_booths: item.booths?.length || 0,
-        available_booths: item.booths?.filter((b: any) => b.operational_status === 'operational').length || 0
+        available_booths: countAvailableBooths(item.booths, taken)
       }
     })
   } catch (err) {
@@ -154,6 +155,7 @@ export async function getLiveActiveExhibitionsForAI(): Promise<Exhibition[]> {
       }
       return true
     })
+    const taken = await getTakenBoothIds(cleanList.map((item: any) => item.id))
 
     return cleanList.map((item: any) => ({
       id: item.id,
@@ -168,7 +170,7 @@ export async function getLiveActiveExhibitionsForAI(): Promise<Exhibition[]> {
       cover_image_url: item.cover_image_url || '',
       organization_name: item.organizer_name || item.organizations?.name || '',
       total_booths: item.booths?.length || 0,
-      available_booths: item.booths?.filter((b: any) => b.operational_status === 'operational').length || 0
+      available_booths: countAvailableBooths(item.booths, taken)
     }))
   } catch (err) {
     console.error('Error fetching live exhibitions for AI assistant:', err)
@@ -470,12 +472,13 @@ export async function getOrganizerExhibitions(): Promise<Exhibition[]> {
 
     const deletedIds = await getDeletedExhibitionIds()
     const activeData = data.filter((item: any) => !deletedIds.has(item.id) && item.status !== 'cancelled')
+    const taken = await getTakenBoothIds(activeData.map((item: any) => item.id))
 
     return activeData.map((item: any) => ({
       ...item,
       organization_name: item.organizer_name || item.organizations?.name,
       total_booths: item.booths?.length || 0,
-      available_booths: item.booths?.filter((b: any) => b.operational_status === 'operational').length || 0
+      available_booths: countAvailableBooths(item.booths, taken)
     }))
   } catch (err) {
     console.error('Error fetching organizer exhibitions:', err)
