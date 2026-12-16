@@ -87,3 +87,29 @@ as_exhibitor "an ended exhibition is hidden from the exhibitor's table reads" "r
 as_exhibitor "but the exhibitor still gets its title and dates" "reset role; set local session_replication_role = replica; update exhibitions set status='completed' where id='$LATER'; set local session_replication_role = origin; set local role authenticated; select title||'/'||status from my_booking_exhibitions() where exhibition_id='$LATER';" "Later/completed"
 as_other "another user gets nothing for exhibitions they didn't book" "select count(*) from my_booking_exhibitions();" "0"
 as_visitor "visitors can't call it" "select count(*) from my_booking_exhibitions();" "permission denied"
+
+# Team-only decisions, pay in full, no confirmation before payment (migration 025)
+as_admin "no confirming a managed booking that's waiting for its deposit" "$(stage awaiting_deposit) update bookings set status='confirmed' where booking_reference='R2';" "confirm after the deposit"
+as_system "not even a background job confirms it without payment" "update bookings set status='confirmed' where booking_reference='R2';" "confirm after the deposit"
+as_organizer "organizer still confirms own-managed bookings directly" "update bookings set status='confirmed' where booking_reference='R1' returning status;" "confirmed"
+as_admin "the deposit request offers paying in full and says when the booth is handed over" "select admin_accept_managed_booking($R2) \\g /dev/null
+reset role; select message from notifications where user_id='$A' and title='قُبل طلبك: حوّل العربون';" "أو ادفع المبلغ كاملاً 1000 ريال"
+as_exhibitor "exhibitor can send a full-payment receipt instead of the deposit" "$(stage awaiting_deposit) $(upload "$A/f.pdf") select submit_booking_payment($R2, 'full', '$A/f.pdf') \\g /dev/null
+select kind||'/'||amount from booking_payments;" "full/1000"
+as_exhibitor "a full-payment receipt replaces a deposit receipt waiting for review" "$(stage awaiting_deposit) $(upload "$A/r.pdf") $(upload "$A/f.pdf") select submit_booking_payment($R2, 'deposit', '$A/r.pdf') \\g /dev/null
+select submit_booking_payment($R2, 'full', '$A/f.pdf') \\g /dev/null
+select count(*)||'/'||max(kind) from booking_payments;" "1/full"
+as_exhibitor "no full-payment receipt before the request is accepted" "$(upload "$A/f.pdf") select submit_booking_payment($R2, 'full', '$A/f.pdf');" "no deposit is due"
+as_admin "approving a full payment confirms and completes the booking" "$(stage awaiting_deposit) $(receipt full 1000) select admin_review_booking_payment(id, true, null) from booking_payments \\g /dev/null
+select status||'/'||payment_stage||'/'||amount_paid from bookings where booking_reference='R2';" "confirmed/paid_in_full/1000"
+as_admin "after a full payment the exhibitor is told it's all paid" "$(stage awaiting_deposit) $(receipt full 1000) select admin_review_booking_payment(id, true, null) from booking_payments \\g /dev/null
+reset role; select message from notifications where user_id='$A' and title='تأكّد حجزك';" "استلمنا كامل المبلغ"
+as_admin "after the deposit the exhibitor is told the booth comes after full payment" "reset role; update bookings set balance_due_date=current_date+20 where booking_reference='R2'; set local role authenticated; $(stage awaiting_deposit) $(receipt deposit 300) select admin_review_booking_payment(id, true, null) from booking_payments \\g /dev/null
+reset role; select message from notifications where user_id='$A' and title='تأكّد حجزك';" "لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً: الباقي 700 ريال"
+as_admin "a deposit receipt can't be approved once the deposit stage is over" "$(stage awaiting_deposit) $(receipt deposit 300) reset role; update bookings set payment_stage='deposit_paid', status='confirmed', amount_paid=300 where booking_reference='R2'; set local role authenticated; select admin_review_booking_payment(id, true, null) from booking_payments;" "nothing of this kind is due"
+as_admin "admin records a full payment received outside the site" "$(stage awaiting_deposit) select admin_record_booking_payment($R2, 'full', 'تحويل') \\g /dev/null
+select status||'/'||payment_stage||'/'||amount_paid from bookings where booking_reference='R2';" "confirmed/paid_in_full/1000"
+as_exhibitor "a managed request tells the exhibitor the team reviews their documents" "$(upload "$A/d.pdf") reset role; delete from bookings where booking_reference='R2'; set local role authenticated; select create_booth_booking(booth_id, '$PM', 'Co', 'Name', '0500000000', 'freelance', '$A/d.pdf') from (select id as booth_id from booths where exhibition_id='$PM' limit 1) s \\g /dev/null
+reset role; select message from notifications where user_id='$A' order by created_at desc limit 1;" "يراجع فريق بوث هب وثائقك"
+as_exhibitor "a managed request reaches the team" "$(upload "$A/d.pdf") reset role; delete from bookings where booking_reference='R2'; set local role authenticated; select create_booth_booking(booth_id, '$PM', 'Co', 'Name', '0500000000', 'freelance', '$A/d.pdf') from (select id as booth_id from booths where exhibition_id='$PM' limit 1) s \\g /dev/null
+reset role; select message from notifications where user_id='$E' and title='طلب حجز جديد';" "راجع وثائق العارض"

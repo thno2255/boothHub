@@ -16,3 +16,11 @@ describe('database errors for English readers', () => {
     expect(dbErrorText('المعرض غير موجود', 'ar', 'x')).toBe('المعرض غير موجود')
   })
 })
+
+describe('error codes', () => {
+  it('explains a blocked confirmation in both languages', async () => {
+    const { dbErrorText } = await import('@/lib/db-errors')
+    expect(dbErrorText('PAYMENT: confirm after the deposit', 'ar', 'x')).toContain('بعد استلام العربون')
+    expect(dbErrorText('PAYMENT: confirm after the deposit', 'en', 'x')).toContain('after the deposit or full payment')
+  })
+})

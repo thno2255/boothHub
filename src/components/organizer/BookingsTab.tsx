@@ -2,6 +2,7 @@
 
 import { PAYMENT_STAGE, statusLabel } from '@/lib/format';
 import { CalendarCheck2, Search, Check, X, Loader2 } from 'lucide-react';
+import ExportBookingsLink from '@/components/bookings/ExportBookingsLink';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
 
 export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
@@ -14,10 +15,14 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                   <h2 className="text-xl font-bold text-[#102E70]">{L('إدارة طلبات الحجز', 'Booking requests')}</h2>
                   <p className="text-xs text-slate-400">{L('مراجعة طلبات العارضين، وقبول أو رفض الحجوزات مع منع التعارض الذري', 'Review exhibitor requests and accept or reject them; double bookings are prevented')}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <span className="text-xs font-bold text-slate-500">
                     {L(`إجمالي ${filteredBookings.length} طلب`, `${filteredBookings.length} requests in total`)}
                   </span>
+                  <ExportBookingsLink
+                    exhibitionId={bookingExhFilter !== 'all' ? bookingExhFilter : null}
+                    label={bookingExhFilter !== 'all' ? L('تصدير هذا المعرض Excel', 'Export this exhibition to Excel') : L('تصدير الحاجزين Excel', 'Export bookers to Excel')}
+                  />
                 </div>
               </div>
 

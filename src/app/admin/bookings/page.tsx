@@ -4,6 +4,7 @@ import { BOOKING_STATUS, PAYMENT_STAGE, formatDate, formatDateTime, formatSAR, s
 import { getLang } from '@/lib/lang-server'
 import { tr } from '@/lib/i18n'
 import { BankAccountForm, ManagedBookingActions, PaymentReviewActions } from '@/components/admin/PaymentAdmin'
+import ExportBookingsLink from '@/components/bookings/ExportBookingsLink'
 import { EmptyState, FilterTabs, PageHeader, Pagination, Panel, SearchBox, StatusBadge, TableWrap, td, th } from '@/components/admin/AdminUI'
 import type { BankAccount } from '@/app/actions/payments'
 
@@ -20,7 +21,7 @@ type PaymentBookingRow = BookingRow & {
 }
 
 type ReceiptRow = {
-  id: string; kind: 'deposit' | 'balance'; amount: number; created_at: string
+  id: string; kind: 'deposit' | 'balance' | 'full'; amount: number; created_at: string
   bookings: { booking_reference: string; contact_name: string; organization_name: string | null; total_amount: number
     exhibitions: { title: string } | { title: string }[] | null; booths: { booth_number: string } | { booth_number: string }[] | null } | null
 }
@@ -72,7 +73,10 @@ export default async function AdminBookings({ searchParams }: Props) {
   return (
     <>
       <PageHeader title={L('الحجوزات', 'Bookings')} description={L('كل طلبات الحجز في المنصة. المعارض التي يديرها فريق بوث هب تُقبل ويُتابع دفعها من هنا، والباقي قرارها للمنظم.', 'Every booking request on the platform. Exhibitions the Booth Hub team manages are accepted and their payments tracked here; the rest are decided by the organizer.')}>
-        {view !== 'payments' && <SearchBox placeholder={L('ابحث برقم الحجز أو اسم العارض', 'Search by booking reference or exhibitor name')} q={p.q} hidden={{ status: p.status }} />}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {view !== 'payments' && <SearchBox placeholder={L('ابحث برقم الحجز أو اسم العارض', 'Search by booking reference or exhibitor name')} q={p.q} hidden={{ status: p.status }} />}
+          <ExportBookingsLink label={L('تصدير Excel', 'Export to Excel')} />
+        </div>
       </PageHeader>
 
       {!bank && (
@@ -110,7 +114,7 @@ export default async function AdminBookings({ searchParams }: Props) {
                           </td>
                           <td className={td}>
                             <p className="font-bold">{formatSAR(r.amount, lang)}</p>
-                            <p className="text-xs text-slate-500">{r.kind === 'deposit' ? L('العربون', 'Deposit') : L('باقي المبلغ', 'Remaining amount')} · {L('من', 'of')} {formatSAR(b?.total_amount, lang)}</p>
+                            <p className="text-xs text-slate-500">{r.kind === 'deposit' ? L('العربون', 'Deposit') : r.kind === 'full' ? L('المبلغ كاملاً', 'Full amount') : L('باقي المبلغ', 'Remaining amount')} · {L('من', 'of')} {formatSAR(b?.total_amount, lang)}</p>
                           </td>
                           <td className={`${td} whitespace-nowrap text-xs`}>{formatDateTime(r.created_at, lang)}</td>
                           <td className={td}>{access.can.payments ? <PaymentReviewActions paymentId={r.id} reference={b?.booking_reference || ''} amount={Number(r.amount) || 0} /> : <span className="text-xs text-slate-400">{L('للاطلاع', 'View only')}</span>}</td>

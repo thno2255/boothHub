@@ -15,7 +15,7 @@ import { tr, type Lang } from '@/lib/i18n'
  */
 
 export type PaymentResult = { ok: true } | { ok: false; error: string }
-export type PaymentKind = 'deposit' | 'balance'
+export type PaymentKind = 'deposit' | 'balance' | 'full'
 
 export type BankAccount = { bank_name: string; account_name: string; iban: string }
 
@@ -40,6 +40,7 @@ function paymentError(message: string | undefined, lang: Lang): string {
     ['already handled', 'سبق الرد على هذا الطلب', 'This request was already handled'],
     ['already reviewed', 'سبقت مراجعة هذا الإيصال', 'This receipt was already reviewed'],
     ['booking is not active', 'الحجز لم يعد قائماً', 'The booking is no longer active'],
+    ['confirm after the deposit', 'لا يتأكد الحجز إلا بعد استلام العربون أو المبلغ كاملاً', 'The booking is confirmed only after the deposit or full payment arrives'],
     ['no deposit is due', 'لا يوجد عربون مطلوب على هذا الحجز الآن', 'No deposit is due on this booking right now'],
     ['no balance is due', 'لا يوجد مبلغ متبقٍّ مطلوب الآن', 'No remaining amount is due right now'],
     ['nothing of this kind is due', 'لا توجد دفعة من هذا النوع مطلوبة الآن', 'No payment of this kind is due right now'],

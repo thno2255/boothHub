@@ -156,21 +156,21 @@ export async function emailBookingEvent(bookingId: string, event: 'created' | 'd
     await Promise.all([
       exhibitor && sendEmail({
         to: exhibitor, subject: `وصل طلب حجزك ${b.ref}`, heading: 'وصل طلب حجزك',
-        lines: [`استلمنا طلب حجز ${where}.`, b.managedByPlatform ? 'يراجع فريق بوث هب الطلب ويتواصل معك.' : 'يراجع المنظم الطلب، ويصلك بريد بقراره.'],
+        lines: [`استلمنا طلب حجز ${where}.`, b.managedByPlatform ? 'يراجع فريق بوث هب وثائقك، وبعد القبول يصلك مبلغ العربون لتأكيد الحجز، أو تدفع المبلغ كاملاً مرة وحدة.' : 'يراجع المنظم الطلب، ويصلك بريد بقراره.'],
         cta: { label: 'تابع طلبك', path: '/dashboard/exhibitor' },
         en: {
           subject: `Booking request ${b.ref} received`, heading: 'We received your booking request',
-          lines: [`Your request for ${whereEn} is in.`, b.managedByPlatform ? 'The Booth Hub team will review it and get back to you.' : 'The organizer will review it, and you will get an email with their decision.'],
+          lines: [`Your request for ${whereEn} is in.`, b.managedByPlatform ? 'The Booth Hub team will review your documents. Once accepted, you will get the deposit amount to confirm the booking, or you can pay the full amount at once.' : 'The organizer will review it, and you will get an email with their decision.'],
           cta: 'Track your request',
         },
       }),
       sendEmail({
         to: handlers, subject: `طلب حجز جديد: ${b.exhibitionTitle}`, heading: 'طلب حجز جديد',
-        lines: [`وصل طلب حجز ${where}.`, 'افتح الطلب لمراجعة وثيقة العارض والرد عليه.'],
+        lines: [`وصل طلب حجز ${where}.`, b.managedByPlatform ? 'راجع وثائق العارض، ثم اقبل الطلب ليصله طلب العربون.' : 'افتح الطلب لمراجعة وثيقة العارض والرد عليه.'],
         cta: { label: 'راجع الطلب', path: b.managedByPlatform ? '/admin/bookings?status=pending' : '/dashboard/organizer' },
         en: {
           subject: 'New booking request', heading: 'New booking request',
-          lines: [`A new request came in for ${whereEn}.`, "Open it to check the exhibitor's document and reply."],
+          lines: [`A new request came in for ${whereEn}.`, b.managedByPlatform ? "Check the exhibitor's documents, then accept the request so they're asked for the deposit." : "Open it to check the exhibitor's document and reply."],
           cta: 'Review the request',
         },
       }),
@@ -265,21 +265,21 @@ export async function emailPaymentEvent(
     await sendEmail({
       to: exhibitor, subject: `قُبل طلبك: حوّل العربون ${b.ref}`, heading: 'قُبل طلب حجزك',
       lines: [
-        `قبل فريق بوث هب طلب حجز ${where}، والبوث محجوز لك حتى ${due}.`,
-        `حوّل العربون ${deposit} ريال (من إجمالي ${b.amount} ريال) واكتب رقم الطلب ${b.ref} في وصف التحويل:`,
+        `راجع فريق بوث هب وثائقك وقبل طلب حجز ${where}، والبوث محجوز لك حتى ${due}.`,
+        `ادفع العربون ${deposit} ريال لتأكيد الطلب، أو ادفع المبلغ كاملاً ${b.amount} ريال مرة وحدة، واكتب رقم الطلب ${b.ref} في وصف التحويل:`,
         ...bankLines,
-        'بعد التحويل ارفع الإيصال من لوحتك، ويتأكد الحجز بعد ما نتحقق منه.',
-        ...(row.balance_due_date ? [`باقي المبلغ يُسدَّد قبل ${row.balance_due_date}.`] : []),
+        'بعد التحويل ارفع الإيصال من لوحتك واختر هل دفعت العربون أو المبلغ كاملاً، ويتأكد الحجز بعد ما نتحقق منه.',
+        `لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً قبل المعرض${row.balance_due_date ? ` (آخر موعد ${row.balance_due_date})` : ''}.`,
       ],
       cta: { label: 'ارفع الإيصال', path: '/dashboard/exhibitor' },
       en: {
         subject: `Request accepted: transfer the deposit for ${b.ref}`, heading: 'Your booking request was accepted',
         lines: [
-          `The Booth Hub team accepted your request for ${whereEn}. The booth is held for you until ${due}.`,
-          `Transfer the deposit of ${deposit} SAR (of ${b.amount} SAR in total) and put ${b.ref} in the transfer description:`,
+          `The Booth Hub team checked your documents and accepted your request for ${whereEn}. The booth is held for you until ${due}.`,
+          `Pay the ${deposit} SAR deposit to confirm it, or pay the full ${b.amount} SAR at once, and put ${b.ref} in the transfer description:`,
           ...bankLinesEn,
-          'After the transfer, upload the receipt from your dashboard. Your booking is confirmed once we check it.',
-          ...(row.balance_due_date ? [`The rest is due before ${row.balance_due_date}.`] : []),
+          'After the transfer, upload the receipt from your dashboard and say whether you paid the deposit or the full amount. Your booking is confirmed once we check it.',
+          `The booth is handed over only after the full amount is paid before the exhibition${row.balance_due_date ? ` (due by ${row.balance_due_date})` : ''}.`,
         ],
         cta: 'Upload the receipt',
       },
@@ -292,14 +292,14 @@ export async function emailPaymentEvent(
       heading: full ? 'اكتمل دفع الحجز' : 'وصل العربون وتأكّد حجزك',
       lines: full
         ? [`استلمنا كامل مبلغ حجز ${where}. نراك في المعرض.`, 'يمكنك معرفة موقع بوثك في القاعة من لوحتك.']
-        : [`استلمنا العربون وتأكّد حجز ${where}.`, `الباقي ${remaining} ريال، حوّله وارفع إيصاله قبل ${row.balance_due_date || 'بداية المعرض'}.`],
+        : [`استلمنا العربون وتأكّد حجز ${where}.`, `لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً: الباقي ${remaining} ريال، حوّله وارفع إيصاله قبل ${row.balance_due_date || 'بداية المعرض'}.`],
       cta: { label: 'افتح لوحتك', path: '/dashboard/exhibitor' },
       en: {
         subject: full ? `Booking ${b.ref} is paid in full` : 'Your booking is confirmed',
         heading: full ? 'Your booking is paid in full' : 'Deposit received, booking confirmed',
         lines: full
           ? [`We received the full amount for ${whereEn}. See you at the exhibition.`, 'You can find your booth in the hall from your dashboard.']
-          : [`We received the deposit and confirmed ${whereEn}.`, `The remaining ${remaining} SAR is due before ${row.balance_due_date || 'the exhibition starts'}. Transfer it and upload the receipt.`],
+          : [`We received the deposit and confirmed ${whereEn}.`, `The booth is handed over only after full payment: transfer the remaining ${remaining} SAR and upload the receipt before ${row.balance_due_date || 'the exhibition starts'}.`],
         cta: 'Open your dashboard',
       },
     })

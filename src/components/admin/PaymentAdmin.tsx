@@ -42,13 +42,18 @@ export function ManagedBookingActions({ id, reference, status, stage, total, dep
     <div className="flex flex-wrap gap-1.5">
       {canDecide && status === 'pending' && stage === 'none' && (
         <ActionButton label={L('قبول وطلب العربون', 'Accept and ask for deposit')} variant="primary" title={L(`قبول الطلب ${reference}`, `Accept request ${reference}`)}
-          confirmText={L('يُحجز البوث للعارض، ويصله مبلغ العربون وبيانات التحويل وآخر موعد. يتأكد الحجز بعد استلام العربون.', 'The booth is held for the exhibitor, who gets the deposit amount, bank details and deadline. The booking is confirmed once the deposit arrives.')}
+          confirmText={L('راجعت وثائق العارض؟ يُحجز البوث له، ويصله مبلغ العربون (أو خيار دفع المبلغ كاملاً) وبيانات التحويل وآخر موعد. يتأكد الحجز بعد استلام الدفعة، ولا يُسلَّم البوث إلا بعد الدفع الكامل.', 'Checked the exhibitor’s documents? The booth is held for them, and they get the deposit (or the option to pay in full), bank details and deadline. The booking is confirmed once a payment arrives, and the booth is handed over only after full payment.')}
           run={() => acceptManagedBooking(id)} />
       )}
       {canRecord && status === 'pending' && stage === 'awaiting_deposit' && (
         <ActionButton label={L('استلمنا العربون', 'Deposit received')} variant="neutral" title={L(`تسجيل عربون ${reference}`, `Record deposit for ${reference}`)}
           confirmText={L(`سجّل هذا فقط بعد ما تتأكد من وصول ${formatSAR(depositAmount, lang)} للحساب. يتأكد الحجز ويصل العارض إشعار.`, `Only record this after ${formatSAR(depositAmount, lang)} is in the account. The booking is confirmed and the exhibitor is notified.`)}
           run={() => recordBookingPayment(id, 'deposit')} />
+      )}
+      {canRecord && status === 'pending' && stage === 'awaiting_deposit' && (
+        <ActionButton label={L('استلمنا المبلغ كاملاً', 'Full amount received')} variant="neutral" title={L(`تسجيل الدفع الكامل ${reference}`, `Record full payment for ${reference}`)}
+          confirmText={L(`سجّل هذا فقط بعد ما تتأكد من وصول ${formatSAR(total, lang)} للحساب. يتأكد الحجز ويكتمل دفعه.`, `Only record this after ${formatSAR(total, lang)} is in the account. The booking is confirmed and paid in full.`)}
+          run={() => recordBookingPayment(id, 'full')} />
       )}
       {canRecord && status === 'confirmed' && stage === 'deposit_paid' && (
         <ActionButton label={L('استلمنا الباقي', 'Balance received')} variant="neutral" title={L(`تسجيل باقي ${reference}`, `Record balance for ${reference}`)}

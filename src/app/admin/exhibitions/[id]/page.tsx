@@ -6,6 +6,7 @@ import { EXHIBITION_STATUS, REVIEW_STATUS, formatDate, formatDateTime, statusLab
 import { getLang } from '@/lib/lang-server'
 import { localePath, tr } from '@/lib/i18n'
 import { PageHeader, Panel, StatusBadge } from '@/components/admin/AdminUI'
+import ExportBookingsLink from '@/components/bookings/ExportBookingsLink'
 import { ExhibitionActions, ExhibitionReviewActions } from '@/components/admin/AdminActions'
 import HallPreviewButton from '@/components/hall/HallPreviewButton'
 import { PaymentTermsForm } from '@/components/admin/PaymentAdmin'
@@ -65,6 +66,7 @@ export default async function AdminExhibitionDetail({ params }: Props) {
           <StatusBadge label={statusLabel(review, lang)} tone={review.tone} />
           <StatusBadge label={statusLabel(status, lang)} tone={status.tone} />
           {ex.admin_hidden && <StatusBadge label={L('مخفي من الإدارة', 'Hidden by admin')} tone="red" />}
+          <ExportBookingsLink exhibitionId={ex.id as string} label={L('تصدير الحاجزين Excel', 'Export bookers to Excel')} />
         </div>
       </PageHeader>
 

@@ -64,8 +64,15 @@ const PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
 const ARABIC = /[؀-ۿ]/
 
 /** The database error for this reader: unchanged in Arabic, translated (or the fallback) in English. */
+/** Errors the database raises as codes (in English), with the text for each language. */
+const CODES: [string, string, string][] = [
+  ['confirm after the deposit', 'لا يتأكد الحجز في معرض يديره فريق بوث هب إلا بعد استلام العربون أو المبلغ كاملاً. اقبل الطلب ليصل العارض طلب الدفع.', 'A booking in an exhibition the Booth Hub team manages is confirmed only after the deposit or full payment arrives. Accept the request so the exhibitor is asked to pay.'],
+]
+
 export function dbErrorText(message: string | null | undefined, lang: Lang, fallbackEn: string): string {
   const msg = (message || '').trim()
+  const code = CODES.find(([key]) => msg.includes(key))
+  if (code) return lang === 'en' ? code[2] : code[1]
   if (lang !== 'en') return msg
   if (!msg) return fallbackEn
   if (EXACT[msg]) return EXACT[msg]

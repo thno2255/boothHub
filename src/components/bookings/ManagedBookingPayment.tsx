@@ -26,6 +26,7 @@ type Props = {
 const KIND_LABEL: Record<PaymentKind, [string, string]> = {
   deposit: ['العربون', 'Deposit'],
   balance: ['باقي المبلغ', 'Remaining amount'],
+  full: ['كامل المبلغ', 'Full amount'],
 }
 const PAYMENT_STATUS: Record<BookingPayment['status'], [string, string, string]> = {
   submitted: ['قيد المراجعة', 'Under review', 'bg-amber-50 text-amber-700'],
@@ -45,11 +46,15 @@ export default function ManagedBookingPayment(p: Props) {
   const [pending, startTransition] = useTransition()
 
   const remaining = Math.max(p.total - p.amountPaid, 0)
-  const due: PaymentKind | null = p.stage === 'awaiting_deposit' ? 'deposit' : p.stage === 'deposit_paid' ? 'balance' : null
+  // Before confirmation the deposit and the full amount are one slot: the exhibitor picks which to pay
+  const firstPayment = p.stage === 'awaiting_deposit'
+  const slot = (k: PaymentKind) => (firstPayment ? k === 'deposit' || k === 'full' : k === 'balance')
+  const waiting = firstPayment || p.stage === 'deposit_paid' ? p.payments.find(x => slot(x.kind) && x.status === 'submitted') : undefined
+  const [choice, setChoice] = useState<'deposit' | 'full'>(waiting?.kind === 'full' ? 'full' : 'deposit')
+  const due: PaymentKind | null = firstPayment ? choice : p.stage === 'deposit_paid' ? 'balance' : null
   const dueAmount = due === 'deposit' ? p.depositAmount || 0 : remaining
-  const waiting = due ? p.payments.find(x => x.kind === due && x.status === 'submitted') : undefined
-  const lastRejected = due ? p.payments.find(x => x.kind === due && x.status !== 'verified') : undefined
-  const overdue = due === 'deposit'
+  const lastRejected = due ? p.payments.find(x => slot(x.kind) && x.status !== 'verified') : undefined
+  const overdue = firstPayment
     ? Boolean(p.depositDueAt && new Date(p.depositDueAt) < new Date())
     : due === 'balance' && Boolean(p.balanceDueDate && new Date(`${p.balanceDueDate}T23:59:59+03:00`) < new Date())
 
@@ -84,12 +89,19 @@ export default function ManagedBookingPayment(p: Props) {
     } catch { /* clipboard blocked: the IBAN is still on screen */ }
   }
 
-  // Waiting for the team to accept the request
+  const handover = (
+    <p className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-xs font-semibold text-[#102E70]">
+      {L('لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً قبل المعرض.', 'The booth is handed over only after the full amount is paid before the exhibition.')}
+    </p>
+  )
+
+  // Waiting for the team to review the documents and accept the request
   if (p.status === 'pending' && p.stage === 'none') {
     return (
       <div className="mt-3 rounded-xl border border-blue-100 bg-[#EDF5FF] px-3.5 py-3 text-sm">
-        <p className="font-bold text-[#102E70]">{L('طلبك عند فريق بوث هب', 'The Booth Hub team is reviewing your request')}</p>
-        <p className="mt-1 text-slate-600">{L('بعد القبول يظهر لك هنا مبلغ العربون وبيانات التحويل، ويتأكد الحجز بعد استلام العربون.', 'Once accepted, the deposit and bank details show here. Your booking is confirmed after we receive the deposit.')}</p>
+        <p className="font-bold text-[#102E70]">{L('فريق بوث هب يراجع وثائقك', 'The Booth Hub team is reviewing your documents')}</p>
+        <p className="mt-1 text-slate-600">{L('بعد القبول يظهر لك هنا مبلغ العربون وبيانات التحويل. تقدر تدفع العربون ليتأكد الحجز، أو تدفع المبلغ كاملاً مرة وحدة.', 'Once accepted, the deposit and bank details show here. You can pay the deposit to confirm your booking, or pay the full amount at once.')}</p>
+        {handover}
       </div>
     )
   }
@@ -99,26 +111,43 @@ export default function ManagedBookingPayment(p: Props) {
       {/* Progress */}
       <p className="font-bold text-[#102E70]">
         {p.stage === 'paid_in_full' ? L('اكتمل الدفع، نراك في المعرض', 'Paid in full. See you at the exhibition')
-          : due === 'deposit' ? L('الخطوة التالية: حوّل العربون ليتأكد الحجز', 'Next step: transfer the deposit to confirm your booking')
+          : firstPayment ? L('الخطوة التالية: ادفع العربون أو المبلغ كاملاً ليتأكد الحجز', 'Next step: pay the deposit or the full amount to confirm your booking')
           : L('حجزك مؤكد. باقي تسديد المبلغ المتبقي', 'Your booking is confirmed. The remaining amount is due')}
       </p>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-slate-600 sm:grid-cols-4">
         <div><dt className="text-xs text-slate-500">{L('الإجمالي', 'Total')}</dt><dd className="font-bold text-slate-800">{formatSAR(p.total, lang)}</dd></div>
         <div><dt className="text-xs text-slate-500">{L('المدفوع', 'Paid')}</dt><dd className="font-bold text-emerald-700">{formatSAR(p.amountPaid, lang)}</dd></div>
         {due && (
-          <div><dt className="text-xs text-slate-500">{due === 'deposit' ? L('العربون المطلوب', 'Deposit due') : L('المتبقي', 'Remaining')}</dt><dd className="font-bold text-slate-800">{formatSAR(dueAmount, lang)}</dd></div>
+          <div><dt className="text-xs text-slate-500">{due === 'deposit' ? L('العربون المطلوب', 'Deposit due') : due === 'full' ? L('المبلغ كاملاً', 'Full amount') : L('المتبقي', 'Remaining')}</dt><dd className="font-bold text-slate-800">{formatSAR(dueAmount, lang)}</dd></div>
         )}
         {due && (
           <div>
             <dt className="text-xs text-slate-500">{L('آخر موعد', 'Due by')}</dt>
             <dd className={`font-bold ${overdue ? 'text-red-700' : 'text-slate-800'}`}>
-              {due === 'deposit' ? formatDateTime(p.depositDueAt, lang) : formatDate(p.balanceDueDate, lang)}
+              {firstPayment ? formatDateTime(p.depositDueAt, lang) : formatDate(p.balanceDueDate, lang)}
             </dd>
           </div>
         )}
       </dl>
       {overdue && (
         <p className="mt-2 font-semibold text-red-700">{L('تجاوزت الموعد. حوّل في أقرب وقت أو تواصل معنا، ويقرر الفريق في الحجز.', 'The due date has passed. Transfer as soon as you can or contact us; the team will decide on the booking.')}</p>
+      )}
+
+      {p.stage !== 'paid_in_full' && handover}
+
+      {firstPayment && (
+        <div role="radiogroup" aria-label={L('وش تبي تدفع؟', 'What would you like to pay?')} className="mt-3 grid gap-2 sm:grid-cols-2">
+          {([
+            ['deposit', L('العربون', 'Deposit'), formatSAR(p.depositAmount, lang), L('يتأكد الحجز، والباقي قبل المعرض', 'Confirms the booking; the rest is due before the exhibition')],
+            ['full', L('المبلغ كاملاً', 'Full amount'), formatSAR(remaining, lang), L('يتأكد الحجز ويكتمل الدفع مرة وحدة', 'Confirms the booking and completes payment at once')],
+          ] as const).map(([k, label, amount, hint]) => (
+            <button key={k} type="button" role="radio" aria-checked={choice === k} onClick={() => setChoice(k)}
+              className={`rounded-xl border px-3 py-2.5 text-start transition ${choice === k ? 'border-[#0868E9] bg-white ring-2 ring-[#0868E9]/20' : 'border-slate-200 bg-white/70 hover:border-slate-300'}`}>
+              <span className="flex items-center justify-between gap-2 font-bold text-[#102E70]">{label}<span dir="ltr">{amount}</span></span>
+              <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>
+            </button>
+          ))}
+        </div>
       )}
 
       {due && (
@@ -155,7 +184,7 @@ export default function ManagedBookingPayment(p: Props) {
             <DocumentField
               key={fieldKey}
               name="receipt"
-              label={due === 'deposit' ? L('إيصال تحويل العربون', 'Deposit transfer receipt') : L('إيصال تحويل باقي المبلغ', 'Remaining amount transfer receipt')}
+              label={due === 'deposit' ? L('إيصال تحويل العربون', 'Deposit transfer receipt') : due === 'full' ? L('إيصال تحويل المبلغ كاملاً', 'Full amount transfer receipt') : L('إيصال تحويل باقي المبلغ', 'Remaining amount transfer receipt')}
               hint={L('PDF أو صورة، حتى 10 ميجابايت', 'PDF or image, up to 10 MB')}
               onChange={setFile}
             />
