@@ -37,3 +37,25 @@ export function limitAiRequests(req: NextRequest): NextResponse | null {
     { status: 429, headers: { 'Retry-After': String(Math.ceil((entry.resetAt - now) / 1000)) } }
   )
 }
+
+const actionHits = new Map<string, { count: number; resetAt: number }>()
+
+/**
+ * A small per-key limit for public server actions (e.g. the newsletter form): `max` calls per
+ * `windowMs`. Like limitAiRequests it lives in this instance's memory, so it slows bots down
+ * rather than being exact. Returns true when the call may go ahead.
+ */
+export function allowAction(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now()
+  if (actionHits.size >= MAX_TRACKED_CLIENTS) {
+    for (const [k, entry] of actionHits) if (entry.resetAt <= now) actionHits.delete(k)
+    if (actionHits.size >= MAX_TRACKED_CLIENTS) actionHits.clear()
+  }
+  const entry = actionHits.get(key)
+  if (!entry || entry.resetAt <= now) {
+    actionHits.set(key, { count: 1, resetAt: now + windowMs })
+    return true
+  }
+  entry.count += 1
+  return entry.count <= max
+}

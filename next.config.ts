@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
+  // The production build is also public at its Vercel address: send visitors to the real domain,
+  // so there is one site to protect and one address in search results
+  async redirects() {
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: 'boothhub-liart.vercel.app' }],
+      destination: 'https://boothhub-sa.com/:path*',
+      permanent: true,
+    }]
+  },
   images: {
     remotePatterns: [
       {
