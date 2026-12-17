@@ -16,14 +16,15 @@ export async function createClient() {
  * against one shared "30 sign-ins per 5 minutes" limit. Sending the visitor's IP in Sb-Forwarded-For
  * makes the limit per visitor again. Supabase only trusts that header with a secret key (sb_secret_…)
  * and with "IP address forwarding" on under Authentication > Rate Limits. Without a secret key this
- * is the normal client. The session lands in the same cookies; hand it to createClient() with
- * setSession before reading tables, so reads keep the user's own permissions.
+ * is the normal client. It never writes the session cookies itself (only the PKCE code verifier that
+ * sign-up links need): hand the session to createClient() with adoptSession, so there is one copy of
+ * it and table reads keep the user's own permissions.
  */
 export async function createAuthClient() {
   const secretKey = sanitizeSupabaseKey(process.env.SUPABASE_SERVICE_ROLE_KEY)
   if (!secretKey?.startsWith('sb_secret_')) return createClient()
   const ip = clientIpFrom(await headers())
-  return createCookieClient(secretKey, ip ? { 'Sb-Forwarded-For': ip } : undefined)
+  return createCookieClient(secretKey, ip ? { 'Sb-Forwarded-For': ip } : undefined, name => name.endsWith('-code-verifier'))
 }
 
 /** Hand a session from createAuthClient to a createClient() client, so its reads keep the user's own permissions. */
@@ -36,7 +37,11 @@ export async function adoptSession(
   return !error
 }
 
-async function createCookieClient(supabaseKey: string, extraHeaders?: Record<string, string>) {
+async function createCookieClient(
+  supabaseKey: string,
+  extraHeaders?: Record<string, string>,
+  mayWrite: (cookieName: string) => boolean = () => true,
+) {
   const cookieStore = await cookies()
   const supabaseUrl = sanitizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)
 
@@ -51,9 +56,9 @@ async function createCookieClient(supabaseKey: string, extraHeaders?: Record<str
         },
         setAll(cookiesToSet) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
+            cookiesToSet.forEach(({ name, value, options }) => {
+              if (mayWrite(name)) cookieStore.set(name, value, options)
+            })
           } catch {
             // The `setAll` method was called from a Server Component.
             // Can be ignored if middleware is updating sessions.
