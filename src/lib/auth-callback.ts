@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { adoptSession, createAuthClient, createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { NEXT_COOKIE, safeNextPath } from '@/lib/validation'
@@ -50,10 +50,15 @@ export async function handleAuthConfirmation(request: Request) {
   if (token_hash) {
     const otpType: EmailOtpType = type || 'email'
     const isRecovery = otpType === 'recovery' || isResetNext(next)
-    const { data, error: verifyError } = await supabase.auth.verifyOtp({
+    // Carries the visitor's IP so Supabase's verification limit counts each visitor, not our server
+    const { data, error: verifyError } = await (await createAuthClient()).auth.verifyOtp({
       type: otpType,
       token_hash,
     })
+    if (data?.session && !(await adoptSession(supabase, data.session))) {
+      await supabase.auth.signOut({ scope: 'local' })
+      return NextResponse.redirect(`${origin}${P(isRecovery ? '/forgot-password' : '/login')}?error=${encodeURIComponent(L('تعذّر التحقق من الرابط، حاول مرة أخرى.', 'Couldn’t verify the link. Please try again.'))}`)
+    }
 
     if (verifyError) {
       console.error('verifyOtp error:', verifyError.message)

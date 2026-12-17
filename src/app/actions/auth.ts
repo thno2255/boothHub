@@ -1,6 +1,6 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { adoptSession, createAuthClient, createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { formatSaudiPhoneNumber } from '@/lib/utils'
@@ -68,7 +68,8 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
     (await cookies()).set(NEXT_COOKIE, next, { path: '/', maxAge: 60 * 60 * 24, sameSite: 'lax', httpOnly: true, secure: process.env.NODE_ENV === 'production' })
   }
 
-  const { data, error } = await supabase.auth.signUp({
+  // The sign-up itself carries the visitor's IP (createAuthClient); the reads below stay on `supabase`
+  const { data, error } = await (await createAuthClient()).auth.signUp({
     email,
     password,
     options: {
@@ -81,6 +82,10 @@ export async function signUp(formData: FormData): Promise<AuthActionResult> {
       },
     },
   })
+
+  if (data?.session && !(await adoptSession(supabase, data.session))) {
+    return { success: false, error: L('تعذّر إكمال إنشاء الحساب، حاول مرة أخرى', 'Couldn’t finish creating your account. Please try again.') }
+  }
 
   if (isExistingAccountSignUp(data?.user, error)) {
     return { success: false, accountExists: true, error: L('لديك حساب بهذا البريد من قبل. سجّل الدخول بدلاً من إنشاء حساب جديد.', 'You already have an account with this email. Sign in instead of creating a new one.') }
@@ -164,10 +169,14 @@ export async function signIn(formData: FormData): Promise<AuthActionResult> {
 
   const supabase = await createClient()
 
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await (await createAuthClient()).auth.signInWithPassword({
     email,
     password,
   })
+  if (data?.session && !(await adoptSession(supabase, data.session))) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { success: false, error: L('فشل تسجيل الدخول، حاول مرة أخرى', 'Sign-in failed. Please try again.') }
+  }
 
   if (error) {
     console.error('SignIn error:', error.message)
@@ -246,7 +255,11 @@ export async function verifyLoginCode(formData: FormData): Promise<AuthActionRes
   }
 
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+  const { data, error } = await (await createAuthClient()).auth.verifyOtp({ email, token: code, type: 'email' })
+  if (data?.session && !(await adoptSession(supabase, data.session))) {
+    await supabase.auth.signOut({ scope: 'local' })
+    return { success: false, error: L('تعذّر فتح حسابك، حاول مرة أخرى', 'Couldn’t open your account. Please try again.') }
+  }
   if (error || !data?.user) {
     if (error && /expired/i.test(error.message)) {
       return { success: false, error: L('انتهت صلاحية الرمز. اطلب رمزاً جديداً.', 'The code has expired. Request a new one.') }

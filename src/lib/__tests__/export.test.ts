@@ -79,3 +79,14 @@ describe('Saudi IBAN check', () => {
     expect(isValidSaudiIban('GB82WEST12345698765432')).toBe(false)
   })
 })
+
+describe('visitor IP for rate limits', () => {
+  it('takes the address Vercel sets and rejects anything that isn’t an IP', async () => {
+    const { clientIpFrom } = await import('@/lib/client-ip')
+    const h = (o: Record<string, string>) => ({ get: (n: string) => o[n] ?? null })
+    expect(clientIpFrom(h({ 'x-real-ip': '94.97.1.2' }))).toBe('94.97.1.2')
+    expect(clientIpFrom(h({ 'x-vercel-forwarded-for': '2a02:cb80::1, 10.0.0.1' }))).toBe('2a02:cb80::1')
+    expect(clientIpFrom(h({ 'x-real-ip': '1.2.3.4\r\nX-Evil: 1' }))).toBe(null)
+    expect(clientIpFrom(h({}))).toBe(null)
+  })
+})
