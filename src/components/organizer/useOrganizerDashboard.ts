@@ -5,6 +5,7 @@ import { Exhibition, deleteExhibition, toggleExhibitionVisibility, getOrganizerE
 import { BookingRecord, OrganizerBoothRecord, updateBookingStatus } from '@/app/actions/bookings';
 import { tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
+import type { OrganizationProfile } from '@/lib/organization-profile';
 
 export type TabType = 'overview' | 'exhibitions' | 'booths' | 'bookings' | 'exhibitors' | 'analytics' | 'ai' | 'notifications' | 'settings';
 
@@ -14,6 +15,7 @@ export interface OrganizerDashboardClientProps {
   initialBooths: OrganizerBoothRecord[];
   profile: any;
   organizationReview?: { name: string; approval_status: string; review_note: string | null } | null;
+  organizationProfile?: OrganizationProfile | null;
   notifications?: { id: string; title: string; message: string; type: string; is_read: boolean; created_at: string }[];
   initialTab?: string;
 }
@@ -25,9 +27,12 @@ export function useOrganizerDashboard({
   initialBooths,
   profile,
   organizationReview,
+  organizationProfile = null,
   notifications = [],
   initialTab,
 }: OrganizerDashboardClientProps) {
+  // Exhibitions need a complete organization profile (phone and bank account) first
+  const profileComplete = organizationProfile?.complete === true;
   const lang = useLang();
   const L = (ar: string, en: string) => tr(lang, ar, en);
   const unreadCount = notifications.filter(n => !n.is_read).length;
@@ -183,6 +188,19 @@ export function useOrganizerDashboard({
     .reduce((acc, b) => acc + b.total_amount, 0);
 
   // Action: Accept / Confirm Booking
+  // A receipt the organizer accepted or rejected in the booking details: keep the list and drawer in step
+  const handlePaymentReviewed = (bookingId: string, payment: { amount: number }, approved: boolean, stage?: string) => {
+    const apply = (b: BookingRecord): BookingRecord => {
+      if (b.id !== bookingId) return b;
+      if (!approved) return b;
+      const paid = (b.amount_paid || 0) + payment.amount;
+      const next = (stage || (paid >= b.total_amount ? 'paid_in_full' : b.payment_stage)) as BookingRecord['payment_stage'];
+      return { ...b, amount_paid: paid, payment_stage: next };
+    };
+    setBookings(prev => prev.map(apply));
+    setSelectedBooking(prev => (prev ? apply(prev) : prev));
+  };
+
   const handleUpdateStatus = async (bookingId: string, status: 'confirmed' | 'rejected' | 'cancelled') => {
     // A rejection reason is optional; cancelling an accepted booking needs one. Both reach the exhibitor.
     let note: string | undefined;
@@ -190,6 +208,12 @@ export function useOrganizerDashboard({
       const r = window.prompt(L('سبب عدم القبول (اختياري، يصل إلى العارض):', 'Reason for rejecting (optional, sent to the exhibitor):'), '');
       if (r === null) return;
       note = r.trim() || undefined;
+    }
+    // A request with a deposit: accepting it confirms the money arrived (the receipt is verified with it)
+    const target = bookings.find(b => b.id === bookingId);
+    if (status === 'confirmed' && target && !target.managed_by_platform && target.payment_stage === 'awaiting_deposit') {
+      const amount = (target.deposit_amount ?? 0).toLocaleString('en-US');
+      if (!window.confirm(L(`قبول الطلب يعني إن العربون (${amount} ريال) وصل حسابك وراجعت الوثيقة. تأكيد؟`, `Accepting means the ${amount} SAR deposit reached your account and you checked the document. Confirm?`))) return;
     }
     if (status === 'cancelled') {
       const r = window.prompt(L('سبب إلغاء الحجز المؤكد (مطلوب، يصل إلى العارض):', 'Reason for cancelling this confirmed booking (required, sent to the exhibitor):'), '');
@@ -204,7 +228,15 @@ export function useOrganizerDashboard({
       const res = await updateBookingStatus(bookingId, status, note);
       if (res.success) {
         // Update local state smoothly
-        setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status } : b));
+        setBookings(prev => prev.map(b => {
+          if (b.id !== bookingId) return b;
+          // Accepting a request with a deposit also records the deposit as paid
+          if (status === 'confirmed' && b.payment_stage === 'awaiting_deposit') {
+            const paid = b.deposit_amount ?? 0;
+            return { ...b, status, amount_paid: paid, payment_stage: paid >= b.total_amount ? 'paid_in_full' : 'deposit_paid' };
+          }
+          return { ...b, status };
+        }));
         
         // Update booth state if confirming or rejecting
         setBooths(prev => prev.map(booth => {
@@ -219,7 +251,14 @@ export function useOrganizerDashboard({
         }));
 
         if (selectedBooking && selectedBooking.id === bookingId) {
-          setSelectedBooking(prev => prev ? { ...prev, status } : null);
+          setSelectedBooking(prev => {
+            if (!prev) return null;
+            if (status === 'confirmed' && prev.payment_stage === 'awaiting_deposit') {
+              const paid = prev.deposit_amount ?? 0;
+              return { ...prev, status, amount_paid: paid, payment_stage: paid >= prev.total_amount ? 'paid_in_full' : 'deposit_paid' };
+            }
+            return { ...prev, status };
+          });
         }
 
         setActionMessage({
@@ -335,6 +374,8 @@ export function useOrganizerDashboard({
   }, [bookings, exhibitorSearch, lang]);
 
   return {
+    organizationProfile,
+    profileComplete,
     initialExhibitions,
     initialBookings,
     initialBooths,
@@ -414,6 +455,7 @@ export function useOrganizerDashboard({
     displayedExhibitions,
     pendingRevenue,
     handleUpdateStatus,
+    handlePaymentReviewed,
     filteredBookings,
     filteredBooths,
     exhibitorsList,

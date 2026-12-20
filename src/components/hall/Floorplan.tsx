@@ -16,7 +16,9 @@ import {
   Maximize2, 
   LayoutList,
   Layers,
-  Move
+  Move,
+  Copy,
+  Check
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,6 +26,7 @@ import dynamic from 'next/dynamic';
 import { getHallScene, type HallScene } from '@/app/actions/floorplan';
 import DocumentField from '@/components/forms/DocumentField';
 import { getExhibitionBooths, createBooking, checkIsExhibitionManagerAction, BoothData } from '@/app/actions/bookings';
+import { getExhibitionPaymentDetails, type ExhibitionPaymentDetails } from '@/app/actions/payments';
 import { createClient } from '@/lib/supabase/client';
 import { dirOf, fmtSAR, localePath, tr } from '@/lib/i18n';
 import { useLang } from '@/lib/use-lang';
@@ -104,6 +107,10 @@ export default function Floorplan({
   const [docType, setDocType] = useState<'commercial_register' | 'freelance' | 'productive_family' | ''>('');
   const [docFile, setDocFile] = useState('');
   const [taxCertFile, setTaxCertFile] = useState('');
+  // Exhibitions the organizer manages: the deposit receipt goes with the request (migration 028)
+  const [payDetails, setPayDetails] = useState<ExhibitionPaymentDetails | null | 'loading'>(null);
+  const [receiptFile, setReceiptFile] = useState('');
+  const [ibanCopied, setIbanCopied] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   // Auto-fit floor plan within container
@@ -333,8 +340,23 @@ export default function Floorplan({
     setDocType('');
     setDocFile('');
     setTaxCertFile('');
+    setReceiptFile('');
     setIsModalOpen(true);
   };
+
+  // Each time the request form opens (also when the exhibition page opens it directly): where the deposit goes
+  useEffect(() => {
+    if (!isModalOpen || managed) return;
+    let live = true;
+    setPayDetails('loading');
+    getExhibitionPaymentDetails(exhibitionId)
+      .then(d => { if (live) setPayDetails(d); })
+      .catch(() => { if (live) setPayDetails(null); });
+    return () => { live = false; };
+  }, [isModalOpen, managed, exhibitionId]);
+  // Organizer exhibitions whose organizer added a bank account: the deposit receipt goes with the request.
+  // Without one, requests go the old way (no deposit) until the organizer adds it.
+  const depositFlow = !managed && payDetails !== null && payDetails !== 'loading' && payDetails.managedBy === 'organizer' && Boolean(payDetails.bank);
 
   const handleConfirmBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,6 +378,14 @@ export default function Floorplan({
       return;
     }
 
+    if (!managed && payDetails === 'loading') return;
+    if (depositFlow) {
+      if (!receiptFile) {
+        setBookingError(tr(lang, 'حوّل العربون لحساب المنظم وارفع الإيصال قبل إرسال الطلب.', 'Transfer the deposit to the organizer’s account and upload the receipt before sending the request.'));
+        return;
+      }
+    }
+
     setBookingLoading(true);
     setBookingError(null);
 
@@ -368,7 +398,8 @@ export default function Floorplan({
         contactPhone,
         docType,
         docFile,
-        taxCertFile
+        taxCertFile,
+        receiptFile: depositFlow ? receiptFile : undefined
       });
 
       if (!res.success) {
@@ -1207,7 +1238,7 @@ export default function Floorplan({
                 <div className="w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto mb-4">
                   <CheckCircle2 size={36} />
                 </div>
-                <h3 className="text-2xl font-bold text-primary-dark mb-2">{managed ? tr(lang, 'وصل طلبك لفريق بوث هب', 'Your request reached the Booth Hub team') : tr(lang, 'وصل طلبك للمنظم', 'Your request reached the organizer')}</h3>
+                <h3 className="text-2xl font-bold text-primary-dark mb-2">{managed ? tr(lang, 'وصل طلبك لفريق بوث هب', 'Your request reached the Booth Hub team') : (depositFlow ? tr(lang, 'وصل طلبك وإيصال العربون للمنظم', 'The organizer has your request and deposit receipt') : tr(lang, 'وصل طلبك للمنظم', 'Your request reached the organizer'))}</h3>
                 <p className="text-foreground text-sm mb-6">
                   {tr(lang, 'تم تسجيل طلب حجز البوث رقم', 'We’ve recorded your booking request for booth')} <span className="font-bold text-primary font-mono">{bookingSuccess.boothNumber}</span>.
                 </p>
@@ -1330,17 +1361,63 @@ export default function Floorplan({
                     <p className="text-xs text-gray-500">{managed ? tr(lang, 'يراجع فريق بوث هب الوثيقة ليقبل طلبك.', 'The Booth Hub team checks the document to accept your request.') : tr(lang, 'تظهر الوثيقة للمنظم فقط ليراجع طلبك.', 'Only the organizer sees the document, to review your request.')}</p>
                   </fieldset>
 
-                  <div className="p-4 bg-light-blue-bg/60 rounded-2xl border border-primary/10 text-xs space-y-1.5 text-primary-dark">
-                    <div className="flex justify-between font-bold">
-                      <span>{tr(lang, 'قيمة البوث المستحقة:', 'Booth amount due:')}</span>
-                      <span className="text-primary text-sm">{selectedBooth.price.toLocaleString('en-US')} {tr(lang, 'ريال سعودي', 'SAR')}</span>
+                  {!managed && payDetails === 'loading' ? (
+                    <p className="flex items-center gap-2 rounded-2xl border border-primary/10 bg-light-blue-bg/40 p-4 text-xs text-gray-500"><Loader2 size={14} className="animate-spin" />{tr(lang, 'نجهّز بيانات الدفع...', 'Loading payment details...')}</p>
+                  ) : !depositFlow ? (
+                    <div className="p-4 bg-light-blue-bg/60 rounded-2xl border border-primary/10 text-xs space-y-1.5 text-primary-dark">
+                      <div className="flex justify-between font-bold">
+                        <span>{tr(lang, 'قيمة البوث المستحقة:', 'Booth amount due:')}</span>
+                        <span className="text-primary text-sm">{selectedBooth.price.toLocaleString('en-US')} {tr(lang, 'ريال سعودي', 'SAR')}</span>
+                      </div>
+                      <p className="text-gray-500">{managed ? tr(lang, 'بعد قبول فريق بوث هب تدفع العربون أو المبلغ كاملاً ليتأكد الحجز. لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً قبل المعرض.', 'Once the Booth Hub team accepts, pay the deposit or the full amount to confirm the booking. The booth is handed over only after full payment before the exhibition.') : tr(lang, 'يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.', 'The booking is confirmed once the organizer approves it, and you’ll be notified of the decision.')}</p>
                     </div>
-                    <p className="text-gray-500">{managed ? tr(lang, 'بعد قبول فريق بوث هب تدفع العربون أو المبلغ كاملاً ليتأكد الحجز. لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً قبل المعرض.', 'Once the Booth Hub team accepts, pay the deposit or the full amount to confirm the booking. The booth is handed over only after full payment before the exhibition.') : tr(lang, 'يتأكد الحجز بعد موافقة المنظم، ويصلك إشعار بالقرار.', 'The booking is confirmed once the organizer approves it, and you’ll be notified of the decision.')}</p>
-                  </div>
+                  ) : (() => {
+                    const details = payDetails as ExhibitionPaymentDetails;
+                    const pct = details.depositPercent;
+                    const deposit = Math.min(Math.round(selectedBooth.price * pct) / 100, selectedBooth.price);
+                    const bank = details.bank!;
+                    return (
+                      <fieldset className="space-y-3 rounded-2xl border border-primary/15 bg-light-blue-bg/40 p-4 text-xs text-primary-dark">
+                        <legend className="px-1 text-xs font-bold text-primary-dark">{tr(lang, 'العربون والتحويل *', 'Deposit and transfer *')}</legend>
+                          <>
+                            <div className="space-y-1.5">
+                              <div className="flex justify-between gap-3 font-bold">
+                                <span>{pct >= 100 ? tr(lang, 'المبلغ المطلوب الآن (كاملاً):', 'Due now (full amount):') : tr(lang, `العربون المطلوب الآن (${pct}%):`, `Deposit due now (${pct}%):`)}</span>
+                                <span className="text-sm text-primary">{fmtSAR(lang, deposit)}</span>
+                              </div>
+                              <div className="flex justify-between gap-3 text-gray-500">
+                                <span>{tr(lang, 'قيمة البوث كاملة:', 'Full booth price:')}</span>
+                                <span>{fmtSAR(lang, selectedBooth.price)}</span>
+                              </div>
+                            </div>
+                            <div className="rounded-xl border border-border bg-white px-3 py-2.5">
+                              <p className="font-bold text-gray-500">{tr(lang, 'حوّل العربون لحساب الجهة المنظمة، واكتب رقم البوث في وصف التحويل', 'Transfer the deposit to the organizer’s account and put the booth number in the transfer description')}</p>
+                              <p className="mt-1.5 text-sm text-foreground">{bank.bank_name} · {bank.account_name}</p>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <span dir="ltr" className="font-mono text-[13px] font-bold tracking-wide text-primary-dark">{bank.iban.replace(/(.{4})/g, '$1 ').trim()}</span>
+                                <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(bank.iban); setIbanCopied(true); setTimeout(() => setIbanCopied(false), 2000); } catch { /* the IBAN is still on screen */ } }}
+                                  className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary hover:bg-light-blue-bg">
+                                  {ibanCopied ? <Check size={14} /> : <Copy size={14} />}{ibanCopied ? tr(lang, 'نُسخ', 'Copied') : tr(lang, 'نسخ الآيبان', 'Copy IBAN')}
+                                </button>
+                              </div>
+                            </div>
+                            <DocumentField key={`receipt-${selectedBooth.id}`} name="depositReceipt" required
+                              label={pct >= 100 ? tr(lang, 'إيصال تحويل المبلغ', 'Transfer receipt') : tr(lang, 'إيصال تحويل العربون', 'Deposit transfer receipt')}
+                              hint={tr(lang, 'PDF أو صورة، حتى 10 ميجابايت', 'PDF or image, up to 10 MB')}
+                              onChange={setReceiptFile} />
+                            <p className="leading-relaxed text-gray-500">
+                              {tr(lang, 'يتأكد الحجز بعد ما يتحقق المنظم من وثيقتك ووصول العربون.', 'Your booking is confirmed once the organizer checks your document and the deposit.')}
+                              {pct < 100 && ` ${tr(lang, `والباقي (${fmtSAR(lang, selectedBooth.price - deposit)}) قبل المعرض بأسبوع، وترفع إيصاله من لوحتك.`, `The rest (${fmtSAR(lang, selectedBooth.price - deposit)}) is due a week before the exhibition; upload its receipt from your dashboard.`)}`}
+                              {` ${tr(lang, 'إذا ما قُبل الطلب يرجّع لك المنظم العربون.', 'If the request isn’t accepted, the organizer refunds the deposit.')}`}
+                            </p>
+                          </>
+                      </fieldset>
+                    );
+                  })()}
 
                   <button 
                     type="submit"
-                    disabled={bookingLoading}
+                    disabled={bookingLoading || (!managed && payDetails === 'loading')}
                     className="w-full py-3.5 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 flex items-center justify-center gap-2 text-sm disabled:opacity-50"
                   >
                     {bookingLoading && <Loader2 size={16} className="animate-spin" />}

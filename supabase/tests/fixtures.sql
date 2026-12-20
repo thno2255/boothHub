@@ -19,6 +19,8 @@ INSERT INTO bookings(booking_reference,booth_id,exhibition_id,exhibitor_id,conta
  ('R2','30000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-00000000000a','n','05',1000,'pending');
 INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-0000000000ee','n@t.test','{"full_name":"N","account_type":"organizer"}');
 UPDATE organizations SET phone = '0551234567' WHERE id = '10000000-0000-0000-0000-000000000001';
+-- Its bank account: organizers need a complete profile before creating an exhibition (migration 028)
+UPDATE organizations SET bank_name = 'Bank', bank_account_name = 'Org Co', iban = 'SA0380000000608010167519' WHERE id = '10000000-0000-0000-0000-000000000001';
 
 -- Part 2: dates relative to today, inserted without triggers (some would be refused today).
 SET session_replication_role = replica;

@@ -44,9 +44,13 @@ export default async function ExhibitorDashboard() {
 
   if (profile?.account_type === 'organizer') redirect('/dashboard/organizer');
 
-  // Bank details and receipts for bookings the Booth Hub team manages
-  const managedIds = bookings.filter(b => b.managed_by_platform && (b.status === 'pending' || b.status === 'confirmed')).map(b => b.id);
-  const paymentInfo = managedIds.length ? await getMyPaymentInfo(managedIds) : { bank: null, payments: [] };
+  // Bank details and receipts: bookings the Booth Hub team manages, and organizer bookings with a deposit (migration 028)
+  const active = (b: (typeof bookings)[number]) => b.status === 'pending' || b.status === 'confirmed';
+  const paysHere = (b: (typeof bookings)[number]) => active(b) && (b.managed_by_platform || (b.payment_stage || 'none') !== 'none');
+  const paying = bookings.filter(paysHere);
+  const paymentInfo = paying.length
+    ? await getMyPaymentInfo(paying.map(b => b.id), paying.filter(b => !b.managed_by_platform).map(b => b.exhibition_id))
+    : { bank: null, organizerBanks: {} as Record<string, null>, payments: [] };
 
   const notifications = notes || [];
   const unread = notifications.filter(n => !n.is_read).length;
@@ -140,8 +144,9 @@ export default async function ExhibitorDashboard() {
                       <p className="mt-1 text-sm text-slate-500">
                         {L('بوث', 'Booth')} {b.booth_number || '—'} · {formatSAR(b.total_amount, lang)} · <span className="font-mono">{b.booking_reference}</span> · {formatDate(b.created_at, lang)}
                       </p>
-                      {b.managed_by_platform && (b.status === 'pending' || b.status === 'confirmed') && (
+                      {paysHere(b) && (
                         <ManagedBookingPayment
+                          payee={b.managed_by_platform ? 'platform' : 'organizer'}
                           bookingId={b.id}
                           reference={b.booking_reference}
                           status={b.status}
@@ -151,7 +156,7 @@ export default async function ExhibitorDashboard() {
                           depositDueAt={b.deposit_due_at ?? null}
                           balanceDueDate={b.balance_due_date ?? null}
                           amountPaid={b.amount_paid || 0}
-                          bank={paymentInfo.bank}
+                          bank={b.managed_by_platform ? paymentInfo.bank : paymentInfo.organizerBanks[b.exhibition_id] ?? null}
                           payments={paymentInfo.payments.filter(x => x.booking_id === b.id)}
                         />
                       )}
@@ -167,7 +172,9 @@ export default async function ExhibitorDashboard() {
                               </p>
                             ) : (
                               <>
-                                <p className="mt-1 text-slate-600">{L('الدفع لا يتم عبر المنصة. تواصل مع المنظم لترتيب الدفع وتجهيز البوث، واذكر رقم الحجز.', 'Payment isn’t made on the platform. Contact the organizer to arrange payment and booth setup, and quote your booking number.')}</p>
+                                <p className="mt-1 text-slate-600">{(b.payment_stage || 'none') !== 'none'
+                                  ? L('لتجهيز البوث أو لأي سؤال تواصل مع المنظم، واذكر رقم الحجز.', 'For booth setup or any question, contact the organizer and quote your booking number.')
+                                  : L('الدفع لا يتم عبر المنصة. تواصل مع المنظم لترتيب الدفع وتجهيز البوث، واذكر رقم الحجز.', 'Payment isn’t made on the platform. Contact the organizer to arrange payment and booth setup, and quote your booking number.')}</p>
                                 {c && (c.phone || c.email) ? (
                                   <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-slate-700">
                                     {c.organization_name && <span className="font-bold">{c.organization_name}</span>}

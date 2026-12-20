@@ -19,7 +19,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                   <h2 className="text-xl font-bold text-[#102E70]">{L('قائمة معارضي الرسمية', 'My exhibitions')}</h2>
                   <p className="text-xs text-slate-400">{L('إدارة معارضك المنشورة وتفاصيل البوثات والمخططات الهندسية', 'Manage your exhibitions, booths and hall plans')}</p>
                 </div>
-                <CreateExhibitionModal />
+                <CreateExhibitionModal onBlocked={ctx.profileComplete ? undefined : () => ctx.setActiveTab('settings')} />
               </div>
 
               {/* Status Filter Pills */}
@@ -79,7 +79,7 @@ export default function ExhibitionsTab({ ctx }: { ctx: DashboardCtx }) {
                       ? L('ابدأ بإنشاء معرض جديد لإضافة الصالات وتوليد البوثات واستقبال الحجوزات.', 'Create a new exhibition to add halls, generate booths and receive bookings.')
                       : L('يمكنك إدارة ظهور معارضك في أي وقت عبر قائمة الإجراءات.', 'You can change an exhibition’s visibility any time from the actions menu.')}
                   </p>
-                  {exhibitionFilterTab === 'all' && <CreateExhibitionModal />}
+                  {exhibitionFilterTab === 'all' && <CreateExhibitionModal onBlocked={ctx.profileComplete ? undefined : () => ctx.setActiveTab('settings')} />}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

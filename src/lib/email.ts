@@ -242,6 +242,20 @@ export async function emailPaymentEvent(
   const where = `البوث ${b.booth} في «${b.exhibitionTitle}» (رقم الطلب ${b.ref})`
   const whereEn = `booth ${b.booth} at "${b.exhibitionTitle}" (request ${b.ref})`
   const remaining = Math.max(b.amount - (Number(row.amount_paid) || 0), 0)
+  // In exhibitions the organizer manages, the money goes to the organizer, who checks the receipts (migration 028)
+  const team = b.managedByPlatform
+  const received = team ? 'استلمنا' : 'استلم المنظم'
+  const receivedEn = team ? 'We received' : 'The organizer received'
+
+  if (event === 'receipt_submitted' && !team) {
+    await sendEmail({
+      to: await organizationEmails(b.organizationId), subject: `إيصال دفع جديد: ${b.ref}`, heading: 'وصل إيصال دفع',
+      lines: [`رفع العارض إيصال تحويل للحجز ${where}.`, 'تأكد أن المبلغ وصل حسابك، ثم اقبل الإيصال أو ارفضه مع ذكر السبب من تفاصيل الحجز في لوحتك.'],
+      cta: { label: 'راجع الإيصال', path: '/dashboard/organizer?tab=bookings' },
+      en: { subject: `New payment receipt: ${b.ref}`, heading: 'A payment receipt came in', lines: [`The exhibitor uploaded a transfer receipt for ${whereEn}.`, 'Check the money reached your account, then accept or reject the receipt with a reason from the booking details in your dashboard.'], cta: 'Review the receipt' },
+    })
+    return
+  }
 
   if (event === 'receipt_submitted') {
     await sendEmail({
@@ -291,24 +305,24 @@ export async function emailPaymentEvent(
       subject: full ? `اكتمل دفع حجزك ${b.ref}` : `تأكّد حجزك: ${b.exhibitionTitle}`,
       heading: full ? 'اكتمل دفع الحجز' : 'وصل العربون وتأكّد حجزك',
       lines: full
-        ? [`استلمنا كامل مبلغ حجز ${where}. نراك في المعرض.`, 'يمكنك معرفة موقع بوثك في القاعة من لوحتك.']
-        : [`استلمنا العربون وتأكّد حجز ${where}.`, `لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً: الباقي ${remaining} ريال، حوّله وارفع إيصاله قبل ${row.balance_due_date || 'بداية المعرض'}.`],
+        ? [`${received} كامل مبلغ حجز ${where}. نراك في المعرض.`, 'يمكنك معرفة موقع بوثك في القاعة من لوحتك.']
+        : [`${received} العربون وتأكّد حجز ${where}.`, `لن يتم تسليمك البوث إلا بعد دفع المبلغ كاملاً: الباقي ${remaining} ريال، حوّله وارفع إيصاله قبل ${row.balance_due_date || 'بداية المعرض'}.`],
       cta: { label: 'افتح لوحتك', path: '/dashboard/exhibitor' },
       en: {
         subject: full ? `Booking ${b.ref} is paid in full` : 'Your booking is confirmed',
         heading: full ? 'Your booking is paid in full' : 'Deposit received, booking confirmed',
         lines: full
-          ? [`We received the full amount for ${whereEn}. See you at the exhibition.`, 'You can find your booth in the hall from your dashboard.']
-          : [`We received the deposit and confirmed ${whereEn}.`, `The booth is handed over only after full payment: transfer the remaining ${remaining} SAR and upload the receipt before ${row.balance_due_date || 'the exhibition starts'}.`],
+          ? [`${receivedEn} the full amount for ${whereEn}. See you at the exhibition.`, 'You can find your booth in the hall from your dashboard.']
+          : [`${receivedEn} the deposit and confirmed ${whereEn}.`, `The booth is handed over only after full payment: transfer the remaining ${remaining} SAR and upload the receipt before ${row.balance_due_date || 'the exhibition starts'}.`],
         cta: 'Open your dashboard',
       },
     })
   } else if (event === 'payment_rejected') {
     await sendEmail({
       to: exhibitor, subject: `لم يُقبل إيصال الدفع ${b.ref}`, heading: 'لم يُقبل إيصال الدفع',
-      lines: [`راجع فريق بوث هب إيصال حجز ${where} ولم يقبله.`, ...(note ? [`السبب: ${note}`] : []), 'ارفع إيصالاً صحيحاً من لوحتك، أو تواصل معنا إن كان عندك سؤال.'],
+      lines: [`راجع ${team ? 'فريق بوث هب' : 'المنظم'} إيصال حجز ${where} ولم يقبله.`, ...(note ? [`السبب: ${note}`] : []), team || row.payment_stage !== 'awaiting_deposit' ? 'ارفع إيصالاً صحيحاً من لوحتك، أو تواصل معنا إن كان عندك سؤال.' : 'ارفع إيصالاً صحيحاً من لوحتك خلال 3 أيام وإلا ينتهي الطلب.'],
       cta: { label: 'ارفع الإيصال', path: '/dashboard/exhibitor' },
-      en: { subject: `Payment receipt not accepted: ${b.ref}`, heading: 'Your payment receipt was not accepted', lines: [`The Booth Hub team checked the receipt for ${whereEn} and could not accept it.`, ...(note ? [`Reason: ${note}`] : []), 'Upload a correct receipt from your dashboard, or contact us if you have a question.'], cta: 'Upload the receipt' },
+      en: { subject: `Payment receipt not accepted: ${b.ref}`, heading: 'Your payment receipt was not accepted', lines: [`${team ? 'The Booth Hub team' : 'The organizer'} checked the receipt for ${whereEn} and could not accept it.`, ...(note ? [`Reason: ${note}`] : []), team || row.payment_stage !== 'awaiting_deposit' ? 'Upload a correct receipt from your dashboard, or contact us if you have a question.' : 'Upload a correct receipt from your dashboard within 3 days, or the request ends.'], cta: 'Upload the receipt' },
     })
   }
 }

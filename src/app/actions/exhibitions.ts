@@ -268,6 +268,18 @@ export async function createExhibition(formData: FormData) {
     }
     const organizationId = provisionRes.organizationId
 
+    // Phone and bank account first: exhibitors transfer deposits to it (the database checks this too)
+    const { data: profileReady } = await supabase.rpc('organization_profile_complete', { p_org: organizationId })
+    if (profileReady !== true) {
+      return { success: false, profileIncomplete: true, error: tr(lang, 'أكمل ملف جهتك أولاً: جوال التواصل والحساب البنكي والآيبان، من «الإعدادات» في لوحتك.', 'Complete your organization profile first (contact mobile, bank account and IBAN) from Settings in your dashboard.') }
+    }
+
+    const bookingManagement = formData.get('bookingManagement') === 'platform' ? 'platform' : 'organizer'
+    const depositPercent = Number(formData.get('depositPercent') ?? 30)
+    if (bookingManagement === 'organizer' && !(Number.isFinite(depositPercent) && depositPercent >= 10 && depositPercent <= 100)) {
+      return { success: false, error: tr(lang, 'نسبة العربون من 10% إلى 100%.', 'The deposit must be between 10% and 100%.') }
+    }
+
     const title = (formData.get('title') as string)?.trim()
     const description = (formData.get('description') as string)?.trim()
     const category = (formData.get('category') as string)?.trim()
@@ -308,7 +320,8 @@ export async function createExhibition(formData: FormData) {
       start_date: startDate,
       end_date: endDate,
       cover_image_url: coverImageUrl || null,
-      booking_management: formData.get('bookingManagement') === 'platform' ? 'platform' : 'organizer',
+      booking_management: bookingManagement,
+      ...(bookingManagement === 'organizer' ? { deposit_percent: Math.round(depositPercent) } : {}),
       // Always a draft first: it is published after booths are added (see CreateExhibitionModal)
       status: 'draft'
     }

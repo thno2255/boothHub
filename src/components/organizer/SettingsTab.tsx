@@ -1,12 +1,23 @@
 'use client'
 
-import { Settings, ShieldCheck } from 'lucide-react';
+import { Building2, Settings, ShieldCheck } from 'lucide-react';
+import OrganizationProfileForm from '@/components/organizer/OrganizationProfileForm';
 import type { DashboardCtx } from '@/components/organizer/useOrganizerDashboard';
 
 export default function SettingsTab({ ctx }: { ctx: DashboardCtx }) {
-  const { profile, organizationReview, L } = ctx;
+  const { profile, organizationReview, organizationProfile, profileComplete, L } = ctx;
   return (
     <>
+            <section id="organization-profile" className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs max-w-2xl mx-auto mb-6 space-y-4 scroll-mt-24">
+              <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
+                <Building2 size={20} className="text-[#0868E9]" />
+                <div>
+                  <h2 className="text-lg font-bold text-[#102E70]">{L('ملف الجهة المنظمة', 'Organization profile')}</h2>
+                  {!profileComplete && <p className="text-xs font-semibold text-amber-700">{L('أكمل الملف قبل إنشاء أول معرض.', 'Complete it before creating your first exhibition.')}</p>}
+                </div>
+              </div>
+              <OrganizationProfileForm profile={organizationProfile} fallbackName={organizationReview?.name || profile?.full_name} fallbackPhone={profile?.phone} />
+            </section>
             <div className="bg-white rounded-3xl border border-slate-200/90 p-8 shadow-xs max-w-2xl mx-auto space-y-6">
               <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
                 <Settings size={20} className="text-[#0868E9]" />

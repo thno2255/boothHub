@@ -15,7 +15,7 @@ import { tr, type Lang } from '@/lib/i18n'
  * the booking is in; these actions only translate errors and refresh pages.
  */
 
-export type PaymentResult = { ok: true } | { ok: false; error: string }
+export type PaymentResult = { ok: true; stage?: string } | { ok: false; error: string }
 export type PaymentKind = 'deposit' | 'balance' | 'full'
 
 export type BankAccount = { bank_name: string; account_name: string; iban: string }
@@ -53,6 +53,8 @@ function paymentError(message: string | undefined, lang: Lang): string {
     ['exhibitions_payment_terms_check', 'نسبة العربون بين 1 و100، ومهلة العربون من يوم إلى 14 يوماً، وموعد الباقي من 0 إلى 60 يوماً قبل المعرض', 'Deposit 1–100%, deposit window 1–14 days, balance due 0–60 days before the exhibition'],
     ['platform_bank_account_iban_check', 'الآيبان غير صحيح. يبدأ بـ SA ويتبعه 22 رقماً، راجع الأرقام من كشف الحساب.', 'That IBAN isn’t valid. It’s SA followed by 22 digits; check the digits against your bank statement.'],
     ['platform_bank_account', 'تحقق من اسم البنك واسم الحساب', 'Check the bank name and account name'],
+    ['receipt changed', 'العارض غيّر الإيصال للتو. افتح التفاصيل وراجع الإيصال الجديد.', 'The exhibitor just replaced the receipt. Open the details and check the new one.'],
+    ['organizer bank account missing', 'المنظم لم يضف حسابه البنكي بعد', 'The organizer hasn’t added their bank account yet'],
   ]
   const hit = known.find(([key]) => m.includes(key))
   return hit ? tr(lang, hit[1], hit[2]) : tr(lang, 'تعذّر تنفيذ الإجراء، حاول مرة ثانية', "Couldn't complete the action. Please try again.")
@@ -66,21 +68,53 @@ function refreshBookingPages() {
 
 // ── Exhibitor ────────────────────────────────────────────────────────────────
 
-/** Bank account and payment history the exhibitor needs for their managed bookings. */
-export async function getMyPaymentInfo(bookingIds: string[]): Promise<{ bank: BankAccount | null; payments: BookingPayment[] }> {
+export type ExhibitionPaymentDetails = {
+  managedBy: 'platform' | 'organizer'
+  depositPercent: number
+  bank: BankAccount | null
+}
+
+/**
+ * Where the exhibitor pays for a booking in this exhibition: the organizer's account and deposit
+ * percentage, or the Booth Hub account for exhibitions the team manages. Null when not allowed.
+ */
+export async function getExhibitionPaymentDetails(exhibitionId: string): Promise<ExhibitionPaymentDetails | null> {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('exhibition_payment_details', { p_exhibition: exhibitionId })
+  const d = data as { managed_by?: string; deposit_percent?: number; bank_name?: string | null; account_name?: string | null; iban?: string | null } | null
+  if (!d?.managed_by) return null
+  if (d.managed_by === 'platform') {
+    const { data: bank } = await supabase.from('platform_bank_account').select('bank_name, account_name, iban').maybeSingle()
+    return { managedBy: 'platform', depositPercent: 0, bank: (bank as BankAccount | null) || null }
+  }
+  return {
+    managedBy: 'organizer',
+    depositPercent: Number(d.deposit_percent) || 0,
+    bank: d.iban && d.bank_name && d.account_name ? { bank_name: d.bank_name, account_name: d.account_name, iban: d.iban } : null,
+  }
+}
+
+/**
+ * Bank accounts and payment history for the exhibitor's bookings: the Booth Hub account for
+ * team-managed exhibitions, and each organizer's account (by exhibition) for the rest.
+ */
+export async function getMyPaymentInfo(bookingIds: string[], organizerExhibitionIds: string[] = []): Promise<{ bank: BankAccount | null; organizerBanks: Record<string, BankAccount | null>; payments: BookingPayment[] }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user || !bookingIds.length) return { bank: null, payments: [] }
-  const [{ data: bank }, { data: rows }] = await Promise.all([
+  if (!user || !bookingIds.length) return { bank: null, organizerBanks: {}, payments: [] }
+  const exIds = [...new Set(organizerExhibitionIds)].slice(0, 50)
+  const [{ data: bank }, { data: rows }, details] = await Promise.all([
     supabase.from('platform_bank_account').select('bank_name, account_name, iban').maybeSingle(),
     supabase
       .from('booking_payments')
       .select('id, booking_id, kind, amount, status, note, receipt_file, created_at, reviewed_at')
       .in('booking_id', bookingIds.slice(0, 200))
       .order('created_at', { ascending: false }),
+    Promise.all(exIds.map(id => getExhibitionPaymentDetails(id))),
   ])
   return {
     bank: (bank as BankAccount | null) || null,
+    organizerBanks: Object.fromEntries(exIds.map((id, i) => [id, details[i]?.bank ?? null])),
     payments: (rows || []).map(r => ({
       id: r.id,
       booking_id: r.booking_id,
@@ -119,6 +153,51 @@ export async function getPaymentReceiptUrl(paymentId: string): Promise<{ url?: s
   const { data: signed, error } = await supabase.storage.from('documents').createSignedUrl(data.receipt_file, 300)
   if (error || !signed?.signedUrl) return { error: tr(lang, 'لا يمكنك فتح هذا الملف', 'You can’t open this file.') }
   return { url: signed.signedUrl }
+}
+
+// ── Organizer (exhibitions they manage) ──────────────────────────────────────
+
+/** Receipts of one booking, for the organizer's booking details. Row access is checked by RLS. */
+export async function getBookingPayments(bookingId: string): Promise<BookingPayment[]> {
+  const supabase = await createClient()
+  const { data: rows } = await supabase
+    .from('booking_payments')
+    .select('id, booking_id, kind, amount, status, note, receipt_file, created_at, reviewed_at')
+    .eq('booking_id', bookingId)
+    .order('created_at', { ascending: false })
+  return (rows || []).map(r => ({
+    id: r.id,
+    booking_id: r.booking_id,
+    kind: r.kind as PaymentKind,
+    amount: Number(r.amount) || 0,
+    status: r.status as BookingPayment['status'],
+    note: r.note,
+    has_receipt: Boolean(r.receipt_file),
+    created_at: r.created_at,
+    reviewed_at: r.reviewed_at,
+  }))
+}
+
+/**
+ * The organizer accepts a receipt (accepting the deposit confirms the booking) or rejects it with a reason.
+ * expectedAmount: the amount the organizer saw; if the exhibitor replaced the receipt meanwhile, nothing is accepted.
+ */
+export async function organizerReviewPayment(paymentId: string, approve: boolean, note?: string, expectedAmount?: number): Promise<PaymentResult> {
+  const lang = await getLang()
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: tr(lang, 'سجّل دخولك أولاً', 'Please sign in first') }
+  const { data: payment } = await supabase.from('booking_payments').select('booking_id').eq('id', paymentId).maybeSingle()
+  const { data: stage, error } = await supabase.rpc('organizer_review_booking_payment', {
+    p_payment: paymentId, p_approve: approve, p_note: note?.trim() || null, p_expected_amount: expectedAmount ?? null,
+  })
+  if (error) return { ok: false, error: paymentError(error.message, lang) }
+  refreshBookingPages()
+  if (payment?.booking_id) {
+    const bookingId = payment.booking_id as string
+    after(() => emailPaymentEvent(bookingId, approve ? 'payment_verified' : 'payment_rejected', note?.trim() || null))
+  }
+  return { ok: true, stage: typeof stage === 'string' ? stage : undefined }
 }
 
 // ── Booth Hub team ───────────────────────────────────────────────────────────

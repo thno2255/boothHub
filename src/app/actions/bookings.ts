@@ -5,7 +5,7 @@ import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { isBookingClosed } from '@/lib/exhibition-dates'
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { emailBookingEvent } from '@/lib/email'
+import { emailBookingEvent, emailPaymentEvent } from '@/lib/email'
 import { isExhibitionDeleted, getDeletedExhibitionIds } from '@/lib/deleted-exhibitions'
 import { resolveExhibitionHasFloorplan } from '@/lib/exhibition-plan-mode'
 import { getBoothLayout } from '@/lib/public-data'
@@ -200,6 +200,8 @@ export async function createBooking(data: {
   docType: 'commercial_register' | 'freelance' | 'productive_family' | ''
   docFile: string
   taxCertFile?: string
+  /** Deposit transfer receipt: required in exhibitions the organizer manages (migration 028) */
+  receiptFile?: string
 }) {
   const lang = await getLang()
   const supabase = await createClient()
@@ -272,7 +274,8 @@ export async function createBooking(data: {
     p_contact_phone: contact.contactPhone,
     p_doc_type: data.docType || null,
     p_doc_file: data.docFile || null,
-    p_tax_cert_file: data.docType === 'commercial_register' && data.taxCertFile ? data.taxCertFile : null
+    p_tax_cert_file: data.docType === 'commercial_register' && data.taxCertFile ? data.taxCertFile : null,
+    p_receipt_file: data.receiptFile || null
   })
 
   if (rpcError || !rpcData?.success) {
@@ -486,7 +489,7 @@ export async function updateBookingStatus(
     // 1. Fetch booking record to verify exhibition ownership
     const { data: booking, error: fetchErr } = await supabase
       .from('bookings')
-      .select('id, booth_id, exhibition_id, booking_reference, status, exhibitor_id')
+      .select('id, booth_id, exhibition_id, booking_reference, status, exhibitor_id, payment_stage')
       .eq('id', bookingId)
       .maybeSingle()
 
@@ -529,6 +532,30 @@ export async function updateBookingStatus(
           error: tr(lang, `عذراً! يوجد حجز مؤكد بالفعل لهذا البوث برقم مرجعي (${conflict.booking_reference}). لا يمكن تأكيد حجزين متعارضين.`, `Sorry, this booth already has a confirmed booking (ref. ${conflict.booking_reference}). Two overlapping bookings can’t both be confirmed.`) 
         }
       }
+    }
+
+    // 4a. A request that came with a deposit (organizer-managed, migration 028): accepting it means the
+    //     organizer checked the deposit receipt. Verifying the receipt confirms the booking in the database.
+    if (newStatus === 'confirmed' && !managedByPlatform && booking.payment_stage === 'awaiting_deposit') {
+      const { data: receipt } = await supabase
+        .from('booking_payments')
+        .select('id, amount')
+        .eq('booking_id', bookingId)
+        .eq('status', 'submitted')
+        .in('kind', ['deposit', 'full'])
+        .maybeSingle()
+      if (!receipt) {
+        return { success: false, error: tr(lang, 'ما فيه إيصال عربون بانتظار تحققك. إذا رفضت الإيصال السابق، ينتظر العارض يرفع الصحيح.', 'There’s no deposit receipt waiting for you. If you rejected the last one, the exhibitor needs to upload a correct one.') }
+      }
+      const { error: reviewErr } = await supabase.rpc('organizer_review_booking_payment', { p_payment: receipt.id, p_approve: true, p_note: null, p_expected_amount: receipt.amount })
+      if (reviewErr) {
+        return { success: false, error: dbErrorText(reviewErr.message, lang, 'Couldn’t accept the booking.') }
+      }
+      after(() => emailPaymentEvent(bookingId, 'payment_verified'))
+      revalidatePath('/dashboard/organizer')
+      revalidatePath('/dashboard/exhibitor')
+      revalidatePath(`/explore/${booking.exhibition_id}`)
+      return { success: true }
     }
 
     // 4. Update booking status

@@ -35,8 +35,8 @@ export default async function AdminOverview() {
     // Exhibitions the Booth Hub team runs, and what is waiting on the team
     supabase.from('exhibitions').select('id', { count: 'exact', head: true }).eq('booking_management', 'platform').in('status', ['published', 'draft', 'hidden']),
     supabase.from('bookings').select('id, exhibitions!inner(booking_management)', { count: 'exact', head: true }).eq('status', 'pending').eq('payment_stage', 'none').eq('exhibitions.booking_management', 'platform'),
-    supabase.from('booking_payments').select('id', { count: 'exact', head: true }).eq('status', 'submitted'),
-    supabase.from('bookings').select('id', { count: 'exact', head: true }).in('status', ['pending', 'confirmed']).or(overdueFilter),
+    supabase.from('booking_payments').select('id, bookings!inner(exhibitions!inner(booking_management))', { count: 'exact', head: true }).eq('status', 'submitted').eq('bookings.exhibitions.booking_management', 'platform'),
+    supabase.from('bookings').select('id, exhibitions!inner(booking_management)', { count: 'exact', head: true }).in('status', ['pending', 'confirmed']).or(overdueFilter).eq('exhibitions.booking_management', 'platform'),
   ])
   const o = (overview || {}) as Overview
 

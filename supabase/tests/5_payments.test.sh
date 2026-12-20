@@ -13,7 +13,7 @@ as_organizer "organizer can't change the deposit percentage" "update exhibitions
 as_organizer "organizer can't call the payment-terms function" "select admin_set_payment_terms('$PM', 50, 3, 7);" "not allowed"
 as_admin "admin sets the payment terms" "select admin_set_payment_terms('$PM', 40, 2, 10); select deposit_percent||'/'||deposit_due_days||'/'||balance_due_days from exhibitions where id='$PM';" "40.00/2/10"
 as_admin "deposit percentage stays between 1 and 100" "select admin_set_payment_terms('$PM', 150, 3, 7);" "ERROR"
-as_organizer "a new exhibition gets the default terms whatever the organizer sends" "insert into exhibitions(organization_id,title,category,city,venue,start_date,end_date,deposit_percent) values ('10000000-0000-0000-0000-000000000001','New','c','الرياض','v',current_date+60,current_date+61,1) returning deposit_percent;" "30"
+as_organizer "a new team-managed exhibition gets the default terms whatever the organizer sends" "insert into exhibitions(organization_id,title,category,city,venue,start_date,end_date,booking_management,deposit_percent) values ('10000000-0000-0000-0000-000000000001','New','c','الرياض','v',current_date+60,current_date+61,'platform',1) returning deposit_percent;" "30"
 
 # Bank account
 as_exhibitor "exhibitor can't set the bank account" "select admin_set_bank_account('Bank','Booth Hub','SA0380000000608010167519');" "not allowed"

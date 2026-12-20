@@ -60,8 +60,10 @@ export function bookingSheet(rows: ExportBooking[], lang: Lang, withEmail: boole
   const cells = sorted.map(b => {
     const ex = one(b.exhibitions)
     const managed = ex?.booking_management === 'platform'
+    // Payments are tracked on the platform for team-managed bookings and for organizer bookings with a deposit (migration 028)
+    const tracked = managed || (b.payment_stage || 'none') !== 'none'
     const status = BOOKING_STATUS[b.status]
-    const stage = managed ? PAYMENT_STAGE[b.payment_stage || 'none'] : null
+    const stage = tracked ? PAYMENT_STAGE[b.payment_stage || 'none'] : null
     const total = num(b.total_amount)
     const paid = num(b.amount_paid)
     return [
@@ -74,12 +76,12 @@ export function bookingSheet(rows: ExportBooking[], lang: Lang, withEmail: boole
       ...(withEmail ? [one(b.profiles)?.email || ''] : []),
       b.exhibitor_doc_type ? (lang === 'en' ? EXHIBITOR_DOC_TYPE_EN : EXHIBITOR_DOC_TYPE)[b.exhibitor_doc_type] || b.exhibitor_doc_type : '',
       status ? L(status.label, status.en) : b.status,
-      stage ? L(stage.label, stage.en) : managed ? '' : L('مع المنظم', 'With the organizer'),
+      stage ? L(stage.label, stage.en) : L('مع المنظم', 'With the organizer'),
       total,
-      managed ? paid : null,
-      managed ? Math.max(total - paid, 0) : null,
-      managed ? num(b.deposit_amount) || null : null,
-      managed ? b.balance_due_date || '' : '',
+      tracked ? paid : null,
+      tracked ? Math.max(total - paid, 0) : null,
+      tracked ? num(b.deposit_amount) || null : null,
+      tracked ? b.balance_due_date || '' : '',
       day(b.created_at),
       managed ? L('فريق بوث هب', 'Booth Hub team') : L('المنظم', 'Organizer'),
     ] as Cell[]

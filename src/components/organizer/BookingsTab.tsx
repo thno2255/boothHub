@@ -167,7 +167,7 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                               </span>
                             </td>
                             <td className="p-4">
-                              {b.managed_by_platform ? (
+                              {b.managed_by_platform || (b.payment_stage || 'none') !== 'none' ? (
                                 <span className={`text-[11px] font-medium ${b.payment_stage === 'paid_in_full' ? 'text-green-600' : b.payment_stage === 'none' ? 'text-slate-400' : 'text-amber-600'}`}>
                                   {statusLabel(PAYMENT_STAGE[b.payment_stage || 'none'], lang)}
                                 </span>
@@ -192,7 +192,7 @@ export default function BookingsTab({ ctx }: { ctx: DashboardCtx }) {
                                       disabled={actionLoading === b.id}
                                       onClick={() => handleUpdateStatus(b.id, 'confirmed')}
                                       className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition-colors"
-                                      title={L('قبول وتأكيد الحجز', 'Accept and confirm booking')}
+                                      title={b.payment_stage === 'awaiting_deposit' ? L('قبول بعد التأكد من وصول العربون لحسابك', 'Accept once the deposit reached your account') : L('قبول وتأكيد الحجز', 'Accept and confirm booking')}
                                     >
                                       {actionLoading === b.id ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />}
                                     </button>

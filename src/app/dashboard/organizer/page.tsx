@@ -3,6 +3,7 @@ import { getOrganizerExhibitions } from '@/app/actions/exhibitions';
 import { getOrganizerBookings, getOrganizerBooths } from '@/app/actions/bookings';
 import OrganizerDashboardClient from '@/components/organizer/OrganizerDashboardClient';
 import { redirect } from 'next/navigation';
+import { profileFromRow } from '@/lib/organization-profile';
 
 export default async function OrganizerDashboard({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const { tab } = await searchParams;
@@ -30,7 +31,7 @@ export default async function OrganizerDashboard({ searchParams }: { searchParam
     getOrganizerBooths(),
     supabase
       .from('organization_members')
-      .select('organizations(name, approval_status, review_note)')
+      .select('organizations(name, phone, bank_name, bank_account_name, iban, approval_status, review_note)')
       .eq('user_id', user.id)
       .limit(1)
       .maybeSingle(),
@@ -41,9 +42,12 @@ export default async function OrganizerDashboard({ searchParams }: { searchParam
       .order('created_at', { ascending: false })
       .limit(30),
   ]);
-  type Review = { name: string; approval_status: string; review_note: string | null };
-  const embedded = (membership as { organizations?: Review | Review[] | null } | null)?.organizations;
-  const organizationReview = (Array.isArray(embedded) ? embedded[0] : embedded) ?? null;
+  type Org = { name: string; phone: string | null; bank_name: string | null; bank_account_name: string | null; iban: string | null; approval_status: string; review_note: string | null };
+  const embedded = (membership as { organizations?: Org | Org[] | null } | null)?.organizations;
+  const org = (Array.isArray(embedded) ? embedded[0] : embedded) ?? null;
+  const organizationReview = org ? { name: org.name, approval_status: org.approval_status, review_note: org.review_note } : null;
+  // Phone and bank account: required before the first exhibition (migration 028)
+  const organizationProfile = profileFromRow(org);
 
   return (
     <OrganizerDashboardClient
@@ -52,6 +56,7 @@ export default async function OrganizerDashboard({ searchParams }: { searchParam
       initialBooths={booths}
       profile={profile}
       organizationReview={organizationReview}
+      organizationProfile={organizationProfile}
       notifications={notifications || []}
       initialTab={tab}
     />

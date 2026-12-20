@@ -90,3 +90,20 @@ describe('visitor IP for rate limits', () => {
     expect(clientIpFrom(h({}))).toBe(null)
   })
 })
+
+import { profileFromRow } from '@/lib/organization-profile'
+
+describe('organization profile (migration 028)', () => {
+  const full = { name: 'Org', phone: '+966551234567', bank_name: 'Bank', bank_account_name: 'Org Co', iban: 'SA0380000000608010167519', approval_status: 'approved' }
+  it('is complete with phone and bank account', () => {
+    expect(profileFromRow(full)?.complete).toBe(true)
+    expect(profileFromRow(full)?.approved).toBe(true)
+  })
+  it('is incomplete without the IBAN or phone', () => {
+    expect(profileFromRow({ ...full, iban: null })?.complete).toBe(false)
+    expect(profileFromRow({ ...full, phone: ' ' })?.complete).toBe(false)
+  })
+  it('is null without an organization', () => {
+    expect(profileFromRow(null)).toBeNull()
+  })
+})

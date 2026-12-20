@@ -10,6 +10,8 @@ import { tr } from '@/lib/i18n'
 import { useLang } from '@/lib/use-lang'
 
 type Props = {
+  /** Who receives the money and checks the receipts: the Booth Hub team, or the organizer (migration 028) */
+  payee?: 'platform' | 'organizer'
   bookingId: string
   reference: string
   status: string
@@ -34,10 +36,11 @@ const PAYMENT_STATUS: Record<BookingPayment['status'], [string, string, string]>
   rejected: ['مرفوض', 'Rejected', 'bg-red-50 text-red-700'],
 }
 
-/** Payment steps for a booking the Booth Hub team manages: bank details, amounts, deadlines and receipts. */
+/** Payment steps for a booking: bank details, amounts, deadlines and receipts. */
 export default function ManagedBookingPayment(p: Props) {
   const lang = useLang()
   const L = (ar: string, en: string) => tr(lang, ar, en)
+  const byOrganizer = p.payee === 'organizer'
   const router = useRouter()
   const [file, setFile] = useState('')
   const [fieldKey, setFieldKey] = useState(0)
@@ -54,9 +57,10 @@ export default function ManagedBookingPayment(p: Props) {
   const due: PaymentKind | null = firstPayment ? choice : p.stage === 'deposit_paid' ? 'balance' : null
   const dueAmount = due === 'deposit' ? p.depositAmount || 0 : remaining
   const lastRejected = due ? p.payments.find(x => slot(x.kind) && x.status !== 'verified') : undefined
-  const overdue = firstPayment
+  // A receipt waiting for review isn't late, whoever is taking time to check it
+  const overdue = !waiting && (firstPayment
     ? Boolean(p.depositDueAt && new Date(p.depositDueAt) < new Date())
-    : due === 'balance' && Boolean(p.balanceDueDate && new Date(`${p.balanceDueDate}T23:59:59+03:00`) < new Date())
+    : due === 'balance' && Boolean(p.balanceDueDate && new Date(`${p.balanceDueDate}T23:59:59+03:00`) < new Date()))
 
   const send = () => {
     if (!due || !file) return
@@ -64,7 +68,7 @@ export default function ManagedBookingPayment(p: Props) {
     startTransition(async () => {
       const res = await submitBookingPayment(p.bookingId, due, file)
       if (res.ok) {
-        setMessage({ ok: true, text: L('وصلنا الإيصال. نراجعه ونبلغك بالنتيجة.', 'We got your receipt. We’ll check it and let you know.') })
+        setMessage({ ok: true, text: byOrganizer ? L('وصل الإيصال للمنظم. يراجعه ويصلك إشعار بالنتيجة.', 'The organizer has your receipt. You’ll be notified once it’s checked.') : L('وصلنا الإيصال. نراجعه ونبلغك بالنتيجة.', 'We got your receipt. We’ll check it and let you know.') })
         setFile('')
         setFieldKey(k => k + 1)
         router.refresh()
@@ -111,6 +115,7 @@ export default function ManagedBookingPayment(p: Props) {
       {/* Progress */}
       <p className="font-bold text-[#102E70]">
         {p.stage === 'paid_in_full' ? L('اكتمل الدفع، نراك في المعرض', 'Paid in full. See you at the exhibition')
+          : firstPayment && byOrganizer && waiting ? L('المنظم يراجع وثيقتك وإيصال العربون', 'The organizer is checking your document and deposit receipt')
           : firstPayment ? L('الخطوة التالية: ادفع العربون أو المبلغ كاملاً ليتأكد الحجز', 'Next step: pay the deposit or the full amount to confirm your booking')
           : L('حجزك مؤكد. باقي تسديد المبلغ المتبقي', 'Your booking is confirmed. The remaining amount is due')}
       </p>
@@ -130,7 +135,9 @@ export default function ManagedBookingPayment(p: Props) {
         )}
       </dl>
       {overdue && (
-        <p className="mt-2 font-semibold text-red-700">{L('تجاوزت الموعد. حوّل في أقرب وقت أو تواصل معنا، ويقرر الفريق في الحجز.', 'The due date has passed. Transfer as soon as you can or contact us; the team will decide on the booking.')}</p>
+        <p className="mt-2 font-semibold text-red-700">{byOrganizer
+          ? L('تجاوزت الموعد. حوّل في أقرب وقت وارفع الإيصال، أو تواصل مع المنظم.', 'The due date has passed. Transfer as soon as you can and upload the receipt, or contact the organizer.')
+          : L('تجاوزت الموعد. حوّل في أقرب وقت أو تواصل معنا، ويقرر الفريق في الحجز.', 'The due date has passed. Transfer as soon as you can or contact us; the team will decide on the booking.')}</p>
       )}
 
       {p.stage !== 'paid_in_full' && handover}
@@ -155,7 +162,9 @@ export default function ManagedBookingPayment(p: Props) {
           {/* Bank details */}
           {p.bank ? (
             <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
-              <p className="text-xs font-bold text-slate-500">{L('حوّل إلى حساب بوث هب واكتب رقم الطلب في وصف التحويل', 'Transfer to the Booth Hub account and put the request number in the description')}</p>
+              <p className="text-xs font-bold text-slate-500">{byOrganizer
+                ? L('حوّل إلى حساب الجهة المنظمة واكتب رقم الطلب في وصف التحويل', 'Transfer to the organizer’s account and put the request number in the description')
+                : L('حوّل إلى حساب بوث هب واكتب رقم الطلب في وصف التحويل', 'Transfer to the Booth Hub account and put the request number in the description')}</p>
               <p className="mt-1.5 text-slate-700">{p.bank.bank_name} · {p.bank.account_name}</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span dir="ltr" className="font-mono text-[13px] font-bold tracking-wide text-[#102E70]">{p.bank.iban.replace(/(.{4})/g, '$1 ').trim()}</span>
@@ -166,7 +175,7 @@ export default function ManagedBookingPayment(p: Props) {
               <p className="mt-1 text-xs text-slate-500">{L('رقم الطلب:', 'Request number:')} <span className="font-mono font-bold text-slate-700">{p.reference}</span></p>
             </div>
           ) : (
-            <p className="mt-3 text-slate-600">{L('بيانات الحساب البنكي تصلك من فريق بوث هب. ', 'The Booth Hub team will send you the bank details. ')}</p>
+            <p className="mt-3 text-slate-600">{byOrganizer ? L('تواصل مع المنظم لبيانات الحساب البنكي.', 'Contact the organizer for the bank details.') : L('بيانات الحساب البنكي تصلك من فريق بوث هب. ', 'The Booth Hub team will send you the bank details. ')}</p>
           )}
 
           {/* Receipt */}

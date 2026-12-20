@@ -33,7 +33,8 @@ import { useLang } from '@/lib/use-lang';
 
 type WizardStep = 'basic' | 'choose_method' | 'interactive_floorplan' | 'list_booths';
 
-export default function CreateExhibitionModal() {
+/** onBlocked: set while the organizer's profile is incomplete; the button then sends them to complete it. */
+export default function CreateExhibitionModal({ onBlocked }: { onBlocked?: () => void } = {}) {
   const lang = useLang();
   const L = (ar: string, en: string) => tr(lang, ar, en);
   const router = useRouter();
@@ -50,6 +51,7 @@ export default function CreateExhibitionModal() {
 
   // Wizard Step: 'basic' -> 'choose_method' -> 'interactive_floorplan' OR 'list_booths'
   const [step, setStep] = useState<WizardStep>('basic');
+  const [management, setManagement] = useState<'organizer' | 'platform'>('organizer');
   const [selectedMethod, setSelectedMethod] = useState<'floorplan' | 'list' | 'image'>('floorplan');
   const [createdExhibitionId, setCreatedExhibitionId] = useState<string | null>(null);
   const [createdExhibitionTitle, setCreatedExhibitionTitle] = useState<string>('');
@@ -147,9 +149,12 @@ export default function CreateExhibitionModal() {
     <>
       <button 
         onClick={() => {
+          if (onBlocked) { onBlocked(); return; }
           setIsOpen(true);
           setStep('basic');
+          setManagement('organizer');
         }}
+        title={onBlocked ? L('أكمل ملف جهتك أولاً', 'Complete your organization profile first') : undefined}
         className="flex items-center gap-2 bg-[#0868E9] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#0868E9]/90 transition-all shadow-md shadow-[#0868E9]/20"
       >
         <Plus size={16} />
@@ -334,7 +339,7 @@ export default function CreateExhibitionModal() {
                     { v: 'platform', t: L('فريق بوث هب يديرها عنك', 'Booth Hub manages bookings (extra fees)'), d: L('نراجع الطلبات ونتواصل مع العارضين نيابة عنك. الخدمة عليها رسوم إضافية، ويتواصل معك فريقنا لتحديدها.', 'We review requests and contact exhibitors for you. This service has extra fees; our team will contact you to set them.') },
                   ].map((o, i) => (
                     <label key={o.v} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] p-3 has-[:checked]:border-[#0868E9] has-[:checked]:bg-[#EDF5FF]">
-                      <input type="radio" name="bookingManagement" value={o.v} defaultChecked={i === 0} className="mt-1 accent-[#0868E9]" />
+                      <input type="radio" name="bookingManagement" value={o.v} defaultChecked={i === 0} onChange={() => setManagement(o.v as 'organizer' | 'platform')} className="mt-1 accent-[#0868E9]" />
                       <span>
                         <span className="block text-sm font-bold text-[#102E70]">{o.t}</span>
                         <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{o.d}</span>
@@ -342,6 +347,18 @@ export default function CreateExhibitionModal() {
                     </label>
                   ))}
                 </fieldset>
+
+                {management === 'organizer' && (
+                  <div>
+                    <label htmlFor="depositPercent" className="mb-1 block text-sm font-extrabold text-[#102E70]">{L('نسبة العربون من سعر البوث *', 'Deposit (% of the booth price) *')}</label>
+                    <div className="flex items-center gap-2">
+                      <input id="depositPercent" name="depositPercent" type="number" inputMode="numeric" min={10} max={100} step={1} defaultValue={30} required
+                        className="w-28 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-base sm:text-sm focus:border-[#0868E9] focus:outline-none" dir="ltr" />
+                      <span className="text-sm font-bold text-slate-500">%</span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500">{L('من 10% إلى 100%. العارض يحوّلها لحسابك ويرفع الإيصال مع طلب الحجز، والباقي قبل المعرض بأسبوع.', 'From 10% to 100%. The exhibitor transfers it to your account and uploads the receipt with the request; the rest is due a week before the exhibition.')}</p>
+                  </div>
+                )}
 
                 <ExhibitionDocumentsFields />
 

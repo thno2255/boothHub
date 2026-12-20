@@ -40,8 +40,9 @@ export default async function AdminBookings({ searchParams }: Props) {
 
   const [{ data: bank }, { count: receiptsCount }, { count: overdueCount }] = await Promise.all([
     supabase.from('platform_bank_account').select('bank_name, account_name, iban').maybeSingle(),
-    supabase.from('booking_payments').select('id', { count: 'exact', head: true }).eq('status', 'submitted'),
-    supabase.from('bookings').select('id', { count: 'exact', head: true }).in('status', ['pending', 'confirmed']).or(overdueFilter),
+    // Only exhibitions the team runs: organizers check receipts for their own exhibitions (migration 028)
+    supabase.from('booking_payments').select('id, bookings!inner(exhibitions!inner(booking_management))', { count: 'exact', head: true }).eq('status', 'submitted').eq('bookings.exhibitions.booking_management', 'platform'),
+    supabase.from('bookings').select('id, exhibitions!inner(booking_management)', { count: 'exact', head: true }).in('status', ['pending', 'confirmed']).or(overdueFilter).eq('exhibitions.booking_management', 'platform'),
   ])
 
   let rows: PaymentBookingRow[] = []
@@ -50,8 +51,9 @@ export default async function AdminBookings({ searchParams }: Props) {
   if (view === 'payments') {
     const { data, count: c } = await supabase
       .from('booking_payments')
-      .select('id, kind, amount, created_at, bookings(booking_reference, contact_name, organization_name, total_amount, exhibitions(title), booths(booth_number))', { count: 'exact' })
+      .select('id, kind, amount, created_at, bookings!inner(booking_reference, contact_name, organization_name, total_amount, exhibitions!inner(title, booking_management), booths(booth_number))', { count: 'exact' })
       .eq('status', 'submitted')
+      .eq('bookings.exhibitions.booking_management', 'platform')
       .order('created_at', { ascending: true })
       .range(p.from, p.to)
     receipts = (data || []) as unknown as ReceiptRow[]
@@ -59,10 +61,10 @@ export default async function AdminBookings({ searchParams }: Props) {
   } else {
     let query = supabase
       .from('bookings')
-      .select('id, booking_reference, status, total_amount, created_at, organization_name, contact_name, contact_phone, exhibitor_id, exhibition_id, payment_stage, deposit_amount, deposit_due_at, balance_due_date, amount_paid, exhibitions(title, organizer_name, booking_management), booths(booth_number)', { count: 'exact' })
+      .select(`id, booking_reference, status, total_amount, created_at, organization_name, contact_name, contact_phone, exhibitor_id, exhibition_id, payment_stage, deposit_amount, deposit_due_at, balance_due_date, amount_paid, exhibitions${view === 'overdue' ? '!inner' : ''}(title, organizer_name, booking_management), booths(booth_number)`, { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(p.from, p.to)
-    if (view === 'overdue') query = query.in('status', ['pending', 'confirmed']).or(overdueFilter)
+    if (view === 'overdue') query = query.in('status', ['pending', 'confirmed']).or(overdueFilter).eq('exhibitions.booking_management', 'platform')
     else if (p.status) query = query.eq('status', p.status)
     if (p.q) query = query.or(`booking_reference.ilike.${ilikeTerm(p.q)},contact_name.ilike.${ilikeTerm(p.q)},organization_name.ilike.${ilikeTerm(p.q)},contact_phone.ilike.${ilikeTerm(p.q)}`)
     const { data, count: c } = await query

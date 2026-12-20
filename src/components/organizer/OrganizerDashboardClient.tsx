@@ -10,6 +10,7 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 import LanguageSwitch from '@/components/layout/LanguageSwitch';
 import BookingDocumentLinks from '@/components/bookings/BookingDocumentLinks';
 import dynamic from 'next/dynamic';
+import OrganizerBookingPayments from '@/components/organizer/OrganizerBookingPayments';
 import OverviewTab from '@/components/organizer/OverviewTab';
 import ExhibitionsTab from '@/components/organizer/ExhibitionsTab';
 import BoothsTab from '@/components/organizer/BoothsTab';
@@ -197,7 +198,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
 
           <div className="flex items-center gap-3 md:gap-4">
             {/* Single Prominent Create Exhibition Button */}
-            <CreateExhibitionModal />
+            <CreateExhibitionModal onBlocked={ctx.profileComplete ? undefined : () => setActiveTab('settings')} />
 
             <LanguageSwitch />
             <ThemeToggle className="hidden sm:inline-flex" />
@@ -228,6 +229,19 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
             </div>
           </div>
         </header>
+
+        {/* Exhibitions need the organization's phone and bank account first */}
+        {!ctx.profileComplete && activeTab !== 'settings' && (
+          <div className="mx-4 sm:mx-6 mt-4 flex flex-col gap-3 rounded-2xl border border-[#0868E9]/20 bg-[#EDF5FF] p-4 text-sm sm:flex-row sm:items-center sm:justify-between" role="status">
+            <div>
+              <p className="font-bold text-[#102E70]">{L('أكمل ملف جهتك لتبدأ', 'Complete your organization profile to start')}</p>
+              <p className="mt-1 text-slate-600">{L('أضف جوال التواصل والحساب البنكي (الآيبان) اللي يحوّل له العارضون العربون. بعدها تقدر تنشئ معارضك.', 'Add your contact mobile and the bank account (IBAN) exhibitors transfer deposits to. Then you can create exhibitions.')}</p>
+            </div>
+            <button type="button" onClick={() => setActiveTab('settings')} className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[#0868E9] px-5 text-sm font-bold text-white hover:bg-[#0868E9]/90">
+              {L('أكمل الملف', 'Complete profile')}
+            </button>
+          </div>
+        )}
 
         {/* Platform approval status: shown until the organization is approved */}
         {organizationReview && organizationReview.approval_status !== 'approved' && (
@@ -543,7 +557,7 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
                 </div>
               </div>
 
-              {/* 4. Financial Status */}
+              {/* 4. Financial Status: receipts go to the organizer in exhibitions they manage (migration 028) */}
               <div className="bg-slate-50/80 p-4 rounded-2xl border border-slate-100 space-y-2">
                 <span className="font-bold text-slate-400 uppercase text-[10px] block">{L('المبلغ والسداد', 'Amount & payment')}</span>
                 <div className="flex justify-between text-sm">
@@ -553,15 +567,27 @@ export default function OrganizerDashboardClient(props: OrganizerDashboardClient
                 <div className="flex justify-between">
                   <span className="text-slate-500">{L('حالة السداد:', 'Payment status:')}</span>
                   <span className={`font-bold ${selectedBooking.payment_stage === 'paid_in_full' ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {selectedBooking.managed_by_platform
+                    {selectedBooking.managed_by_platform || (selectedBooking.payment_stage || 'none') !== 'none'
                       ? statusLabel(PAYMENT_STAGE[selectedBooking.payment_stage || 'none'], lang)
                       : L('تتابعه أنت مع العارض', 'You track it with the exhibitor')}
                   </span>
                 </div>
-                {selectedBooking.managed_by_platform && (selectedBooking.amount_paid || 0) > 0 && (
+                {!selectedBooking.managed_by_platform && selectedBooking.deposit_amount != null && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{L('العربون:', 'Deposit:')}</span>
+                    <span className="font-bold text-slate-700">{selectedBooking.deposit_amount.toLocaleString()} {selectedBooking.currency}</span>
+                  </div>
+                )}
+                {(selectedBooking.managed_by_platform || (selectedBooking.payment_stage || 'none') !== 'none') && (selectedBooking.amount_paid || 0) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-slate-500">{L('المستلم:', 'Received:')}</span>
                     <span className="font-bold text-emerald-700">{(selectedBooking.amount_paid || 0).toLocaleString()} {selectedBooking.currency}</span>
+                  </div>
+                )}
+                {!selectedBooking.managed_by_platform && (selectedBooking.payment_stage || 'none') !== 'none' && (
+                  <div className="pt-2 border-t border-slate-200/60">
+                    <span className="mb-1.5 block font-bold text-slate-500">{L('إيصالات التحويل', 'Transfer receipts')}</span>
+                    <OrganizerBookingPayments key={`${selectedBooking.id}-${selectedBooking.status}-${selectedBooking.payment_stage}`} bookingId={selectedBooking.id} active={selectedBooking.status === 'pending' || selectedBooking.status === 'confirmed'} onChanged={ctx.handlePaymentReviewed} />
                   </div>
                 )}
               </div>

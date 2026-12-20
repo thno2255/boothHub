@@ -66,7 +66,11 @@ const ARABIC = /[؀-ۿ]/
 /** The database error for this reader: unchanged in Arabic, translated (or the fallback) in English. */
 /** Errors the database raises as codes (in English), with the text for each language. */
 const CODES: [string, string, string][] = [
-  ['confirm after the deposit', 'لا يتأكد الحجز في معرض يديره فريق بوث هب إلا بعد استلام العربون أو المبلغ كاملاً. اقبل الطلب ليصل العارض طلب الدفع.', 'A booking in an exhibition the Booth Hub team manages is confirmed only after the deposit or full payment arrives. Accept the request so the exhibitor is asked to pay.'],
+  ['confirm after the deposit', 'لا يتأكد هذا الحجز إلا بعد قبول إيصال العربون أو المبلغ كاملاً.', 'This booking is confirmed only once the deposit or full-payment receipt is accepted.'],
+  ['PROFILE_INCOMPLETE', 'أكمل ملف جهتك أولاً: جوال التواصل والحساب البنكي والآيبان، من «الإعدادات» في لوحتك.', 'Complete your organization profile first (contact mobile, bank account and IBAN) from Settings in your dashboard.'],
+  ['DEPOSIT_PERCENT', 'نسبة العربون من 10% إلى 100%.', 'The deposit must be between 10% and 100%.'],
+  ['organizer bank account missing', 'المنظم لم يضف حسابه البنكي بعد، فما يستقبل طلبات حجز الحين. جرّب لاحقاً.', 'The organizer hasn’t added their bank account yet, so requests are closed for now. Please try later.'],
+  ['receipt not uploaded', 'ارفع إيصال تحويل العربون قبل إرسال الطلب.', 'Upload the deposit transfer receipt before sending the request.'],
 ]
 
 export function dbErrorText(message: string | null | undefined, lang: Lang, fallbackEn: string): string {
